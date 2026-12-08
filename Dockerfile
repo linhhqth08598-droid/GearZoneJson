@@ -1,28 +1,23 @@
-# Giai đoạn 1: Dùng sẵn image Tomcat 10.1 + JDK 21 để biên dịch (có sẵn servlet-api.jar chuẩn)
-FROM tomcat:10.1-jdk21-temurin AS build
+# Giai đoạn 1: Dùng Maven + JDK 21 để tải chuẩn 5 thư viện và biên dịch code
+FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /app
 
 COPY src ./src
 COPY web ./web
 
-# Tạo thư mục chứa thư viện và class biên dịch
 RUN mkdir -p web/WEB-INF/lib build/WEB-INF/classes
 
-# Tải 5 thư viện trong WEB-INF/lib bằng curl (-fSL giúp báo lỗi ngay nếu link sai)
-RUN curl -fSL -o web/WEB-INF/lib/gson-2.13.1.jar \
-    https://maven.org && \
-    curl -fSL -o web/WEB-INF/lib/jakarta.activation-2.0.1.jar \
-    https://maven.org && \
-    curl -fSL -o web/WEB-INF/lib/jakarta.mail-2.0.1.jar \
-    https://maven.org && \
-    curl -fSL -o web/WEB-INF/lib/jakarta.servlet.jsp.jstl-3.0.1.jar \
-    https://maven.org && \
-    curl -fSL -o web/WEB-INF/lib/jakarta.servlet.jsp.jstl-api-3.0.2.jar \
-    https://maven.org
+# Dùng Maven tải đúng 5 file .jar chuẩn vào web/WEB-INF/lib và servlet-api vào /tmp
+RUN mvn dependency:copy -Dartifact=com.google.code.gson:gson:2.13.1 -DoutputDirectory=web/WEB-INF/lib && \
+    mvn dependency:copy -Dartifact=com.sun.activation:jakarta.activation:2.0.1 -DoutputDirectory=web/WEB-INF/lib && \
+    mvn dependency:copy -Dartifact=com.sun.mail:jakarta.mail:2.0.1 -DoutputDirectory=web/WEB-INF/lib && \
+    mvn dependency:copy -Dartifact=org.glassfish.web:jakarta.servlet.jsp.jstl:3.0.1 -DoutputDirectory=web/WEB-INF/lib && \
+    mvn dependency:copy -Dartifact=jakarta.servlet.jsp.jstl:jakarta.servlet.jsp.jstl-api:3.0.2 -DoutputDirectory=web/WEB-INF/lib && \
+    mvn dependency:copy -Dartifact=jakarta.servlet:jakarta.servlet-api:6.0.0 -DoutputDirectory=/tmp
 
-# Biên dịch toàn bộ file .java bằng chính thư viện của Tomcat (/usr/local/tomcat/lib/*)
+# Biên dịch toàn bộ file .java với JDK 21
 RUN find src/java -name "*.java" > sources.txt && \
-    javac -encoding UTF-8 -cp "web/WEB-INF/lib/*:/usr/local/tomcat/lib/*" -d build/WEB-INF/classes @sources.txt
+    javac -encoding UTF-8 -cp "web/WEB-INF/lib/*:/tmp/*" -d build/WEB-INF/classes @sources.txt
 
 # Copy các file tài nguyên khác trong src/ (nếu có) và xóa file .java thừa
 RUN cp -r src/* build/WEB-INF/classes/ 2>/dev/null || true
@@ -34,16 +29,14 @@ RUN cp -r web/* build/
 # Đóng gói thành ROOT.war
 RUN jar -cvf ROOT.war -C build .
 
-# Giai đoạn 2: Chạy trên Tomcat 10.1 + JDK 21
+# Giai đoạn 2: Chạy trên Tomcat 10.1 + JDK 21 (Không cần apt-get hay unzip)
 FROM tomcat:10.1-jdk21-temurin
 WORKDIR /usr/local/tomcat
 
-# Cài unzip để giải nén ROOT.war, xóa app mặc định của Tomcat
-RUN apt-get update && apt-get install -y --no-install-recommends unzip && rm -rf /var/lib/apt/lists/* && \
-    rm -rf webapps/* && mkdir -p webapps/ROOT
-
+# Xóa app mặc định của Tomcat và dùng chính lệnh 'jar' của JDK 21 để giải nén ROOT.war
+RUN rm -rf webapps/* && mkdir -p webapps/ROOT
 COPY --from=build /app/ROOT.war /tmp/ROOT.war
-RUN unzip -q /tmp/ROOT.war -d webapps/ROOT && rm /tmp/ROOT.war
+RUN cd webapps/ROOT && jar -xf /tmp/ROOT.war && rm /tmp/ROOT.war
 
 # Tạo sẵn các thư mục dữ liệu để tránh lỗi thiếu thư mục khi chạy
 RUN mkdir -p /usr/local/tomcat/GearZoneDataJson
