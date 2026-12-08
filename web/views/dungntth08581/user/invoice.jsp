@@ -42,11 +42,11 @@
                 <tr><td>${st.count}</td><td><c:out value="${l.partName}"/>
                         <c:choose>
                             <c:when test="${not empty l.serialNumber}">
-                                <br><details class="serial-details"><summary><small><strong>${fn:length(fn:split(l.serialNumber, ','))} serial đã cấp</strong></small></summary>
+                                <br><details class="serial-details"><summary><small><strong>${fn:length(fn:split(l.serialNumber, ','))} serial đã xác minh trong kho</strong></small></summary>
                                     <div><c:forTokens items="${l.serialNumber}" delims="," var="sn"><div><small class="muted">S/N: <c:out value="${fn:trim(sn)}"/></small></div></c:forTokens></div>
                                 </details>
                             </c:when>
-                            <c:otherwise><br><small class="muted"><em>Serial sẽ hiển thị sau khi cửa hàng xác nhận và cấp.</em></small></c:otherwise>
+                            <c:otherwise><br><small class="muted"><em>Chưa có serial hợp lệ được ghi nhận trong kho.</em></small></c:otherwise>
                         </c:choose></td>
                     <td class="r"><fmt:formatNumber value="${l.unitPrice}" maxFractionDigits="0"/> ₫</td><td class="r">${l.quantity}</td>
                     <td class="r"><fmt:formatNumber value="${l.lineTotal}" maxFractionDigits="0"/> ₫</td></tr>

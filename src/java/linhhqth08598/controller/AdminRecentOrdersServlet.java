@@ -28,19 +28,26 @@ public class AdminRecentOrdersServlet extends HttpServlet {
         Integer brandId = positiveInt(request.getParameter("brandId"));
         Integer partId = positiveInt(request.getParameter("partId"));
         Integer promotionId = positiveInt(request.getParameter("promotionId"));
+        Integer couponId = positiveInt(request.getParameter("couponId"));
+        Integer comboId = positiveInt(request.getParameter("comboId"));
         List<Map<String, Object>> orders = reports.getRecentOrders(1000, from, to,
-                categoryId, brandId, partId, promotionId);
+                categoryId, brandId, partId, promotionId, couponId, comboId);
         request.setAttribute("recentOrders", orders);
         request.setAttribute("categories", new khanhnb08894.dao.CategoriesDAO().getAll());
         request.setAttribute("brands", new khanhnb08894.dao.BrandsDAO().getAll());
         request.setAttribute("parts", new khanhnb08894.dao.PartsDAO().getAllWithImages());
-        request.setAttribute("promotions", new dungntth08581.service.PromotionService().listPromotions(false));
+        dungntth08581.service.PromotionService promotionService = new dungntth08581.service.PromotionService();
+        request.setAttribute("promotions", promotionService.listPromotions(false));
+        request.setAttribute("coupons", promotionService.listCoupons());
+        request.setAttribute("combos", promotionService.listCombos());
         request.setAttribute("from", from == null ? "" : from.toString());
         request.setAttribute("to", to == null ? "" : to.toString());
         request.setAttribute("categoryIdFilter", categoryId == null ? 0 : categoryId);
         request.setAttribute("brandIdFilter", brandId == null ? 0 : brandId);
         request.setAttribute("partIdFilter", partId == null ? 0 : partId);
         request.setAttribute("promotionIdFilter", promotionId == null ? 0 : promotionId);
+        request.setAttribute("couponIdFilter", couponId == null ? 0 : couponId);
+        request.setAttribute("comboIdFilter", comboId == null ? 0 : comboId);
         request.getRequestDispatcher("/views/linhhqth08598/admin/recent_orders.jsp").forward(request, response);
     }
 

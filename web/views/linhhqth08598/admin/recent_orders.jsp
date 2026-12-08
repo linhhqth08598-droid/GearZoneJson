@@ -1,3 +1,4 @@
+<%@page contentType="text/html" pageEncoding="UTF-8"%>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
 <%@ taglib uri="jakarta.tags.functions" prefix="fn" %>
@@ -15,8 +16,14 @@
         <div class="col-lg-2 col-md-6"><label class="form-label small">Đến ngày</label><input type="date" name="to" class="form-control" value="<c:out value='${to}'/>"></div>
         <div class="col-lg-2 col-md-6"><label class="form-label small">Danh mục</label><select name="categoryId" class="form-select"><option value="0">Tất cả</option><c:forEach var="c" items="${categories}"><option value="${c.categoryId}" ${categoryIdFilter == c.categoryId ? 'selected' : ''}><c:out value="${c.categoryName}"/></option></c:forEach></select></div>
         <div class="col-lg-2 col-md-6"><label class="form-label small">Thương hiệu</label><select name="brandId" class="form-select"><option value="0">Tất cả</option><c:forEach var="b" items="${brands}"><option value="${b.brandId}" ${brandIdFilter == b.brandId ? 'selected' : ''}><c:out value="${b.brandName}"/></option></c:forEach></select></div>
-        <div class="col-lg-2 col-md-6"><label class="form-label small">Linh kiện</label><select name="partId" class="form-select"><option value="0">Tất cả</option><c:forEach var="p" items="${parts}"><option value="${p.partId}" data-category-id="${p.categoryId}" data-brand-id="${p.brandId}" ${partIdFilter == p.partId ? 'selected' : ''}><c:out value="${p.productCode}"/> — <c:out value="${p.partName}"/></option></c:forEach></select></div>
+        <div class="col-lg-2 col-md-6"><label for="partSearch" class="form-label small">Linh kiện (nhập để tìm)</label>
+            <c:set var="selectedPartLabel" value=""/><c:forEach var="p" items="${parts}"><c:if test="${partIdFilter == p.partId}"><c:set var="selectedPartLabel" value="${p.productCode} — ${p.partName}"/></c:if></c:forEach>
+            <input type="text" id="partSearch" class="form-control" list="partFilterOptions" autocomplete="off" placeholder="Nhập SKU hoặc tên..." value="<c:out value='${selectedPartLabel}'/>">
+            <input type="hidden" name="partId" id="filterPartId" value="<c:out value='${partIdFilter}'/>">
+            <datalist id="partFilterOptions"><c:forEach var="p" items="${parts}"><option value="<c:out value='${p.productCode} — ${p.partName}'/>" data-id="${p.partId}" data-category-id="${p.categoryId}" data-brand-id="${p.brandId}"></option></c:forEach></datalist></div>
         <div class="col-lg-2 col-md-6"><label class="form-label small">Khuyến mãi</label><select name="promotionId" class="form-select"><option value="0">Tất cả</option><c:forEach var="p" items="${promotions}"><option value="${p.id}" ${promotionIdFilter == p.id ? 'selected' : ''}><c:out value="${p.name}"/></option></c:forEach></select></div>
+        <div class="col-lg-2 col-md-6"><label class="form-label small">Mã giảm giá</label><select name="couponId" class="form-select"><option value="0">Tất cả mã</option><c:forEach var="c" items="${coupons}"><option value="${c.id}" ${couponIdFilter == c.id ? 'selected' : ''}><c:out value="${c.code}"/> — <c:out value="${c.name}"/></option></c:forEach></select></div>
+        <div class="col-lg-2 col-md-6"><label class="form-label small">Combo</label><select name="comboId" class="form-select"><option value="0">Tất cả combo</option><c:forEach var="c" items="${combos}"><option value="${c.id}" ${comboIdFilter == c.id ? 'selected' : ''}><c:out value="${c.name}"/></option></c:forEach></select></div>
         <div class="col-12 d-flex gap-2"><button class="btn btn-primary" type="submit"><i class="fas fa-filter me-1"></i>Lọc</button>
             <a class="btn btn-outline-secondary" href="${pageContext.request.contextPath}/admin/recent-orders">Xóa lọc</a></div>
     </form>
@@ -37,27 +44,36 @@
 </div></div>
 <script>
 (function () {
-    var form = document.querySelector('form[action$="/admin/dashboard"], form[action$="/admin/top-selling"], form[action$="/admin/recent-orders"]');
+    var form = document.getElementById('dashboardFilterForm')
+        || document.querySelector('form[action$="/admin/top-selling"], form[action$="/admin/recent-orders"]');
     if (!form) return;
     var category = form.querySelector('[name="categoryId"]');
     var brand = form.querySelector('[name="brandId"]');
-    var part = form.querySelector('[name="partId"]');
-    if (!part) return;
-    function filterParts() {
+    var input = form.querySelector('#partSearch');
+    var hidden = form.querySelector('[name="partId"]');
+    var list = document.getElementById('partFilterOptions');
+    if (!input || !hidden || !list) return;
+    function selectedOption() {
+        return Array.prototype.find.call(list.options, function (option) { return option.value === input.value; }) || null;
+    }
+    function syncPart() {
+        var option = selectedOption();
         var cat = category ? category.value : '';
         var br = brand ? brand.value : '';
-        Array.prototype.forEach.call(part.options, function (option) {
-            if (!option.value || option.value === '0') { option.hidden = false; return; }
-            var okCat = !cat || cat === '0' || option.getAttribute('data-category-id') === cat;
-            var okBrand = !br || br === '0' || option.getAttribute('data-brand-id') === br;
-            option.hidden = !(okCat && okBrand);
-        });
-        var selected = part.options[part.selectedIndex];
-        if (selected && selected.hidden) part.value = '';
+        var matches = option
+            && (!cat || cat === '0' || option.getAttribute('data-category-id') === cat)
+            && (!br || br === '0' || option.getAttribute('data-brand-id') === br);
+        hidden.value = matches ? option.getAttribute('data-id') : '';
+        input.setCustomValidity(input.value && !matches ? 'Hãy chọn linh kiện trong danh sách gợi ý.' : '');
     }
-    if (category) category.addEventListener('change', filterParts);
-    if (brand) brand.addEventListener('change', filterParts);
-    filterParts();
+    input.addEventListener('input', syncPart);
+    if (category) category.addEventListener('change', syncPart);
+    if (brand) brand.addEventListener('change', syncPart);
+    form.addEventListener('submit', function (event) {
+        syncPart();
+        if (input.value && !hidden.value) { event.preventDefault(); input.reportValidity(); }
+    });
+    syncPart();
 })();
 </script>
 <jsp:include page="/views/components/footer.jsp" />

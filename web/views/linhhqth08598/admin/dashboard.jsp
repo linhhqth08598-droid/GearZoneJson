@@ -10,7 +10,7 @@
 <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
     <h1 class="h2 mb-0"><i class="fas fa-chart-line me-2"></i>Tổng quan Thống kê</h1>
     <div class="d-flex gap-3 mt-2 mt-md-0">
-        <a href="${pageContext.request.contextPath}/admin/export-report?type=revenue&amp;from=${from}&amp;to=${to}&amp;categoryId=${filterCategoryId}&amp;brandId=${filterBrandId}&amp;partId=${filterPartId}&amp;promotionId=${filterPromotionId}" class="btn btn-success">
+        <a href="${pageContext.request.contextPath}/admin/export-report?type=revenue&amp;from=${from}&amp;to=${to}&amp;categoryId=${filterCategoryId}&amp;brandId=${filterBrandId}&amp;partId=${filterPartId}&amp;promotionId=${filterPromotionId}&amp;couponId=${filterCouponId}&amp;comboId=${filterComboId}" class="btn btn-success">
             <i class="fas fa-file-excel me-1"></i> Xuất Doanh Thu
         </a>
         <a href="${pageContext.request.contextPath}/admin/export-report?type=inventory" class="btn btn-warning text-white">
@@ -57,13 +57,17 @@
                 </select>
             </div>
             <div class="col-sm-6 col-lg-2">
-                <label class="form-label small fw-semibold mb-1">Linh kiện</label>
-                <select name="partId" class="form-select">
-                    <option value="">Tất cả linh kiện</option>
+                <label for="partSearch" class="form-label small fw-semibold mb-1">Linh kiện (nhập để tìm)</label>
+                <c:set var="selectedPartLabel" value=""/>
+                <c:forEach var="part" items="${filterParts}"><c:if test="${filterPartId == part.partId}"><c:set var="selectedPartLabel" value="${part.productCode} — ${part.partName}"/></c:if></c:forEach>
+                <input type="text" id="partSearch" class="form-control" list="partFilterOptions" autocomplete="off"
+                       placeholder="Nhập SKU hoặc tên linh kiện..." value="<c:out value='${selectedPartLabel}'/>">
+                <input type="hidden" name="partId" id="filterPartId" value="<c:out value='${filterPartId}'/>">
+                <datalist id="partFilterOptions">
                     <c:forEach var="part" items="${filterParts}">
-                        <option value="${part.partId}" data-category-id="${part.categoryId}" data-brand-id="${part.brandId}" ${filterPartId == part.partId ? 'selected' : ''}><c:out value="${part.productCode}"/> — <c:out value="${part.partName}"/></option>
+                        <option value="<c:out value='${part.productCode} — ${part.partName}'/>" data-id="${part.partId}" data-category-id="${part.categoryId}" data-brand-id="${part.brandId}"></option>
                     </c:forEach>
-                </select>
+                </datalist>
             </div>
             <div class="col-sm-6 col-lg-2">
                 <label class="form-label small fw-semibold mb-1">Khuyến mãi</label>
@@ -71,6 +75,24 @@
                     <option value="">Tất cả khuyến mãi</option>
                     <c:forEach var="promo" items="${filterPromotions}">
                         <option value="${promo.id}" ${filterPromotionId == promo.id ? 'selected' : ''}><c:out value="${promo.name}"/></option>
+                    </c:forEach>
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <label class="form-label small fw-semibold mb-1">Mã giảm giá</label>
+                <select name="couponId" class="form-select">
+                    <option value="">Tất cả mã giảm giá</option>
+                    <c:forEach var="coupon" items="${filterCoupons}">
+                        <option value="${coupon.id}" ${filterCouponId == coupon.id ? 'selected' : ''}><c:out value="${coupon.code}"/> — <c:out value="${coupon.name}"/></option>
+                    </c:forEach>
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <label class="form-label small fw-semibold mb-1">Combo</label>
+                <select name="comboId" class="form-select">
+                    <option value="">Tất cả combo</option>
+                    <c:forEach var="combo" items="${filterCombos}">
+                        <option value="${combo.id}" ${filterComboId == combo.id ? 'selected' : ''}><c:out value="${combo.name}"/></option>
                     </c:forEach>
                 </select>
             </div>
@@ -262,7 +284,7 @@
         <div class="card shadow-sm border-0 rounded-4 h-100">
             <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
                 <h5 class="mb-0 fw-bold text-dark"><i class="fas fa-clock me-2 text-primary"></i>Đơn Hàng Mới Nhất</h5>
-                <a href="${pageContext.request.contextPath}/admin/recent-orders?from=${from}&amp;to=${to}&amp;categoryId=${filterCategoryId}&amp;brandId=${filterBrandId}&amp;partId=${filterPartId}&amp;promotionId=${filterPromotionId}" class="btn btn-sm btn-outline-primary">Xem tất cả</a>
+                <a href="${pageContext.request.contextPath}/admin/recent-orders?from=${from}&amp;to=${to}&amp;categoryId=${filterCategoryId}&amp;brandId=${filterBrandId}&amp;partId=${filterPartId}&amp;promotionId=${filterPromotionId}&amp;couponId=${filterCouponId}&amp;comboId=${filterComboId}" class="btn btn-sm btn-outline-primary">Xem tất cả</a>
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive border-0">
@@ -314,7 +336,7 @@
         <div class="card shadow-sm border-0 rounded-4 h-100">
             <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
                 <h5 class="mb-0 fw-bold text-dark"><i class="fas fa-fire me-2 text-danger"></i>Sản Phẩm Bán Chạy Nhất</h5>
-                <a href="${pageContext.request.contextPath}/admin/top-selling?from=${from}&amp;to=${to}&amp;categoryId=${filterCategoryId}&amp;brandId=${filterBrandId}&amp;partId=${filterPartId}&amp;promotionId=${filterPromotionId}" class="btn btn-sm btn-outline-primary">Xem tất cả</a>
+                <a href="${pageContext.request.contextPath}/admin/top-selling?from=${from}&amp;to=${to}&amp;categoryId=${filterCategoryId}&amp;brandId=${filterBrandId}&amp;partId=${filterPartId}&amp;promotionId=${filterPromotionId}&amp;couponId=${filterCouponId}&amp;comboId=${filterComboId}" class="btn btn-sm btn-outline-primary">Xem tất cả</a>
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive border-0">
@@ -347,27 +369,36 @@
 
 <script>
 (function () {
-    var form = document.querySelector('form[action$="/admin/dashboard"], form[action$="/admin/top-selling"], form[action$="/admin/recent-orders"]');
+    var form = document.getElementById('dashboardFilterForm')
+        || document.querySelector('form[action$="/admin/top-selling"], form[action$="/admin/recent-orders"]');
     if (!form) return;
     var category = form.querySelector('[name="categoryId"]');
     var brand = form.querySelector('[name="brandId"]');
-    var part = form.querySelector('[name="partId"]');
-    if (!part) return;
-    function filterParts() {
+    var input = form.querySelector('#partSearch');
+    var hidden = form.querySelector('[name="partId"]');
+    var list = document.getElementById('partFilterOptions');
+    if (!input || !hidden || !list) return;
+    function selectedOption() {
+        return Array.prototype.find.call(list.options, function (option) { return option.value === input.value; }) || null;
+    }
+    function syncPart() {
+        var option = selectedOption();
         var cat = category ? category.value : '';
         var br = brand ? brand.value : '';
-        Array.prototype.forEach.call(part.options, function (option) {
-            if (!option.value || option.value === '0') { option.hidden = false; return; }
-            var okCat = !cat || cat === '0' || option.getAttribute('data-category-id') === cat;
-            var okBrand = !br || br === '0' || option.getAttribute('data-brand-id') === br;
-            option.hidden = !(okCat && okBrand);
-        });
-        var selected = part.options[part.selectedIndex];
-        if (selected && selected.hidden) part.value = '';
+        var matches = option
+            && (!cat || cat === '0' || option.getAttribute('data-category-id') === cat)
+            && (!br || br === '0' || option.getAttribute('data-brand-id') === br);
+        hidden.value = matches ? option.getAttribute('data-id') : '';
+        input.setCustomValidity(input.value && !matches ? 'Hãy chọn linh kiện trong danh sách gợi ý.' : '');
     }
-    if (category) category.addEventListener('change', filterParts);
-    if (brand) brand.addEventListener('change', filterParts);
-    filterParts();
+    input.addEventListener('input', syncPart);
+    if (category) category.addEventListener('change', syncPart);
+    if (brand) brand.addEventListener('change', syncPart);
+    form.addEventListener('submit', function (event) {
+        syncPart();
+        if (input.value && !hidden.value) { event.preventDefault(); input.reportValidity(); }
+    });
+    syncPart();
 })();
 </script>
 <jsp:include page="/views/components/footer.jsp" />

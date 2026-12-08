@@ -5,12 +5,16 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import fourSome.model.ProductSeries;
 import fourSome.util.JsonTableAccess;
+import fourSome.util.JsonUnitOfWork;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 /** JSON-only DAO for product_series.json. */
 public class ProductSeriesDAO {
+    private static String value(JsonObject row, String key) {
+        return row.has(key) && !row.get(key).isJsonNull() ? row.get(key).getAsString() : "";
+    }
     public List<ProductSeries> getAll() {
         try {
             return JsonTableAccess.list("product_series", ProductSeries.class);
@@ -40,6 +44,30 @@ public class ProductSeriesDAO {
             return true; // Fail closed: do not create duplicates when JSON cannot be read.
         }
         return false;
+    }
+
+    /** Update a series without changing its stable ID. */
+    public boolean update(int seriesId, int brandId, String seriesName) {
+        if (seriesId <= 0 || brandId <= 0 || seriesName == null || seriesName.isBlank()) return false;
+        String normalized = seriesName.trim();
+        try (JsonUnitOfWork uow = JsonUnitOfWork.begin()) {
+            JsonObject current = uow.find("product_series", "series_id", seriesId);
+            if (current == null) return false;
+            for (JsonElement element : uow.table("product_series")) {
+                JsonObject other = element.getAsJsonObject();
+                if (other.get("series_id").getAsInt() == seriesId) continue;
+                if (other.get("brand_id").getAsInt() == brandId
+                        && normalized.equalsIgnoreCase(value(other, "series_name"))
+                        && !"INACTIVE".equalsIgnoreCase(value(other, "status"))) return false;
+            }
+            current.addProperty("brand_id", brandId);
+            current.addProperty("series_name", normalized);
+            uow.commit("Update product series #" + seriesId);
+            return true;
+        } catch (Exception ex) {
+            System.err.println("[ProductSeriesDAO.update] " + ex.getMessage());
+            return false;
+        }
     }
 
     public boolean insert(int brandId, String seriesName) {

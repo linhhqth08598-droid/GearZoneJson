@@ -135,6 +135,7 @@
                         <th>Thương hiệu</th>
                         <th>Tên dòng sản phẩm</th>
                         <th>Trạng thái</th>
+                        <th class="text-end">Thao tác</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -148,7 +149,15 @@
                                 </c:choose>
                             </td>
                             <td class="fw-semibold"><c:out value="${s.seriesName}"/></td>
-                            <td><span class="badge bg-success"><c:out value="${s.status}"/></span></td>
+                            <td><span class="badge ${s.status == 'ACTIVE' ? 'bg-success' : 'bg-secondary'}"><c:out value="${s.status}"/></span></td>
+                            <td class="text-end">
+                                <button type="button" class="btn btn-sm btn-outline-primary"
+                                        data-bs-toggle="modal" data-bs-target="#editSeriesModal"
+                                        data-series-id="${s.seriesId}" data-brand-id="${s.brandId}"
+                                        data-series-name="<c:out value='${s.seriesName}'/>">
+                                    <i class="fas fa-edit me-1"></i>Sửa
+                                </button>
+                            </td>
                         </tr>
                     </c:forEach>
                 </tbody>
@@ -156,6 +165,30 @@
         </div>
     </div>
 </div>
+
+<!-- Modal sửa dòng sản phẩm -->
+<div class="modal fade" id="editSeriesModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0 shadow rounded-4">
+        <form action="${pageContext.request.contextPath}/admin/catalog" method="POST">
+            <input type="hidden" name="action" value="saveSeries"><input type="hidden" name="seriesId" id="editSeriesId">
+            <div class="modal-header"><h5 class="modal-title fw-bold">Sửa dòng sản phẩm</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <label class="form-label">Thương hiệu</label>
+                <select name="brandId" id="editSeriesBrand" class="form-select mb-3" required><c:forEach var="b" items="${brands}"><option value="${b.brandId}"><c:out value="${b.brandName}"/></option></c:forEach></select>
+                <label class="form-label">Tên dòng sản phẩm</label><input type="text" name="seriesName" id="editSeriesName" class="form-control" maxlength="100" required>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-primary">Lưu thay đổi</button></div>
+        </form>
+    </div></div>
+</div>
+<script>
+document.getElementById('editSeriesModal').addEventListener('show.bs.modal', function (event) {
+    var button = event.relatedTarget;
+    document.getElementById('editSeriesId').value = button.getAttribute('data-series-id');
+    document.getElementById('editSeriesBrand').value = button.getAttribute('data-brand-id');
+    document.getElementById('editSeriesName').value = button.getAttribute('data-series-name');
+});
+</script>
 
 <!-- Modal Thêm mới Brand -->
 <div class="modal fade" id="addBrandModal" tabindex="-1" aria-hidden="true">

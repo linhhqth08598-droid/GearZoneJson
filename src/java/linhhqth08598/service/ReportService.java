@@ -108,9 +108,17 @@ public class ReportService {
     private static String month(JsonObject o,String field){LocalDateTime d=dt(o,field);return d==null?"Không rõ":d.toLocalDate().toString().substring(0,7);}
     private static String moneyBand(double v){if(v<10000000)return "Dưới 10 triệu";if(v<20000000)return "10 - 20 triệu";if(v<30000000)return "20 - 30 triệu";if(v<50000000)return "30 - 50 triệu";return "Từ 50 triệu";}
 
+    private static boolean matchesDiscountFilters(JsonObject order, Integer promotionId, Integer couponId, Integer comboId) {
+        if (promotionId != null && promotionId > 0 && i(order, "promotion_id") != promotionId) return false;
+        if (couponId != null && couponId > 0 && i(order, "coupon_id") != couponId) return false;
+        if (comboId != null && comboId > 0 && i(order, "combo_id") != comboId) return false;
+        return true;
+    }
+
     private static boolean matchesOrderFilters(JsonObject order, List<JsonObject> items,
-            Map<Integer,JsonObject> partBy, Integer categoryId, Integer brandId, Integer partId, Integer promotionId) {
-        if (promotionId != null && promotionId > 0 && i(order,"promotion_id") != promotionId) return false;
+            Map<Integer,JsonObject> partBy, Integer categoryId, Integer brandId, Integer partId,
+            Integer promotionId, Integer couponId, Integer comboId) {
+        if (!matchesDiscountFilters(order, promotionId, couponId, comboId)) return false;
         boolean hasProductFilter = (categoryId != null && categoryId > 0)
                 || (brandId != null && brandId > 0) || (partId != null && partId > 0);
         if (!hasProductFilter) return true;
@@ -132,6 +140,11 @@ public class ReportService {
 
     public ReportResult run(String key, LocalDate from, LocalDate to, Integer categoryId,
             Integer brandId, Integer partId, Integer promotionId) throws Exception {
+        return run(key, from, to, categoryId, brandId, partId, promotionId, null, null);
+    }
+
+    public ReportResult run(String key, LocalDate from, LocalDate to, Integer categoryId,
+            Integer brandId, Integer partId, Integer promotionId, Integer couponId, Integer comboId) throws Exception {
         Report def=REPORTS.get(key);if(def==null)throw new IllegalArgumentException("Báo cáo không tồn tại");
         ReportResult out=new ReportResult(def.headers);
         List<JsonObject> orders=rows("orders"),items=rows("order_items"),parts=rows("parts"),brands=rows("brands"),
@@ -165,7 +178,7 @@ public class ReportService {
             case "best_seller": case "slow_seller": case "rev_category": case "rev_brand": case "rev_time": case "profit_part": case "revenue_orders":
             case "orders_status": case "orders_success": case "orders_cancelled": case "promo_effect": {
                 for(JsonObject o:orders){if(!inRange(o,"created_at",from,to))continue;
-                    if("revenue_orders".equals(key) && !matchesOrderFilters(o, items, partBy, categoryId, brandId, partId, promotionId)) continue;
+                    if("revenue_orders".equals(key) && !matchesOrderFilters(o, items, partBy, categoryId, brandId, partId, promotionId, couponId, comboId)) continue;
                     String status=s(o,"order_status");if(("best_seller".equals(key)||"slow_seller".equals(key))&&"CANCELLED".equals(status))continue;
                     if(("rev_category".equals(key)||"rev_brand".equals(key)||"rev_time".equals(key)||"profit_part".equals(key)||"revenue_orders".equals(key)||"orders_success".equals(key))&&!"DELIVERED".equals(status)&&!"COMPLETED".equals(status))continue;
                     if("orders_status".equals(key)){String g=String.valueOf(status);double[] a=sums.computeIfAbsent(g,z->new double[2]);a[0]++;a[1]+=isSuccessfulOrder(o)?Math.max(0d,n(o,"final_amount")-refundedByOrder.getOrDefault(i(o,"order_id"),0d)):0d;}
@@ -270,6 +283,11 @@ public class ReportService {
                 || (partId != null && partId > 0);
     }
 
+    private boolean hasDiscountFilter(Integer promotionId, Integer couponId, Integer comboId) {
+        return (promotionId != null && promotionId > 0) || (couponId != null && couponId > 0)
+                || (comboId != null && comboId > 0);
+    }
+
     private boolean matchesDashboardLine(JsonObject item, JsonObject part,
             Integer categoryId, Integer brandId, Integer partId) {
         if (item == null || part == null) return false;
@@ -280,7 +298,12 @@ public class ReportService {
 
     public double getTotalRevenue(LocalDate from, LocalDate to, Integer categoryId,
             Integer brandId, Integer partId, Integer promotionId) {
-        if (!hasProductFilter(categoryId, brandId, partId) && (promotionId == null || promotionId <= 0))
+        return getTotalRevenue(from, to, categoryId, brandId, partId, promotionId, null, null);
+    }
+
+    public double getTotalRevenue(LocalDate from, LocalDate to, Integer categoryId,
+            Integer brandId, Integer partId, Integer promotionId, Integer couponId, Integer comboId) {
+        if (!hasProductFilter(categoryId, brandId, partId) && !hasDiscountFilter(promotionId, couponId, comboId))
             return getTotalRevenue(from, to);
         try {
             List<JsonObject> orders = rows("orders"), items = rows("order_items"), parts = rows("parts");
@@ -291,7 +314,7 @@ public class ReportService {
             Map<Integer, List<JsonObject>> matched = new HashMap<>();
             for (JsonObject order : orders) {
                 if (!isSuccessfulOrder(order) || !inRange(order, "created_at", from, to)) continue;
-                if (promotionId != null && promotionId > 0 && i(order, "promotion_id") != promotionId) continue;
+                if (!matchesDiscountFilters(order, promotionId, couponId, comboId)) continue;
                 for (JsonObject item : items) if (i(item, "order_id") == i(order, "order_id")
                         && matchesDashboardLine(item, partBy.get(i(item, "part_id")), categoryId, brandId, partId))
                     matched.computeIfAbsent(i(order, "order_id"), k -> new ArrayList<>()).add(item);
@@ -319,13 +342,18 @@ public class ReportService {
 
     public int getTotalOrders(LocalDate from, LocalDate to, Integer categoryId,
             Integer brandId, Integer partId, Integer promotionId) {
+        return getTotalOrders(from, to, categoryId, brandId, partId, promotionId, null, null);
+    }
+
+    public int getTotalOrders(LocalDate from, LocalDate to, Integer categoryId,
+            Integer brandId, Integer partId, Integer promotionId, Integer couponId, Integer comboId) {
         try {
             List<JsonObject> orders = rows("orders"), items = rows("order_items"), parts = rows("parts");
             Map<Integer, JsonObject> partBy = index(parts, "part_id");
             int total = 0;
             for (JsonObject order : orders) {
                 if (!inRange(order, "created_at", from, to)) continue;
-                if (matchesOrderFilters(order, items, partBy, categoryId, brandId, partId, promotionId)) total++;
+                if (matchesOrderFilters(order, items, partBy, categoryId, brandId, partId, promotionId, couponId, comboId)) total++;
             }
             return total;
         } catch (Exception e) { e.printStackTrace(); return 0; }
@@ -333,6 +361,11 @@ public class ReportService {
 
     public int getTotalPartsSold(LocalDate from, LocalDate to, Integer categoryId,
             Integer brandId, Integer partId, Integer promotionId) {
+        return getTotalPartsSold(from, to, categoryId, brandId, partId, promotionId, null, null);
+    }
+
+    public int getTotalPartsSold(LocalDate from, LocalDate to, Integer categoryId,
+            Integer brandId, Integer partId, Integer promotionId, Integer couponId, Integer comboId) {
         try {
             List<JsonObject> orders = rows("orders"), items = rows("order_items"), parts = rows("parts");
             Map<Integer, JsonObject> orderBy = index(orders, "order_id"), partBy = index(parts, "part_id");
@@ -343,7 +376,7 @@ public class ReportService {
             for (JsonObject item : items) {
                 JsonObject order = orderBy.get(i(item, "order_id"));
                 if (order == null || !isSuccessfulOrder(order) || !inRange(order, "created_at", from, to)) continue;
-                if (promotionId != null && promotionId > 0 && i(order, "promotion_id") != promotionId) continue;
+                if (!matchesDiscountFilters(order, promotionId, couponId, comboId)) continue;
                 if (!matchesDashboardLine(item, partBy.get(i(item, "part_id")), categoryId, brandId, partId)) continue;
                 total += Math.max(0, i(item, "quantity") - returned.getOrDefault(i(item, "order_id") + ":" + i(item, "part_id"), 0));
             }
@@ -353,6 +386,11 @@ public class ReportService {
 
     public Map<String, Double> getRevenueByCategory(LocalDate from, LocalDate to,
             Integer categoryId, Integer brandId, Integer partId, Integer promotionId) {
+        return getRevenueByCategory(from, to, categoryId, brandId, partId, promotionId, null, null);
+    }
+
+    public Map<String, Double> getRevenueByCategory(LocalDate from, LocalDate to,
+            Integer categoryId, Integer brandId, Integer partId, Integer promotionId, Integer couponId, Integer comboId) {
         Map<String, Double> result = new LinkedHashMap<>();
         try {
             Map<Integer, JsonObject> orders = index(rows("orders"), "order_id");
@@ -364,7 +402,7 @@ public class ReportService {
             for (JsonObject item : rows("order_items")) {
                 JsonObject order = orders.get(i(item, "order_id")), part = parts.get(i(item, "part_id"));
                 if (order == null || !isSuccessfulOrder(order) || !inRange(order, "created_at", from, to)) continue;
-                if (promotionId != null && promotionId > 0 && i(order, "promotion_id") != promotionId) continue;
+                if (!matchesDiscountFilters(order, promotionId, couponId, comboId)) continue;
                 if (!matchesDashboardLine(item, part, categoryId, brandId, partId)) continue;
                 JsonObject cat = cats.get(i(part, "category_id"));
                 String name = cat == null ? "Không rõ" : Objects.toString(s(cat, "category_name"), "Không rõ");
@@ -408,7 +446,12 @@ public class ReportService {
         return getRecentOrders(limit, from, to, null, null, null, null);
     }
     public List<Map<String,Object>> getRecentOrders(int limit, LocalDate from, LocalDate to,
-            Integer categoryId, Integer brandId, Integer partId, Integer promotionId){
+            Integer categoryId, Integer brandId, Integer partId, Integer promotionId) {
+        return getRecentOrders(limit, from, to, categoryId, brandId, partId, promotionId, null, null);
+    }
+
+    public List<Map<String,Object>> getRecentOrders(int limit, LocalDate from, LocalDate to,
+            Integer categoryId, Integer brandId, Integer partId, Integer promotionId, Integer couponId, Integer comboId){
         List<Map<String,Object>> result=new ArrayList<>();
         try{
             List<JsonObject> os=rows("orders"), returnRows=rows("product_returns"),
@@ -433,7 +476,7 @@ public class ReportService {
                 if(label!=null)returnStates.computeIfAbsent(orderId,k->new LinkedHashSet<>()).add(label);
             }
             os.removeIf(o->!inRange(o,"created_at",from,to)
-                    || !matchesOrderFilters(o,orderItems,partBy,categoryId,brandId,partId,promotionId));
+                    || !matchesOrderFilters(o,orderItems,partBy,categoryId,brandId,partId,promotionId,couponId,comboId));
             os.sort((a,b)->{LocalDateTime x=dt(a,"created_at"),y=dt(b,"created_at");return y==null?(x==null?0:-1):x==null?1:y.compareTo(x);});
             for(JsonObject o:os.stream().limit(Math.max(0,limit)).toList()){
                 int orderId=i(o,"order_id");double refunded=refundedByOrder.getOrDefault(orderId,0d);
@@ -487,6 +530,12 @@ public class ReportService {
 
     public List<Map<String, Object>> getTopSellingPartsFiltered(LocalDate from, LocalDate to,
             Integer categoryId, Integer brandId, Integer partId, Integer promotionId, String keyword) {
+        return getTopSellingPartsFiltered(from, to, categoryId, brandId, partId, promotionId, null, null, keyword);
+    }
+
+    public List<Map<String, Object>> getTopSellingPartsFiltered(LocalDate from, LocalDate to,
+            Integer categoryId, Integer brandId, Integer partId, Integer promotionId,
+            Integer couponId, Integer comboId, String keyword) {
         List<Map<String, Object>> result = new ArrayList<>();
         try {
             List<JsonObject> orders = rows("orders"), items = rows("order_items"), parts = rows("parts");
@@ -512,7 +561,7 @@ public class ReportService {
                 String status = s(order, "order_status");
                 if (!"DELIVERED".equalsIgnoreCase(status) && !"COMPLETED".equalsIgnoreCase(status)) continue;
                 if (!inRange(order, "created_at", from, to)) continue;
-                if (promotionId != null && promotionId > 0 && i(order, "promotion_id") != promotionId) continue;
+                if (!matchesDiscountFilters(order, promotionId, couponId, comboId)) continue;
                 int cat = i(part, "category_id"), brand = i(part, "brand_id");
                 if (categoryId != null && categoryId > 0 && cat != categoryId) continue;
                 if (brandId != null && brandId > 0 && brand != brandId) continue;

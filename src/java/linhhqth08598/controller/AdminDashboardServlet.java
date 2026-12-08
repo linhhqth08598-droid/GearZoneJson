@@ -41,24 +41,31 @@ public class AdminDashboardServlet extends HttpServlet {
         Integer brandId = positiveInt(request.getParameter("brandId"));
         Integer partId = positiveInt(request.getParameter("partId"));
         Integer promotionId = positiveInt(request.getParameter("promotionId"));
+        Integer couponId = positiveInt(request.getParameter("couponId"));
+        Integer comboId = positiveInt(request.getParameter("comboId"));
         request.setAttribute("filterCategories", new khanhnb08894.dao.CategoriesDAO().getAll());
         request.setAttribute("filterBrands", new khanhnb08894.dao.BrandsDAO().getAll());
         request.setAttribute("filterParts", new khanhnb08894.dao.PartsDAO().getAllWithImages());
-        request.setAttribute("filterPromotions", new dungntth08581.service.PromotionService().listPromotions(false));
+        dungntth08581.service.PromotionService promotionService = new dungntth08581.service.PromotionService();
+        request.setAttribute("filterPromotions", promotionService.listPromotions(false));
+        request.setAttribute("filterCoupons", promotionService.listCoupons());
+        request.setAttribute("filterCombos", promotionService.listCombos());
+        request.setAttribute("filterCouponId", couponId);
+        request.setAttribute("filterComboId", comboId);
         request.setAttribute("filterCategoryId", categoryId);
         request.setAttribute("filterBrandId", brandId);
         request.setAttribute("filterPartId", partId);
         request.setAttribute("filterPromotionId", promotionId);
 
         // KPI, biểu đồ và bảng bán chạy dùng cùng một bộ lọc; không chỉ lọc riêng bảng đơn hàng.
-        request.setAttribute("totalRevenue", reportService.getTotalRevenue(from, to, categoryId, brandId, partId, promotionId));
-        request.setAttribute("totalOrders", reportService.getTotalOrders(from, to, categoryId, brandId, partId, promotionId));
-        request.setAttribute("totalPartsSold", reportService.getTotalPartsSold(from, to, categoryId, brandId, partId, promotionId));
+        request.setAttribute("totalRevenue", reportService.getTotalRevenue(from, to, categoryId, brandId, partId, promotionId, couponId, comboId));
+        request.setAttribute("totalOrders", reportService.getTotalOrders(from, to, categoryId, brandId, partId, promotionId, couponId, comboId));
+        request.setAttribute("totalPartsSold", reportService.getTotalPartsSold(from, to, categoryId, brandId, partId, promotionId, couponId, comboId));
 
         // Biểu đồ chỉ tổng hợp những dòng linh kiện khớp danh mục/thương hiệu/linh kiện/khuyến mãi.
-        Map<String, Double> revenueByCategory = reportService.getRevenueByCategory(from, to, categoryId, brandId, partId, promotionId);
+        Map<String, Double> revenueByCategory = reportService.getRevenueByCategory(from, to, categoryId, brandId, partId, promotionId, couponId, comboId);
         java.util.List<Map<String, Object>> filteredTopParts = reportService.getTopSellingPartsFiltered(
-                from, to, categoryId, brandId, partId, promotionId, null);
+                from, to, categoryId, brandId, partId, promotionId, couponId, comboId, null);
         Map<String, Integer> topParts = new java.util.LinkedHashMap<>();
         for (Map<String, Object> item : filteredTopParts.stream().limit(5).toList())
             topParts.put(String.valueOf(item.get("partName")), ((Number) item.get("totalSold")).intValue());
@@ -83,7 +90,7 @@ public class AdminDashboardServlet extends HttpServlet {
         partNames.append("]"); partQtys.append("]");
 
         request.setAttribute("recentOrders", reportService.getRecentOrders(5, from, to,
-                categoryId, brandId, partId, promotionId));
+                categoryId, brandId, partId, promotionId, couponId, comboId));
         request.setAttribute("topSellingPartsDetail", filteredTopParts.stream().limit(5).toList());
         request.setAttribute("categoryLabels", categories.toString());
         request.setAttribute("categoryData", revenues.toString());

@@ -98,18 +98,26 @@ public class CatalogService {
         return series;
     }
 
-    /** UC 22: thêm dòng sản phẩm; trả null nếu thành công. */
-    public String saveSeries(int brandId, String seriesName, Users adminUser) {
+    /** UC 22: thêm hoặc sửa dòng sản phẩm; trả null nếu thành công. */
+    public String saveSeries(int seriesId, int brandId, String seriesName, Users adminUser) {
         if (brandId <= 0) return "Vui lòng chọn thương hiệu!";
         if (seriesName == null || seriesName.trim().isEmpty()) return "Tên dòng sản phẩm không được để trống!";
         if (seriesName.trim().length() > 100) return "Tên dòng sản phẩm tối đa 100 ký tự!";
-        if (productSeriesDAO.exists(brandId, seriesName)) {
-            return "Dòng sản phẩm này đã tồn tại trong thương hiệu!";
+        if (seriesId > 0) {
+            if (!productSeriesDAO.update(seriesId, brandId, seriesName))
+                return "Không thể cập nhật dòng sản phẩm. Hãy kiểm tra ID, thương hiệu hoặc tên bị trùng.";
+            if (adminUser != null) new AuditLogService().logAction(adminUser.getUserId(),
+                    "UPDATE_SERIES", "product_series", seriesId,
+                    "Admin cập nhật dòng sản phẩm: " + seriesName.trim());
+            return null;
         }
-        if (!addSeries(brandId, seriesName, adminUser)) {
-            return "Lỗi hệ thống khi lưu dòng sản phẩm!";
-        }
+        if (productSeriesDAO.exists(brandId, seriesName)) return "Dòng sản phẩm này đã tồn tại trong thương hiệu!";
+        if (!addSeries(brandId, seriesName, adminUser)) return "Lỗi hệ thống khi lưu dòng sản phẩm!";
         return null;
+    }
+
+    public String saveSeries(int brandId, String seriesName, Users adminUser) {
+        return saveSeries(0, brandId, seriesName, adminUser);
     }
 
     public boolean addSeries(int brandId, String seriesName, Users adminUser) {

@@ -21,6 +21,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.HashSet;
+import java.util.Locale;
 import java.util.Random;
 
 /**
@@ -395,11 +398,39 @@ public class OrderService {
         }
     }
 
+    private List<String> verifiedSerials(int partId, String raw, boolean delivered) {
+        List<String> result = new ArrayList<>();
+        if (raw == null || raw.isBlank()) return result;
+        Set<String> seen = new HashSet<>();
+        try {
+            for (String candidate : PartSerialsDAO.splitSerials(raw)) {
+                for (JsonElement element : JsonTableAccess.rows("part_serials")) {
+                    JsonObject stock = element.getAsJsonObject();
+                    String serial = str(stock, "serial_number"), status = str(stock, "status");
+                    boolean allowed = "SOLD".equalsIgnoreCase(status)
+                            || (!delivered && "RESERVED".equalsIgnoreCase(status));
+                    if (serial != null && serial.equalsIgnoreCase(candidate)
+                            && intOr0(stock, "part_id") == partId && allowed
+                            && seen.add(serial.toUpperCase(Locale.ROOT))) {
+                        result.add(serial);
+                        break;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("[OrderService.verifiedSerials] " + e.getMessage());
+        }
+        return result;
+    }
+
     public List<OrderLine> getLines(int orderId) {
         List<OrderLine> list = new ArrayList<>();
-        // Luôn đối chiếu serial với part_serials để sửa cả dữ liệu cũ có serial giả/không thuộc linh kiện.
+        // Luôn đối chiếu serial với kho trước khi dựng hóa đơn/chi tiết đơn.
         ensureSerialsForOrder(orderId);
         try {
+            OrderRow currentOrder = getAnyOrder(orderId);
+            boolean delivered = currentOrder != null
+                    && ("DELIVERED".equalsIgnoreCase(currentOrder.status) || "COMPLETED".equalsIgnoreCase(currentOrder.status));
             JsonArray parts = JsonTableAccess.rows("parts");
             JsonArray warrantyRows = JsonTableAccess.rows("e_warranties");
             List<JsonObject> items = new ArrayList<>();
@@ -415,22 +446,20 @@ public class OrderService {
                 l.partName = str(p, "part_name");
                 l.quantity = intOr0(oi, "quantity");
                 l.unitPrice = dbl(oi, "unit_price");
-                l.serialNumber = str(oi, "serial_number");
-                // Hóa đơn in lại sau khi khách nhận hàng: nếu order_items chưa có serial
-                // (dữ liệu cũ/serial dự phòng), lấy số serial đã phát hành từ phiếu bảo hành.
-                if (l.serialNumber == null || l.serialNumber.isBlank()) {
-                    List<String> issuedSerials = new ArrayList<>();
+                int partId = intOr0(oi, "part_id");
+                List<String> verified = verifiedSerials(partId, str(oi, "serial_number"), delivered);
+                // Chỉ in serial thật có trong kho, đúng linh kiện và đúng trạng thái.
+                if (verified.isEmpty()) {
                     for (JsonElement warrantyElement : warrantyRows) {
                         if (!warrantyElement.isJsonObject()) continue;
                         JsonObject warranty = warrantyElement.getAsJsonObject();
-                        if (intOr0(warranty, "order_id") == orderId
-                                && intOr0(warranty, "part_id") == intOr0(oi, "part_id")) {
-                            String serial = str(warranty, "serial_number");
-                            if (serial != null && !serial.isBlank() && !issuedSerials.contains(serial)) issuedSerials.add(serial);
-                        }
+                        if (intOr0(warranty, "order_id") != orderId || intOr0(warranty, "part_id") != partId) continue;
+                        String serial = str(warranty, "serial_number");
+                        if (serial != null && verifiedSerials(partId, serial, true).stream().anyMatch(real -> real.equalsIgnoreCase(serial))
+                                && verified.stream().noneMatch(existing -> existing.equalsIgnoreCase(serial))) verified.add(serial);
                     }
-                    if (!issuedSerials.isEmpty()) l.serialNumber = String.join(", ", issuedSerials);
                 }
+                l.serialNumber = verified.isEmpty() ? null : String.join(", ", verified);
                 l.orderItemId = intOr0(oi, "order_item_id");
                 l.partId = intOr0(oi, "part_id");
                 list.add(l);
@@ -783,21 +812,24 @@ public class OrderService {
     }
 
     private void ensureSerialsForOrder(int orderId) {
+        boolean shouldIssueWarranty = false;
         try (JsonUnitOfWork uow = JsonUnitOfWork.begin()) {
             JsonObject order = uow.find("orders", "order_id", orderId);
             if (order == null || "CANCELLED".equalsIgnoreCase(str(order, "order_status"))) return;
             String status = str(order, "order_status");
-            boolean changed = ("DELIVERED".equalsIgnoreCase(status) || "COMPLETED".equalsIgnoreCase(status))
-                    ? assignSerials(uow, orderId) : reserveSerialsForOrder(uow, orderId);
+            shouldIssueWarranty = "DELIVERED".equalsIgnoreCase(status) || "COMPLETED".equalsIgnoreCase(status);
+            boolean changed = shouldIssueWarranty ? assignSerials(uow, orderId) : reserveSerialsForOrder(uow, orderId);
             if (changed) uow.commit("Ensure serial assignment for order " + orderId);
-            if ("DELIVERED".equalsIgnoreCase(status) || "COMPLETED".equalsIgnoreCase(status)) {
-                try { new WarrantyService().issueWarrantiesForOrder(orderId, null); }
-                catch (Exception warrantyError) {
-                    System.err.println("[WARRANTY] Backfill khi đọc đơn #" + orderId + ": " + warrantyError.getMessage());
-                }
-            }
         } catch (Exception e) {
             System.err.println("[OrderService.ensureSerialsForOrder] " + e.getMessage());
+            return;
+        }
+        // Chỉ đọc/ghi e_warranties sau khi JsonUnitOfWork đã đóng để tránh đọc cache/ghi đè chéo.
+        if (shouldIssueWarranty) {
+            try { new WarrantyService().issueWarrantiesForOrder(orderId, null); }
+            catch (Exception warrantyError) {
+                System.err.println("[WARRANTY] Backfill khi đọc đơn #" + orderId + ": " + warrantyError.getMessage());
+            }
         }
     }
 
@@ -904,6 +936,8 @@ public class OrderService {
         // Cấp phiếu bảo hành ngay khi cửa hàng xác nhận đã giao; khách không phải chờ bấm xác nhận nhận hàng.
         if ("DELIVERED".equals(newStatus)) {
             try {
+                // Đọc lại chi tiết để chạy đối soát serial kho; getLines cũng kích hoạt backfill bảo hành.
+                new OrderService().getLines(orderId);
                 new WarrantyService().issueWarrantiesForOrder(orderId, null);
             } catch (Exception warrantyError) {
                 System.err.println("[WARRANTY] Chưa thể phát hành bảo hành cho đơn #" + orderId + ": " + warrantyError.getMessage());

@@ -97,7 +97,7 @@ public class PartSerialsDAO {
     private boolean change(JsonUnitOfWork uow, String sn, Integer part, String from, String to) throws Exception {
         for (JsonElement e : uow.table("part_serials")) {
             JsonObject o = e.getAsJsonObject();
-            if (sn.equals(str(o, "serial_number"))
+            if (sn.equalsIgnoreCase(str(o, "serial_number"))
                     && (part == null || o.get("part_id").getAsInt() == part)
                     && (from == null || from.equals(str(o, "status")))) {
                 o.addProperty("status", to);
@@ -136,11 +136,12 @@ public class PartSerialsDAO {
     /** Khi đơn được xác nhận, chuyển các serial đã giữ sang SOLD. */
     public boolean confirmReservedSerials(JsonUnitOfWork uow, String csv) throws Exception {
         boolean changed = false;
-        Set<String> sns = new HashSet<>(splitSerials(csv));
+        Set<String> sns = new HashSet<>();
+        for (String value : splitSerials(csv)) sns.add(value.toUpperCase(Locale.ROOT));
         for (JsonElement e : uow.table("part_serials")) {
             JsonObject o = e.getAsJsonObject();
             String serial = str(o, "serial_number");
-            if (serial != null && sns.contains(serial) && "RESERVED".equalsIgnoreCase(str(o, "status"))) {
+            if (serial != null && sns.contains(serial.toUpperCase(Locale.ROOT)) && "RESERVED".equalsIgnoreCase(str(o, "status"))) {
                 o.addProperty("status", "SOLD");
                 changed = true;
             }
@@ -167,11 +168,13 @@ public class PartSerialsDAO {
     }
 
     public void releaseSerials(JsonUnitOfWork uow, String csv) throws Exception {
-        Set<String> sns = new HashSet<>(splitSerials(csv));
+        Set<String> sns = new HashSet<>();
+        for (String value : splitSerials(csv)) sns.add(value.toUpperCase(Locale.ROOT));
         for (JsonElement e : uow.table("part_serials")) {
             JsonObject o = e.getAsJsonObject();
             String status = str(o, "status");
-            if (sns.contains(str(o, "serial_number"))
+            String serial = str(o, "serial_number");
+            if (serial != null && sns.contains(serial.toUpperCase(Locale.ROOT))
                     && ("SOLD".equalsIgnoreCase(status) || "RESERVED".equalsIgnoreCase(status))) {
                 o.addProperty("status", "IN_STOCK");
             }
@@ -184,7 +187,7 @@ public class PartSerialsDAO {
             JsonObject s = null;
             for (JsonElement e : JsonTableAccess.rows("part_serials")) {
                 JsonObject o = e.getAsJsonObject();
-                if (sn.equals(str(o, "serial_number"))) { s = o; break; }
+                if (sn.equalsIgnoreCase(str(o, "serial_number"))) { s = o; break; }
             }
             if (s == null) return null;
             int id = s.get("part_id").getAsInt();

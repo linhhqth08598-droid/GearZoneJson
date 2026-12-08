@@ -118,11 +118,13 @@ public class AdminCatalogServlet extends HttpServlet {
 
         } else if ("saveSeries".equals(action)) {
             try {
+                int seriesId = request.getParameter("seriesId") == null || request.getParameter("seriesId").isBlank()
+                        ? 0 : Integer.parseInt(request.getParameter("seriesId"));
                 int brandId = Integer.parseInt(request.getParameter("brandId"));
                 String seriesName = request.getParameter("seriesName");
-                String error = catalogService.saveSeries(brandId, seriesName, adminUser);
+                String error = catalogService.saveSeries(seriesId, brandId, seriesName, adminUser);
                 if (error == null) {
-                    session.setAttribute("message", "Thêm dòng sản phẩm thành công!");
+                    session.setAttribute("message", (seriesId > 0 ? "Cập nhật" : "Thêm") + " dòng sản phẩm thành công!");
                 } else {
                     session.setAttribute("error", error);
                 }

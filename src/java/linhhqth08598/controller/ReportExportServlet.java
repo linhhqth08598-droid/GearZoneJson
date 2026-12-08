@@ -33,7 +33,8 @@ public class ReportExportServlet extends HttpServlet {
                 Integer brandId = positiveInt(request.getParameter("brandId"));
                 List<Map<String, Object>> data = reportService.getTopSellingPartsFiltered(
                         from, to, categoryId, brandId, positiveInt(request.getParameter("partId")),
-                        positiveInt(request.getParameter("promotionId")), request.getParameter("q"));
+                        positiveInt(request.getParameter("promotionId")), positiveInt(request.getParameter("couponId")),
+                        positiveInt(request.getParameter("comboId")), request.getParameter("q"));
                 List<Object[]> rows = new ArrayList<>();
                 for (Map<String, Object> item : data) rows.add(new Object[]{
                     item.get("productCode"), item.get("partName"), item.get("categoryName"),
@@ -53,7 +54,9 @@ public class ReportExportServlet extends HttpServlet {
                         positiveInt(request.getParameter("categoryId")),
                         positiveInt(request.getParameter("brandId")),
                         positiveInt(request.getParameter("partId")),
-                        positiveInt(request.getParameter("promotionId")));
+                        positiveInt(request.getParameter("promotionId")),
+                        positiveInt(request.getParameter("couponId")),
+                        positiveInt(request.getParameter("comboId")));
                 ExcelExportUtil.send(response, "bao_cao_doanh_thu", "Báo cáo doanh thu",
                         result.getHeaders(), result.getRows());
                 return;

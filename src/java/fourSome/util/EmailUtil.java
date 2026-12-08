@@ -1,5 +1,7 @@
 package fourSome.util;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import jakarta.mail.Authenticator;
 import jakarta.mail.Message;
 import jakarta.mail.MessagingException;
@@ -15,9 +17,16 @@ import jakarta.mail.internet.MimeMultipart;
 import java.io.File;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Base64;
 import java.util.List;
 import java.util.Properties;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -25,10 +34,6 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Tiện ích gửi email cho GearZone (tối ưu tái sử dụng kết nối SMTP, hàng đợi có giới hạn,
- * tự đóng kết nối nguội & thử lại 1 lần, kèm phần chữ thuần khi gửi HTML).
- */
 public class EmailUtil {
 
     private static final long STALE_AFTER_MS = 45_000L;
@@ -43,6 +48,12 @@ public class EmailUtil {
     private static String senderName = "GearZone Support";
     private static String smtpHost = "smtp.gmail.com";
     private static int smtpPort = 587;
+    private static String resendApiKey = "";
+    private static String resendFrom = "";
+
+    private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
 
     private static volatile Session mailSession;
     private static Transport sharedTransport;
@@ -67,6 +78,8 @@ public class EmailUtil {
             if (is != null) {
                 Properties config = new Properties();
                 config.load(new InputStreamReader(is, StandardCharsets.UTF_8));
+                resendApiKey = config.getProperty("mail.resend.apikey", "").trim();
+                resendFrom = config.getProperty("mail.resend.from", "").trim();
                 configure(
                         config.getProperty("mail.sender.email", ""),
                         config.getProperty("mail.sender.password", ""),
@@ -80,6 +93,16 @@ public class EmailUtil {
         } catch (Exception e) {
             System.err.println("[EMAIL] Lỗi khi đọc file email.properties: " + e.getMessage());
             e.printStackTrace();
+        }
+
+        // Environment variables take precedence so production can keep secrets outside Git.
+        String envApiKey = System.getenv("RESEND_API_KEY");
+        String envFrom = System.getenv("RESEND_FROM");
+        if (envApiKey != null && !envApiKey.isBlank()) {
+            resendApiKey = envApiKey.trim();
+        }
+        if (envFrom != null && !envFrom.isBlank()) {
+            resendFrom = envFrom.trim();
         }
     }
 
@@ -112,6 +135,9 @@ public class EmailUtil {
     }
 
     public static boolean isConfigured() {
+        if (!resendApiKey.isEmpty()) {
+            return true;
+        }
         return !senderEmail.isEmpty() && !senderAppPassword.isEmpty();
     }
 
@@ -126,9 +152,9 @@ public class EmailUtil {
 
     public static boolean sendAsync(String toEmail, String subject, String content, boolean html, List<String> attachments) {
         if (!isConfigured()) {
-            String msg = "Chưa cấu hình hộp thư SMTP trong email.properties.";
+            String msg = "Chưa cấu hình hộp thư gửi mail trong email.properties.";
             THREAD_LAST_ERROR.set(msg);
-            System.out.println("[EMAIL - CHƯA CẤU HÌNH SMTP] Tới: " + toEmail + " | " + subject);
+            System.out.println("[EMAIL - CHƯA CẤU HÌNH] Tới: " + toEmail + " | " + subject);
             return false;
         }
         final List<String> files = attachments == null ? List.of() : List.copyOf(attachments);
@@ -158,12 +184,28 @@ public class EmailUtil {
 
     private static String doSend(String toEmail, String subject, String content, boolean html, List<String> attachments) {
         if (!isConfigured()) {
-            System.out.println("[EMAIL - CHƯA CẤU HÌNH SMTP] Tới: " + toEmail + " | " + subject);
+            System.out.println("[EMAIL - CHƯA CẤU HÌNH] Tới: " + toEmail + " | " + subject);
             return null;
         }
         long start = System.currentTimeMillis();
         String startTime = LocalDateTime.now().format(TIME_FORMATTER);
         System.out.println("[EMAIL - " + startTime + "] Bắt đầu gửi tới " + toEmail + "...");
+
+        if (!resendApiKey.isEmpty()) {
+            try {
+                sendViaResendApi(toEmail, subject, content, html, attachments);
+                long elapsed = System.currentTimeMillis() - start;
+                String endTime = LocalDateTime.now().format(TIME_FORMATTER);
+                System.out.println("[EMAIL - " + endTime + "] Đã gửi qua Resend API tới " + toEmail + " (Mất: " + elapsed + " ms)");
+                return null;
+            } catch (Exception e) {
+                long elapsed = System.currentTimeMillis() - start;
+                String err = e.getMessage() == null ? e.toString() : e.getMessage();
+                System.err.println("[EMAIL - LỖI RESEND] Gửi thất bại tới " + toEmail + " sau " + elapsed + " ms: " + err);
+                e.printStackTrace();
+                return err;
+            }
+        }
 
         synchronized (TRANSPORT_LOCK) {
             try {
@@ -188,6 +230,62 @@ public class EmailUtil {
                 e.printStackTrace();
                 return err;
             }
+        }
+    }
+
+    private static void sendViaResendApi(String toEmail, String subject, String content, boolean html, List<String> attachments)
+            throws Exception {
+        JsonObject payload = new JsonObject();
+
+        String displayName = senderName.isEmpty() ? "GearZone Support" : senderName;
+        String fromAddr = resendFrom.isEmpty() ? "onboarding@resend.dev" : resendFrom;
+        payload.addProperty("from", displayName + " <" + fromAddr + ">");
+
+        JsonArray toArray = new JsonArray();
+        for (String addr : toEmail.split(",")) {
+            String trimmed = addr.trim();
+            if (!trimmed.isEmpty()) {
+                toArray.add(trimmed);
+            }
+        }
+        payload.add("to", toArray);
+        payload.addProperty("subject", subject);
+        if (html) {
+            payload.addProperty("html", content == null ? "" : content);
+            payload.addProperty("text", htmlToText(content));
+        } else {
+            payload.addProperty("text", content == null ? "" : content);
+        }
+        if (attachments != null && !attachments.isEmpty()) {
+            JsonArray attArray = new JsonArray();
+            for (String path : attachments) {
+                if (path == null || path.isBlank()) {
+                    continue;
+                }
+                File f = new File(path);
+                if (!f.isFile()) {
+                    continue;
+                }
+                byte[] bytes = Files.readAllBytes(f.toPath());
+                JsonObject att = new JsonObject();
+                att.addProperty("filename", f.getName());
+                att.addProperty("content", Base64.getEncoder().encodeToString(bytes));
+                attArray.add(att);
+            }
+            if (!attArray.isEmpty()) {
+                payload.add("attachments", attArray);
+            }
+        }
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("https://api.resend.com/emails"))
+                .header("Authorization", "Bearer " + resendApiKey)
+                .header("Content-Type", "application/json; charset=UTF-8")
+                .timeout(Duration.ofSeconds(15))
+                .POST(HttpRequest.BodyPublishers.ofString(payload.toString(), StandardCharsets.UTF_8))
+                .build();
+        HttpResponse response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            throw new RuntimeException("Resend HTTP " + response.statusCode() + ": " + response.body());
         }
     }
 
@@ -224,7 +322,6 @@ public class EmailUtil {
         props.put("mail.smtp.connectiontimeout", "10000");
         props.put("mail.smtp.timeout", "15000");
         props.put("mail.smtp.writetimeout", "15000");
-
         if (smtpPort == 465) {
             props.put("mail.smtp.ssl.enable", "true");
             props.put("mail.smtp.socketFactory.port", "465");
@@ -232,7 +329,6 @@ public class EmailUtil {
         } else {
             props.put("mail.smtp.starttls.enable", "true");
         }
-
         final String u = senderEmail;
         final String pw = senderAppPassword;
         Session created = Session.getInstance(props, new Authenticator() {
@@ -255,21 +351,17 @@ public class EmailUtil {
         }
         message.setRecipients(Message.RecipientType.TO, InternetAddress.parse(toEmail));
         message.setSubject(subject, "UTF-8");
-
         Multipart bodyPartContainer = null;
         if (html) {
             MimeMultipart alt = new MimeMultipart("alternative");
             MimeBodyPart plainPart = new MimeBodyPart();
             plainPart.setText(htmlToText(content), "UTF-8");
-
             MimeBodyPart htmlPart = new MimeBodyPart();
             htmlPart.setContent(content, "text/html; charset=UTF-8");
-
             alt.addBodyPart(plainPart);
             alt.addBodyPart(htmlPart);
             bodyPartContainer = alt;
         }
-
         boolean hasFiles = false;
         MimeMultipart mixed = new MimeMultipart("mixed");
         if (attachments != null) {
@@ -287,7 +379,6 @@ public class EmailUtil {
                 hasFiles = true;
             }
         }
-
         if (!hasFiles) {
             if (html && bodyPartContainer != null) {
                 message.setContent(bodyPartContainer);
@@ -304,7 +395,6 @@ public class EmailUtil {
             mixed.addBodyPart(mainBody, 0);
             message.setContent(mixed);
         }
-
         message.saveChanges();
         return message;
     }
@@ -326,7 +416,7 @@ public class EmailUtil {
                 .replace("&copy;", "(c)");
         return text.replaceAll("[ \\t]+", " ")
                 .replaceAll("(?m)^ +| +$", "")
-                .replaceAll("\\n{3,}", "\n\n")
+                .replaceAll("\\n{3,}", "\\n\\n")
                 .trim();
     }
 
@@ -342,32 +432,27 @@ public class EmailUtil {
 
     public static void guiMaOTP(String toEmail, String hoTen, String maXacThuc, int soPhutHieuLuc, String tieuDe, String loiNhan) {
         String subject = "[GearZone] " + tieuDe;
-        String body = "<div style='font-family: \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif; background-color: #f1f5f9; padding: 30px 20px;'>"
-                + "<div style='max-width: 500px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden;'>"
-                + "<div style='background-color: #ffffff; border-bottom: 2px solid #ff4757; padding: 15px; text-align: center;'>"
-                + "<h2 style='margin: 0; font-size: 24px; font-weight: 800; color: #0f1117; letter-spacing: 1px;'>GEAR<span style='color: #ff4757;'>ZONE</span></h2>"
-                + "</div>"
-                + "<div style='padding: 25px 30px; color: #334155;'>"
-                + "<p style='margin: 0 0 15px 0; font-size: 15px;'>Xin chào <b style='color: #0f1117;'>" + escapeHtml(hoTen) + "</b>,</p>"
-                + "<p style='margin: 0 0 20px 0; font-size: 14px; line-height: 1.5;'>" + loiNhan + "</p>"
-                + "<div style='background-color: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 6px; padding: 15px; text-align: center; margin-bottom: 20px;'>"
-                + "<span style='font-size: 32px; font-weight: 700; letter-spacing: 6px; color: #ff4757; margin-left: 6px;'>" + escapeHtml(maXacThuc) + "</span>"
-                + "</div>"
-                + "<p style='margin: 0 0 10px 0; font-size: 14px;'>Mã xác thực này sẽ hết hạn trong vòng <b style='color: #ff4757;'>" + soPhutHieuLuc + " phút</b>.</p>"
-                + "<p style='margin: 0; font-size: 13px; color: #64748b; line-height: 1.5;'>Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email này hoặc liên hệ ngay với bộ phận hỗ trợ để bảo vệ tài khoản.</p>"
-                + "</div>"
-                + "<div style='background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 15px; text-align: center;'>"
-                + "<p style='margin: 0; font-size: 12px; color: #94a3b8;'>&copy; 2026 GearZone - Chuyên linh kiện PC & Phụ kiện Gaming.</p>"
-                + "<p style='margin: 5px 0 0 0; font-size: 11px; color: #cbd5e1;'>Email được gửi tự động, vui lòng không trả lời.</p>"
-                + "</div>"
-                + "</div>"
-                + "</div>";
-
+        String body = "<div style='font-family:Segoe UI,Arial,sans-serif;background:#f1f5f9;padding:30px 20px;'>"
+                + "<div style='max-width:500px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;'>"
+                + "<div style='border-bottom:2px solid #ff4757;padding:18px;text-align:center;'><h2 style='margin:0;color:#0f1117;'>GEAR<span style='color:#ff4757;'>ZONE</span></h2></div>"
+                + "<div style='padding:25px 30px;color:#334155;'>"
+                + "<p>Xin chào <b>" + escapeHtml(hoTen) + "</b>,</p>"
+                + "<p>" + escapeHtml(loiNhan) + "</p>"
+                + "<div style='background:#f8fafc;border:1px dashed #cbd5e1;border-radius:6px;padding:15px;text-align:center;margin:20px 0;'>"
+                + "<span style='font-size:32px;font-weight:700;letter-spacing:6px;color:#ff4757;'>" + escapeHtml(maXacThuc) + "</span></div>"
+                + "<p>Mã xác thực này sẽ hết hạn trong vòng <b>" + soPhutHieuLuc + " phút</b>.</p>"
+                + "<p style='font-size:13px;color:#64748b;'>Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email này hoặc liên hệ bộ phận hỗ trợ.</p>"
+                + "</div><div style='background:#f8fafc;border-top:1px solid #e2e8f0;padding:15px;text-align:center;font-size:12px;color:#94a3b8;'>"
+                + "&copy; 2026 GearZone - Chuyên linh kiện PC &amp; Phụ kiện Gaming.<br>Email tự động, vui lòng không trả lời.</div></div></div>";
         sendAsync(toEmail, subject, body);
     }
 
     public static void warmUp() {
         if (!isConfigured()) {
+            return;
+        }
+        if (!resendApiKey.isEmpty()) {
+            System.out.println("[EMAIL] Sẵn sàng gửi qua Resend HTTP API (HTTPS 443).");
             return;
         }
         try {

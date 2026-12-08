@@ -24,6 +24,66 @@ public class AdminWarrantyServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String status = req.getParameter("status");
+        // Tự đối soát và phát hành bổ sung cho đơn đã giao/thanh toán còn thiếu phiếu hợp lệ.
+        try {
+            dungntth08581.service.OrderService orders = new dungntth08581.service.OrderService();
+            com.google.gson.JsonArray allItems = JsonTableAccess.rows("order_items");
+            com.google.gson.JsonArray allWarranties = JsonTableAccess.rows("e_warranties");
+            com.google.gson.JsonArray allSerials = JsonTableAccess.rows("part_serials");
+            com.google.gson.JsonArray allPayments = JsonTableAccess.rows("payments");
+            for (JsonElement orderElement : JsonTableAccess.rows("orders")) {
+                JsonObject order = orderElement.getAsJsonObject();
+                String orderStatus = order.has("order_status") && !order.get("order_status").isJsonNull()
+                        ? order.get("order_status").getAsString() : "";
+                if (!"DELIVERED".equalsIgnoreCase(orderStatus) && !"COMPLETED".equalsIgnoreCase(orderStatus)) continue;
+                int orderId = order.get("order_id").getAsInt();
+                boolean paid = false;
+                for (JsonElement paymentElement : allPayments) {
+                    JsonObject payment = paymentElement.getAsJsonObject();
+                    if (payment.has("order_id") && !payment.get("order_id").isJsonNull()
+                            && payment.get("order_id").getAsInt() == orderId
+                            && payment.has("payment_status") && "PAID".equalsIgnoreCase(payment.get("payment_status").getAsString())) {
+                        paid = true;
+                        break;
+                    }
+                }
+                if (!paid) continue;
+                int expected = 0, validIssued = 0;
+                for (JsonElement itemElement : allItems) {
+                    JsonObject item = itemElement.getAsJsonObject();
+                    if (item.get("order_id").getAsInt() == orderId) expected += Math.max(0, item.get("quantity").getAsInt());
+                }
+                for (JsonElement warrantyElement : allWarranties) {
+                    JsonObject warranty = warrantyElement.getAsJsonObject();
+                    if (!warranty.has("order_id") || warranty.get("order_id").isJsonNull()
+                            || warranty.get("order_id").getAsInt() != orderId
+                            || !warranty.has("serial_number") || warranty.get("serial_number").isJsonNull()
+                            || !warranty.has("part_id") || warranty.get("part_id").isJsonNull()) continue;
+                    String sn = warranty.get("serial_number").getAsString();
+                    for (JsonElement serialElement : allSerials) {
+                        JsonObject stock = serialElement.getAsJsonObject();
+                        if (!stock.has("serial_number") || stock.get("serial_number").isJsonNull()
+                                || !stock.has("part_id") || stock.get("part_id").isJsonNull()
+                                || !stock.has("status") || stock.get("status").isJsonNull()) continue;
+                        if (sn.equalsIgnoreCase(stock.get("serial_number").getAsString())
+                                && warranty.get("part_id").getAsInt() == stock.get("part_id").getAsInt()
+                                && "SOLD".equalsIgnoreCase(stock.get("status").getAsString())) {
+                            validIssued++;
+                            break;
+                        }
+                    }
+                }
+                if (expected <= 0 || validIssued >= expected) continue;
+                try {
+                    orders.getLines(orderId); // Đồng bộ serial thật từ kho trước khi phát hành.
+                    warrantyService.issueWarrantiesForOrder(orderId, null);
+                } catch (Exception issueError) {
+                    System.err.println("[WARRANTY-BACKFILL] Order #" + orderId + ": " + issueError.getMessage());
+                }
+            }
+        } catch (Exception backfillError) {
+            System.err.println("[WARRANTY-BACKFILL] " + backfillError.getMessage());
+        }
         List<HashMap<String, Object>> claims = warrantyService.getAdminClaims(status);
         for (HashMap<String, Object> c : claims) c.put("logs", warrantyService.getClaimLogs((Integer)c.get("claimId")));
         req.setAttribute("status", status == null ? "" : status);
