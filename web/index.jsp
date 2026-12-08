@@ -5,13 +5,12 @@
         <title>Đang chuyển hướng...</title>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <meta http-equiv="refresh" content="0; url=http://127.0.0.1:8080/gearzone/admin/dashboard">
+        <meta http-equiv="refresh" content="0; url=${pageContext.request.contextPath}/admin/dashboard">
         <script type="text/javascript">
-            window.location.replace("http://127.0.0.1:8080/gearzone/admin/dashboard");
+            window.location.replace("${pageContext.request.contextPath}/admin/dashboard");
         </script>
-
     </head>
     <body>
-        <p>Đang chuyển hướng đến trang quản trị. Nếu trình duyệt không tự động chuyển, vui lòng <a href="http://127.0.0.1:8080/gearzone/admin/dashboard">nhấn vào đây</a>.</p>
+        <p>Đang chuyển hướng đến trang quản trị. Nếu trình duyệt không tự động chuyển, vui lòng <a href="${pageContext.request.contextPath}/admin/dashboard">nhấn vào đây</a>.</p>
     </body>
 </html>
