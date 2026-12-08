@@ -1,0 +1,8 @@
+package khanhnb08894.dao;
+import fourSome.util.JsonTableAccess; import com.google.gson.*; import java.util.*;
+public class ContactDAO {
+ public boolean insertContact(String fullName,String phone,String email,String content){try{JsonObject o=new JsonObject();o.addProperty("full_name",fullName);o.addProperty("phone",phone);o.addProperty("email",email==null||email.trim().isEmpty()?null:email.trim());o.addProperty("content",content);o.addProperty("status","PENDING");o.addProperty("created_at",java.time.Instant.now().toString());return JsonTableAccess.insert("contacts","contact_id",o,"Create contact");}catch(Exception e){return false;}}
+ public List<Map<String,Object>> getAllContacts(){List<Map<String,Object>> out=new ArrayList<>();try{for(JsonElement e:JsonTableAccess.rows("contacts")){JsonObject o=e.getAsJsonObject();Map<String,Object> m=new LinkedHashMap<>();m.put("contactId",o.has("contact_id")?o.get("contact_id").getAsInt():0);m.put("fullName",str(o,"full_name"));m.put("phone",str(o,"phone"));m.put("email",str(o,"email"));m.put("content",str(o,"content"));m.put("status",str(o,"status"));m.put("createdAt",str(o,"created_at"));out.add(m);}out.sort((a,b)->String.valueOf(b.get("createdAt")).compareTo(String.valueOf(a.get("createdAt"))));}catch(Exception ignored){}return out;}
+ public boolean deleteContactById(int id){try{JsonArray a=JsonTableAccess.rows("contacts"),b=new JsonArray();boolean found=false;for(JsonElement e:a){if(e.getAsJsonObject().get("contact_id").getAsInt()==id)found=true;else b.add(e);}if(found)JsonTableAccess.save("contacts",b,"Delete contact");return found;}catch(Exception e){return false;}}
+ private String str(JsonObject o,String k){return o.has(k)&&!o.get(k).isJsonNull()?o.get(k).getAsString():null;}
+}

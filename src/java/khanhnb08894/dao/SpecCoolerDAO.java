@@ -1,0 +1,10 @@
+package khanhnb08894.dao;
+import com.google.gson.JsonObject; import fourSome.model.SpecCooler; import fourSome.util.JsonTableAccess; import java.util.*;
+public class SpecCoolerDAO {
+ public List<SpecCooler> getAll(){try{return JsonTableAccess.list("spec_cooler",SpecCooler.class);}catch(Exception e){return new ArrayList<>();}}
+ public boolean insert(int partId,int radiatorSize){return insert(partId,"AIR",0,radiatorSize,null,0);}
+ public boolean insert(int partId,String coolerType,int heightMm,Integer radiatorSizeMm,String supportedSockets,int maxTdp){try{JsonObject o=new JsonObject();o.addProperty("part_id",partId);o.addProperty("cooler_type",coolerType);o.addProperty("height_mm",heightMm);if(radiatorSizeMm==null)o.add("radiator_size_mm",com.google.gson.JsonNull.INSTANCE);else o.addProperty("radiator_size_mm",radiatorSizeMm);o.addProperty("supported_sockets",supportedSockets);o.addProperty("max_tdp_cooling_watts",maxTdp);o.addProperty("status","ACTIVE");return JsonTableAccess.insert("spec_cooler","part_id",o,"Insert cooler spec");}catch(Exception e){return false;}}
+ public boolean insert(int partId,String coolerType,int fanSize,int radiatorSize){return insert(partId,coolerType,fanSize,radiatorSize,null,0);}
+ public boolean update(int partId,String coolerType,int heightMm,Integer radiatorSizeMm,String supportedSockets,int maxTdp){try{Map<String,Object> v=new HashMap<>();v.put("cooler_type",coolerType);v.put("height_mm",heightMm);v.put("radiator_size_mm",radiatorSizeMm);v.put("supported_sockets",supportedSockets);v.put("max_tdp_cooling_watts",maxTdp);return JsonTableAccess.set("spec_cooler","part_id",partId,v,"Update cooler spec");}catch(Exception e){return false;}}
+ public boolean update(int partId,String coolerType,int fanSize,int radiatorSize){return update(partId,coolerType,fanSize,radiatorSize,null,0);}
+}

@@ -1,0 +1,6 @@
+package minhtbth08199.dao;
+import fourSome.util.JsonTableAccess; import com.google.gson.*; import java.util.*;
+public class UserRequirementGamesDAO {
+ public List<Integer> findGameIds(int requirementId){List<Integer> out=new ArrayList<>();try{for(JsonElement e:JsonTableAccess.rows("user_requirement_games")){JsonObject o=e.getAsJsonObject();if(o.get("requirement_id").getAsInt()==requirementId&&"ACTIVE".equalsIgnoreCase(o.get("status").getAsString()))out.add(o.get("game_id").getAsInt());}}catch(Exception e){throw new IllegalStateException("Không đọc được game",e);}return out;}
+ public void replaceGames(int requirementId,List<Integer> ids){try{JsonArray a=JsonTableAccess.rows("user_requirement_games"),b=new JsonArray();for(JsonElement e:a)if(e.getAsJsonObject().get("requirement_id").getAsInt()!=requirementId)b.add(e);if(ids!=null)for(Integer gid:new LinkedHashSet<>(ids)){JsonObject o=new JsonObject();o.addProperty("requirement_id",requirementId);o.addProperty("game_id",gid);o.addProperty("status","ACTIVE");o.addProperty("requirement_game_id",JsonTableAccess.nextId(b,"requirement_game_id"));b.add(o);}JsonTableAccess.save("user_requirement_games",b,"Replace requirement games");}catch(Exception e){throw new IllegalStateException("Không lưu được game",e);}}
+}

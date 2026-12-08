@@ -1,0 +1,15 @@
+/GearZone/nbproject/private/
+/nbproject/private/
+/nbproject/
+build.xml
+/build/
+/dist/
+src/java/*.properties
+web/WEB-INF/lib/*.jar
+GearZoneDataJson
+JSON_MIGRATION_HANDOFF.md
+GEARZONE_JSON_EXPORT.md
+UC_370_TEST_CHECKLIST.md
+src/conf
+/recovery
+yeucaucansua.txt
