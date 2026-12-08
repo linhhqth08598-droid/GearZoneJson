@@ -1,5 +1,5 @@
-# Giai đoạn 1: Biên dịch code với JDK 21
-FROM eclipse-temurin:21-jdk AS build
+# Giai đoạn 1: Dùng sẵn image Tomcat 10.1 + JDK 21 để biên dịch (có sẵn servlet-api.jar chuẩn)
+FROM tomcat:10.1-jdk21-temurin AS build
 WORKDIR /app
 
 COPY src ./src
@@ -8,20 +8,21 @@ COPY web ./web
 # Tạo thư mục chứa thư viện và class biên dịch
 RUN mkdir -p web/WEB-INF/lib build/WEB-INF/classes
 
-# Tải 5 thư viện trong WEB-INF/lib + servlet-api để biên dịch
-RUN apt-get update && apt-get install -y --no-install-recommends wget ca-certificates && \
-    wget -q -P web/WEB-INF/lib \
-    https://maven.org \
-    https://maven.org \
-    https://maven.org \
-    https://maven.org \
+# Tải 5 thư viện trong WEB-INF/lib bằng curl (-fSL giúp báo lỗi ngay nếu link sai)
+RUN curl -fSL -o web/WEB-INF/lib/gson-2.13.1.jar \
     https://maven.org && \
-    wget -q -O /tmp/servlet-api.jar \
+    curl -fSL -o web/WEB-INF/lib/jakarta.activation-2.0.1.jar \
+    https://maven.org && \
+    curl -fSL -o web/WEB-INF/lib/jakarta.mail-2.0.1.jar \
+    https://maven.org && \
+    curl -fSL -o web/WEB-INF/lib/jakarta.servlet.jsp.jstl-3.0.1.jar \
+    https://maven.org && \
+    curl -fSL -o web/WEB-INF/lib/jakarta.servlet.jsp.jstl-api-3.0.2.jar \
     https://maven.org
 
-# Biên dịch toàn bộ file .java trong 5 package
+# Biên dịch toàn bộ file .java bằng chính thư viện của Tomcat (/usr/local/tomcat/lib/*)
 RUN find src/java -name "*.java" > sources.txt && \
-    javac -encoding UTF-8 -cp "web/WEB-INF/lib/*:/tmp/servlet-api.jar" -d build/WEB-INF/classes @sources.txt
+    javac -encoding UTF-8 -cp "web/WEB-INF/lib/*:/usr/local/tomcat/lib/*" -d build/WEB-INF/classes @sources.txt
 
 # Copy các file tài nguyên khác trong src/ (nếu có) và xóa file .java thừa
 RUN cp -r src/* build/WEB-INF/classes/ 2>/dev/null || true
@@ -33,7 +34,7 @@ RUN cp -r web/* build/
 # Đóng gói thành ROOT.war
 RUN jar -cvf ROOT.war -C build .
 
-# Giai đoạn 2: Chạy trên Tomcat 10.1 + JDK 21 (Bản chuẩn Ubuntu, không dùng alpine)
+# Giai đoạn 2: Chạy trên Tomcat 10.1 + JDK 21
 FROM tomcat:10.1-jdk21-temurin
 WORKDIR /usr/local/tomcat
 
