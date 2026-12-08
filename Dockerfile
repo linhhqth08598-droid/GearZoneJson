@@ -29,7 +29,7 @@ RUN cp -r web/* build/
 # Đóng gói thành ROOT.war
 RUN jar -cvf ROOT.war -C build .
 
-# Giai đoạn 2: Chạy trên Tomcat 10.1 + JDK 21 (Không cần apt-get hay unzip)
+# Giai đoạn 2: Chạy trên Tomcat 10.1 + JDK 21
 FROM tomcat:10.1-jdk21-temurin
 WORKDIR /usr/local/tomcat
 
@@ -38,10 +38,8 @@ RUN rm -rf webapps/* && mkdir -p webapps/ROOT
 COPY --from=build /app/ROOT.war /tmp/ROOT.war
 RUN cd webapps/ROOT && jar -xf /tmp/ROOT.war && rm /tmp/ROOT.war
 
-# Tạo sẵn các thư mục dữ liệu để tránh lỗi thiếu thư mục khi chạy
+# Tạo sẵn thư mục dữ liệu
 RUN mkdir -p /usr/local/tomcat/GearZoneDataJson
 
-COPY entrypoint.sh /entrypoint.sh
-RUN sed -i 's/\r$//' /entrypoint.sh && chmod +x /entrypoint.sh
-
-CMD ["/entrypoint.sh"]
+# Chạy trực tiếp bằng /bin/sh: tạo 3 file .properties, đổi port Tomcat và khởi động catalina.sh
+CMD ["/bin/sh", "-c", "printf '%s\\n' \"$EMAIL_PROPERTIES\" > /usr/local/tomcat/webapps/ROOT/WEB-INF/classes/email.properties && printf '%s\\n' \"$GITHUB_PROPERTIES\" > /usr/local/tomcat/webapps/ROOT/WEB-INF/classes/github.properties && printf '%s\\n' \"$PAYOS_PROPERTIES\" > /usr/local/tomcat/webapps/ROOT/WEB-INF/classes/payos.properties && sed -i \"s/port=\\\"8080\\\"/port=\\\"${PORT:-8080}\\\"/g\" /usr/local/tomcat/conf/server.xml && exec catalina.sh run"]
