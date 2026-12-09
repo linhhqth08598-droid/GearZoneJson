@@ -348,6 +348,7 @@ public class AdminProductServlet extends HttpServlet {
                     int warrantyMonths = FormInput.parseInt(request.getParameter("warrantyMonths"), "thời gian bảo hành (tháng)", 0, 120);
                     String description = request.getParameter("description");
                     final String statusParam = request.getParameter("status");
+                    validateSpecRequired(request, categoryId);
 
                     Parts part = new Parts();
                     part.setPartId(partId);
@@ -513,25 +514,25 @@ public class AdminProductServlet extends HttpServlet {
                     }
                 }
             } else if (categoryId == 4) {
-                String gpuChipset = request.getParameter("gpuChipset");
-                String vramStr = request.getParameter("vramCapacityGb");
-                if (gpuChipset != null && !gpuChipset.trim().isEmpty() && vramStr != null && !vramStr.trim().isEmpty()) {
-                    int vram = Integer.parseInt(vramStr.trim());
-                    int recPsu = parseOrDefault(request.getParameter("recommendedPsuWatts"), 550);
-                    String vramType = request.getParameter("vramType");
-                    int tgp = parseOrDefault(request.getParameter("tgpWatts"), Math.max(75, recPsu / 2));
-                    String powerConn = request.getParameter("powerConnectors");
-                    int lengthMm = parseOrDefault(request.getParameter("lengthMm"), 280);
-                    String pcieIf = request.getParameter("pcieInterface");
-                    int hdmi = parseOrDefault(request.getParameter("hdmiPorts"), 1);
-                    int dp = parseOrDefault(request.getParameter("displayportPorts"), 3);
-                    if (isUpdate) {
-                        if (!vgaDAO.updateFull(partId, gpuChipset.trim(), vram, vramType, recPsu, tgp, powerConn, lengthMm, pcieIf, hdmi, dp)) {
-                            requireSpecWrite(vgaDAO.insertFull(partId, gpuChipset.trim(), vram, vramType, recPsu, tgp, powerConn, lengthMm, pcieIf, hdmi, dp), "VGA", partId);
-                        }
-                    } else {
-                        requireSpecWrite(vgaDAO.insertFull(partId, gpuChipset.trim(), vram, vramType, recPsu, tgp, powerConn, lengthMm, pcieIf, hdmi, dp), "VGA", partId);
+                String gpuChipset = trimOrEmpty(request.getParameter("gpuChipset"));
+                int vram = FormInput.parseInt(request.getParameter("vramCapacityGb"), "Dung lượng VRAM", 1, 256);
+                String vramType = trimOrEmpty(request.getParameter("vramType"));
+                int recPsu = FormInput.parseInt(request.getParameter("recommendedPsuWatts"), "Nguồn đề xuất", 1, 3000);
+                int tgp = FormInput.parseInt(request.getParameter("tgpWatts"), "TGP", 1, 3000);
+                int lengthMm = FormInput.parseInt(request.getParameter("lengthMm"), "Chiều dài card", 1, 1000);
+                String powerConn = trimOrEmpty(request.getParameter("powerConnectors"));
+                String pcieIf = trimOrEmpty(request.getParameter("pcieInterface"));
+                int hdmi = FormInput.parseInt(request.getParameter("hdmiPorts"), "Số cổng HDMI", 0, 10);
+                int dp = FormInput.parseInt(request.getParameter("displayportPorts"), "Số cổng DisplayPort", 0, 10);
+                if (gpuChipset.isEmpty() || vramType.isEmpty() || powerConn.isEmpty() || pcieIf.isEmpty()) {
+                    throw new IllegalArgumentException("Vui lòng nhập đầy đủ thông số VGA/GPU.");
+                }
+                if (isUpdate) {
+                    if (!vgaDAO.updateFull(partId, gpuChipset, vram, vramType, recPsu, tgp, powerConn, lengthMm, pcieIf, hdmi, dp)) {
+                        requireSpecWrite(vgaDAO.insertFull(partId, gpuChipset, vram, vramType, recPsu, tgp, powerConn, lengthMm, pcieIf, hdmi, dp), "VGA", partId);
                     }
+                } else {
+                    requireSpecWrite(vgaDAO.insertFull(partId, gpuChipset, vram, vramType, recPsu, tgp, powerConn, lengthMm, pcieIf, hdmi, dp), "VGA", partId);
                 }
             } else if (categoryId == 5 || categoryId == 6) {
                 String storageType = request.getParameter("storageType");
@@ -733,7 +734,13 @@ public class AdminProductServlet extends HttpServlet {
             case 1: req = new String[][]{{"socketId", "Socket ID"}, {"cores", "Số nhân"}}; break;
             case 2: req = new String[][]{{"socketId", "Socket ID"}, {"chipset", "Chipset"}}; break;
             case 3: req = new String[][]{{"ddrType", "Chuẩn RAM"}, {"capacityGb", "Dung lượng RAM"}}; break;
-            case 4: req = new String[][]{{"gpuChipset", "GPU Chipset"}, {"vramCapacityGb", "Dung lượng VRAM"}}; break;
+            case 4: req = new String[][]{
+                {"gpuChipset", "GPU Chipset"}, {"vramCapacityGb", "Dung lượng VRAM"},
+                {"vramType", "Loại VRAM"}, {"recommendedPsuWatts", "Nguồn đề xuất"},
+                {"tgpWatts", "TGP"}, {"lengthMm", "Chiều dài card"},
+                {"powerConnectors", "Đầu cấp nguồn"}, {"pcieInterface", "Giao tiếp PCIe"},
+                {"hdmiPorts", "Số cổng HDMI"}, {"displayportPorts", "Số cổng DisplayPort"}
+            }; break;
             case 5: case 6: req = new String[][]{{"capacityGb", "Dung lượng ổ cứng"}}; break;
             case 7: req = new String[][]{{"wattage", "Công suất nguồn"}}; break;
             case 8: req = new String[][]{{"caseFormFactor", "Mainboard hỗ trợ"}}; break;

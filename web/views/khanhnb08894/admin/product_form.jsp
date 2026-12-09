@@ -223,16 +223,44 @@
                 <h5 class="card-title text-secondary fs-6 mb-3"><i class="fas fa-tv me-1"></i> Thông số VGA / GPU (Card đồ họa)</h5>
                 <div class="row g-2">
                     <div class="col-md-4">
-                        <label class="form-label small text-muted mb-1">GPU Chipset</label>
-                        <input type="text" name="gpuChipset" placeholder="VD: RTX 4060, RTX 4070 SUPER" class="form-control"/>
+                        <label class="form-label small text-muted mb-1">GPU Chipset *</label>
+                        <input type="text" name="gpuChipset" required maxlength="100" placeholder="VD: RTX 5090" class="form-control"/>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label small text-muted mb-1">Dung lượng VRAM (GB)</label>
-                        <input type="number" name="vramCapacityGb" placeholder="VD: 8, 12, 16" class="form-control"/>
+                        <label class="form-label small text-muted mb-1">Dung lượng VRAM (GB) *</label>
+                        <input type="number" name="vramCapacityGb" required min="1" max="256" placeholder="VD: 8, 12, 16, 32" class="form-control"/>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label small text-muted mb-1">Nguồn đề xuất (W)</label>
-                        <input type="number" name="recommendedPsuWatts" placeholder="VD: 550, 650, 750" class="form-control"/>
+                        <label class="form-label small text-muted mb-1">Loại VRAM *</label>
+                        <input type="text" name="vramType" required maxlength="30" placeholder="GDDR6 / GDDR6X / GDDR7" class="form-control"/>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small text-muted mb-1">Nguồn đề xuất (W) *</label>
+                        <input type="number" name="recommendedPsuWatts" required min="1" max="3000" placeholder="VD: 1000" class="form-control"/>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small text-muted mb-1">TGP (W) *</label>
+                        <input type="number" name="tgpWatts" required min="1" max="3000" placeholder="VD: 575" class="form-control"/>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small text-muted mb-1">Chiều dài card (mm) *</label>
+                        <input type="number" name="lengthMm" required min="1" max="1000" placeholder="VD: 304" class="form-control"/>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small text-muted mb-1">Đầu cấp nguồn *</label>
+                        <input type="text" name="powerConnectors" required maxlength="100" placeholder="VD: 16-pin" class="form-control"/>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small text-muted mb-1">Giao tiếp PCIe *</label>
+                        <input type="text" name="pcieInterface" required maxlength="100" placeholder="VD: PCIe 5.0 x16" class="form-control"/>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small text-muted mb-1">Cổng HDMI *</label>
+                        <input type="number" name="hdmiPorts" required min="0" max="10" placeholder="2" class="form-control"/>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small text-muted mb-1">Cổng DisplayPort *</label>
+                        <input type="number" name="displayportPorts" required min="0" max="10" placeholder="2" class="form-control"/>
                     </div>
                 </div>
             </div>
@@ -401,7 +429,8 @@
     // Chỉ gửi field của section đang hiển thị (input disabled không nằm trong request).
     // Tránh vượt maxPartCount (mặc định 50) của Tomcat với multipart và tránh trùng tên giữa các section.
     var SPEC_REQUIRED = ['socketId', 'cores', 'chipset', 'ddrType', 'capacityGb', 'gpuChipset', 'vramCapacityGb',
-        'wattage', 'caseFormFactor', 'coolerType', 'screenSize', 'gearType'];
+        'vramType', 'recommendedPsuWatts', 'tgpWatts', 'lengthMm', 'powerConnectors', 'pcieInterface',
+        'hdmiPorts', 'displayportPorts', 'wattage', 'caseFormFactor', 'coolerType', 'screenSize', 'gearType'];
     function syncSpecDisabled() {
         document.querySelectorAll('.spec-section').forEach(function (sec) {
             var hidden = window.getComputedStyle(sec).display === 'none';

@@ -51,6 +51,64 @@ public class SupplierService {
     public boolean addPurchaseOrderDetail(int po,int part,int qty,double price){if(po<=0||part<=0||qty<=0||price<0)return false;PurchaseOrderDetails x=new PurchaseOrderDetails();x.setPoId(po);x.setPartId(part);x.setImportQuantity(qty);x.setImportUnitPrice(price);return purchaseOrderDetailsDAO.insertDetail(x);}
     public boolean removePurchaseOrderDetail(int id){return id>0&&purchaseOrderDetailsDAO.deleteDetail(id);}
     public List<SupplierReturns> getAllSupplierReturns(){return supplierReturnsDAO.getAll();}
+
+    /** Tìm kiếm/lọc phiếu trả NCC theo mã phiếu, NCC, PO, SKU/tên linh kiện, lý do, trạng thái và ngày tạo. */
+    public List<SupplierReturns> searchSupplierReturns(String keyword, Integer supplierId, String status,
+            String defectType, String dateFrom, String dateTo) {
+        List<SupplierReturns> all = supplierReturnsDAO.getAll();
+        Map<Integer, String> supplierNames = new HashMap<>();
+        Map<Integer, String> partNames = new HashMap<>();
+        Map<Integer, String> partCodes = new HashMap<>();
+        Map<Integer, String> poCodes = new HashMap<>();
+        try {
+            for (JsonElement e : JsonTableAccess.rows("suppliers")) {
+                JsonObject o = e.getAsJsonObject();
+                supplierNames.put(n(o, "supplier_id"), s(o, "supplier_name"));
+            }
+            for (JsonElement e : JsonTableAccess.rows("parts")) {
+                JsonObject o = e.getAsJsonObject();
+                partNames.put(n(o, "part_id"), s(o, "part_name"));
+                partCodes.put(n(o, "part_id"), s(o, "product_code"));
+            }
+            for (JsonElement e : JsonTableAccess.rows("purchase_orders")) {
+                JsonObject o = e.getAsJsonObject();
+                poCodes.put(n(o, "po_id"), s(o, "po_code"));
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("Không tải được dữ liệu để lọc phiếu trả NCC.", e);
+        }
+        String q = blank(keyword) ? "" : keyword.trim().toLowerCase(Locale.ROOT);
+        java.time.LocalDate from = blank(dateFrom) ? null : java.time.LocalDate.parse(dateFrom.trim());
+        java.time.LocalDate to = blank(dateTo) ? null : java.time.LocalDate.parse(dateTo.trim());
+        List<SupplierReturns> out = new ArrayList<>();
+        for (SupplierReturns item : all) {
+            int sid = item.getSupplierId() == null ? 0 : item.getSupplierId();
+            int pid = item.getPartId() == null ? 0 : item.getPartId();
+            int poid = item.getPoId() == null ? 0 : item.getPoId();
+            if (supplierId != null && sid != supplierId) continue;
+            if (!blank(status) && !status.equalsIgnoreCase(item.getStatus())) continue;
+            if (!blank(defectType) && !defectType.equalsIgnoreCase(item.getDefectType())) continue;
+            java.time.LocalDate created = item.getCreatedAt() == null ? null
+                    : item.getCreatedAt().toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+            if (from != null && (created == null || created.isBefore(from))) continue;
+            if (to != null && (created == null || created.isAfter(to))) continue;
+            if (!q.isEmpty()) {
+                String hay = String.join(" ",
+                        safe(item.getReturnCode()), Integer.toString(item.getSupplierReturnId() == null ? 0 : item.getSupplierReturnId()),
+                        Integer.toString(sid), safe(supplierNames.get(sid)), Integer.toString(poid), safe(poCodes.get(poid)),
+                        Integer.toString(pid), safe(partCodes.get(pid)), safe(partNames.get(pid)),
+                        safe(item.getDefectType()), safe(item.getReason()), safe(item.getStatus())).toLowerCase(Locale.ROOT);
+                if (!hay.contains(q)) continue;
+            }
+            out.add(item);
+        }
+        out.sort(Comparator.comparing(SupplierReturns::getCreatedAt,
+                Comparator.nullsLast(Comparator.reverseOrder())));
+        return out;
+    }
+
+    private static String safe(String value) { return value == null ? "" : value; }
+
     public String createSupplierReturn(int poId,int partId,int qty,String defect,String reason,Integer creator)throws SQLException{
         if(poId<=0||partId<=0||qty<=0)throw new IllegalArgumentException("Thông tin phiếu trả hàng không hợp lệ.");
         String type=normalizeDefectType(defect),code="RET-"+System.currentTimeMillis();

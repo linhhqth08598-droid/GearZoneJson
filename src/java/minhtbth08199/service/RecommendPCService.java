@@ -194,6 +194,10 @@ public class RecommendPCService {
                 ramGb, fps, ramCapacityByPart, refreshRateByPart);
         upgradeWithRemainingBudget(picked, byCategory, required, candidatesByCat, budget, used,
                 priority, ramGb, fps, ramCapacityByPart, refreshRateByPart);
+        // CPU, mainboard và RAM là một nền tảng phụ thuộc socket/DDR; thử nâng cấp theo tổ hợp
+        // để tránh việc từng món riêng lẻ bị loại vì đang ghép với linh kiện cũ không tương thích.
+        upgradeCompatiblePlatformCombo(picked, byCategory, candidatesByCat, budget, priority,
+                ramGb, fps, ramCapacityByPart, refreshRateByPart);
         used = ensureAllRequiredPicked(picked, byCategory, required, candidatesByCat, budget,
                 totalPickedPrice(picked), priority, ramGb, fps, ramCapacityByPart, refreshRateByPart);
         fitPsuToSelectedLoad(picked, byCategory, candidatesByCat, budget);
@@ -430,9 +434,16 @@ public class RecommendPCService {
         if (category == 3 || category == 10) return price(candidate) < price(current);
         int candidateScore = score(candidate);
         int currentScore = score(current);
-        if (candidateScore != currentScore) return candidateScore > currentScore;
-        // Khi kho chưa có điểm hiệu năng phân biệt (score bằng nhau), nếu ngân sách đủ lớn (>= 22 triệu)
-        // thì ưu tiên linh kiện tầm cao hơn trong khung cap thay vì dồn về linh kiện rẻ nhất.
+        // Điểm 0/null nghĩa là chưa có dữ liệu benchmark, KHÔNG có nghĩa linh kiện yếu nhất.
+        // Khi một trong hai sản phẩm chưa có điểm, dùng phân khúc giá làm tiêu chí dự phòng
+        // trong giới hạn ngân sách; sản phẩm có điểm thật vẫn được ưu tiên hơn sản phẩm chưa có điểm.
+        if (candidateScore > 0 && currentScore > 0 && candidateScore != currentScore) {
+            return candidateScore > currentScore;
+        }
+        if (candidateScore > 0 && currentScore <= 0) return true;
+        if (candidateScore <= 0 && currentScore > 0) {
+            return budget >= 22_000_000 && price(candidate) > price(current);
+        }
         if (budget >= 22_000_000) return price(candidate) > price(current);
         return price(candidate) < price(current);
     }
@@ -451,9 +462,11 @@ public class RecommendPCService {
         // nhưng luôn chừa tối thiểu đủ tiền cho các nhóm bắt buộc chưa có
         // Sau CPU/VGA/mainboard/SSD/màn hình, tiếp tục phân bổ ngân sách dư
         // vào RAM, PSU và case nếu có lựa chọn tốt hơn mà vẫn tương thích.
+        // Nâng cấp case và PSU trước VGA: GPU cao cấp có thể dài hơn và cần công suất lớn hơn.
+        // Nếu nâng VGA trước, bộ case/PSU tầm trung đang chọn sẽ loại GPU cao cấp dù ngân sách đủ.
         int[] upgradeOrder = "cpu".equals(priority)
-                ? new int[]{1, 4, 2, 5, 10, 3, 7, 8, 9}
-                : new int[]{4, 1, 2, 5, 10, 3, 7, 8, 9};
+                ? new int[]{1, 8, 7, 4, 2, 5, 10, 3, 9, 6}
+                : new int[]{8, 7, 4, 1, 2, 5, 10, 3, 9, 6};
 
         for (int cat : upgradeOrder) {
             Parts current = byCategory.get(cat);
@@ -489,9 +502,17 @@ public class RecommendPCService {
 
                 int curScore = score(upgraded);
                 int candScore = score(p);
-                if (candScore > curScore || (candScore == curScore && pPrice > price(upgraded))) {
-                    upgraded = p;
+                boolean better;
+                if (candScore > 0 && curScore > 0) {
+                    better = candScore > curScore || (candScore == curScore && pPrice > price(upgraded));
+                } else if (candScore > 0) {
+                    better = true; // Có điểm benchmark thật thì ưu tiên hơn sản phẩm chưa có điểm.
+                } else {
+                    // Thiếu điểm benchmark: không coi bằng 0 là hiệu năng bằng 0; dùng giá phân khúc
+                    // làm tiêu chí dự phòng, vẫn bị giới hạn bởi ngân sách và tương thích.
+                    better = pPrice > price(upgraded);
                 }
+                if (better) upgraded = p;
             }
 
             if (upgraded != current) {
@@ -507,6 +528,91 @@ public class RecommendPCService {
             }
         }
     }
+    /**
+     * Nâng cấp đồng bộ CPU + mainboard + RAM. Ba nhóm này phụ thuộc socket và chuẩn DDR,
+     * vì vậy không thể luôn nâng từng món riêng lẻ mà vẫn giữ tương thích.
+     */
+    private void upgradeCompatiblePlatformCombo(List<Parts> picked, Map<Integer, Parts> byCategory,
+            Map<Integer, List<Parts>> candidatesByCat, double budget, String priority,
+            int ramGb, int fps, Map<Integer, Integer> ramCapacityByPart,
+            Map<Integer, Integer> refreshRateByPart) {
+        if ("cost".equals(priority)) return;
+        Parts oldCpu = byCategory.get(1), oldBoard = byCategory.get(2), oldRam = byCategory.get(3);
+        if (oldCpu == null || oldBoard == null || oldRam == null) return;
+
+        double otherCost = totalPickedPrice(picked) - price(oldCpu) - price(oldBoard) - price(oldRam);
+        double bestPrice = price(oldCpu) + price(oldBoard) + price(oldRam);
+        int bestScore = platformScore(oldCpu, oldBoard, oldRam, priority);
+        Parts bestCpu = oldCpu, bestBoard = oldBoard, bestRam = oldRam;
+
+        List<Parts> cpus = candidatesByCat.getOrDefault(1, List.of());
+        List<Parts> boards = candidatesByCat.getOrDefault(2, List.of());
+        List<Parts> memories = candidatesByCat.getOrDefault(3, List.of());
+        for (Parts cpu : cpus) {
+            if (!matchesRequestedSpecs(1, cpu, ramGb, fps, ramCapacityByPart, refreshRateByPart)) continue;
+            for (Parts board : boards) {
+                if (!matchesRequestedSpecs(2, board, ramGb, fps, ramCapacityByPart, refreshRateByPart)) continue;
+                for (Parts ram : memories) {
+                    if (!matchesRequestedSpecs(3, ram, ramGb, fps, ramCapacityByPart, refreshRateByPart)) continue;
+                    double platformPrice = price(cpu) + price(board) + price(ram);
+                    if (otherCost + platformPrice > budget) continue;
+
+                    Map<Integer, Parts> trial = new HashMap<>(byCategory);
+                    trial.put(1, cpu);
+                    trial.put(2, board);
+                    trial.put(3, ram);
+                    if (!fitsCompatibility(2, board, trial) || !fitsCompatibility(3, ram, trial)) continue;
+                    if (trial.containsKey(9) && !fitsCompatibility(9, trial.get(9), trial)) continue;
+                    if (trial.containsKey(8) && !fitsCompatibility(8, trial.get(8), trial)) continue;
+                    if (trial.containsKey(7) && !fitsCompatibility(7, trial.get(7), trial)) continue;
+
+                    int candidateScore = platformScore(cpu, board, ram, priority);
+                    boolean candidateHasUnknown = score(cpu) <= 0 || score(board) <= 0 || score(ram) <= 0;
+                    boolean bestHasUnknown = score(bestCpu) <= 0 || score(bestBoard) <= 0 || score(bestRam) <= 0;
+                    boolean better;
+                    if (!candidateHasUnknown && !bestHasUnknown) {
+                        better = candidateScore > bestScore
+                                || (candidateScore == bestScore && platformPrice > bestPrice);
+                    } else {
+                        // Thiếu benchmark ở một món: không coi điểm 0 là hiệu năng bằng 0.
+                        // Chọn nền tảng có phân khúc cao hơn nhưng vẫn phải tương thích và trong ngân sách.
+                        better = platformPrice > bestPrice;
+                    }
+                    if (better) {
+                        bestCpu = cpu;
+                        bestBoard = board;
+                        bestRam = ram;
+                        bestPrice = platformPrice;
+                        bestScore = candidateScore;
+                    }
+                }
+            }
+        }
+        if (bestCpu != oldCpu || bestBoard != oldBoard || bestRam != oldRam) {
+            replacePickedCategory(picked, 1, bestCpu);
+            replacePickedCategory(picked, 2, bestBoard);
+            replacePickedCategory(picked, 3, bestRam);
+            byCategory.put(1, bestCpu);
+            byCategory.put(2, bestBoard);
+            byCategory.put(3, bestRam);
+        }
+    }
+
+    private int platformScore(Parts cpu, Parts board, Parts ram, String priority) {
+        int cpuWeight = "cpu".equals(priority) ? 3 : 2;
+        return score(cpu) * cpuWeight + score(board) + score(ram);
+    }
+
+    private void replacePickedCategory(List<Parts> picked, int categoryId, Parts replacement) {
+        for (int i = 0; i < picked.size(); i++) {
+            if (picked.get(i).getCategoryId() == categoryId) {
+                picked.set(i, replacement);
+                return;
+            }
+        }
+        picked.add(replacement);
+    }
+
     /**
      * UC 125: cấu hình có khả năng nâng cấp trong tương lai.
      * Dựng cấu hình cân bằng ở khoảng 85% ngân sách, rồi dùng phần dư để đổi sang Mainboard

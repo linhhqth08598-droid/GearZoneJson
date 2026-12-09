@@ -25,7 +25,39 @@ public class AdminPurchaseReturnsServlet extends HttpServlet {
         request.setCharacterEncoding("UTF-8");
         response.setContentType("text/html;charset=UTF-8");
 
-        request.setAttribute("returnList", supplierService.getAllSupplierReturns());
+        String keyword = request.getParameter("keyword");
+        String supplierRaw = request.getParameter("supplierId");
+        Integer supplierId = null;
+        try {
+            if (supplierRaw != null && !supplierRaw.isBlank()) {
+                supplierId = Integer.valueOf(supplierRaw.trim());
+                if (supplierId <= 0) supplierId = null;
+            }
+        } catch (NumberFormatException ignored) { supplierId = null; }
+        String status = request.getParameter("status");
+        if (status == null || !status.matches("PENDING|SENT|COMPLETED|REJECTED")) status = "";
+        String defectType = request.getParameter("defectType");
+        if (defectType == null || !defectType.matches("DEFECTIVE|DAMAGED|WRONG_ITEM|OTHER")) defectType = "";
+        String dateFrom = request.getParameter("dateFrom");
+        String dateTo = request.getParameter("dateTo");
+        if (dateFrom != null && !dateFrom.isBlank()) java.time.LocalDate.parse(dateFrom);
+        if (dateTo != null && !dateTo.isBlank()) java.time.LocalDate.parse(dateTo);
+        if (dateFrom != null && !dateFrom.isBlank() && dateTo != null && !dateTo.isBlank()
+                && java.time.LocalDate.parse(dateFrom).isAfter(java.time.LocalDate.parse(dateTo))) {
+            throw new ServletException("Ngày bắt đầu không được sau ngày kết thúc.");
+        }
+
+        java.util.List<fourSome.model.SupplierReturns> filteredReturns = supplierService.searchSupplierReturns(
+                keyword, supplierId, status, defectType, dateFrom, dateTo);
+        request.setAttribute("returnList", filteredReturns);
+        request.setAttribute("returnCount", filteredReturns.size());
+        request.setAttribute("suppliers", supplierService.getAllSuppliers());
+        request.setAttribute("filterKeyword", keyword == null ? "" : keyword);
+        request.setAttribute("filterSupplierId", supplierId);
+        request.setAttribute("filterStatus", status);
+        request.setAttribute("filterDefectType", defectType);
+        request.setAttribute("filterDateFrom", dateFrom == null ? "" : dateFrom);
+        request.setAttribute("filterDateTo", dateTo == null ? "" : dateTo);
         request.getRequestDispatcher("/views/khanhnb08894/admin/supplier_returns.jsp").forward(request, response);
     }
 

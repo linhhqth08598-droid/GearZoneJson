@@ -32,8 +32,71 @@
     <c:remove var="error" scope="session"/>
 </c:if>
 
+<div class="card shadow-sm border-0 rounded-4 mb-3">
+    <div class="card-body p-4">
+        <form method="GET" action="${pageContext.request.contextPath}/admin/supplier-returns" class="row g-3 align-items-end">
+            <div class="col-lg-4 col-md-6">
+                <label class="form-label fw-semibold" for="returnKeyword">Tìm kiếm</label>
+                <input id="returnKeyword" type="search" name="keyword" class="form-control"
+                       value="<c:out value='${filterKeyword}'/>"
+                       placeholder="Mã phiếu, tên NCC, mã PO, SKU, tên linh kiện, lý do...">
+            </div>
+            <div class="col-lg-2 col-md-6">
+                <label class="form-label fw-semibold" for="returnSupplier">Nhà cung cấp</label>
+                <select id="returnSupplier" name="supplierId" class="form-select">
+                    <option value="">Tất cả NCC</option>
+                    <c:forEach var="sup" items="${suppliers}">
+                        <option value="${sup.supplierId}" ${filterSupplierId == sup.supplierId ? 'selected' : ''}>
+                            <c:out value="${sup.supplierName}"/>
+                        </option>
+                    </c:forEach>
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-6">
+                <label class="form-label fw-semibold" for="returnStatus">Trạng thái</label>
+                <select id="returnStatus" name="status" class="form-select">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="PENDING" ${filterStatus == 'PENDING' ? 'selected' : ''}>Chờ xử lý</option>
+                    <option value="SENT" ${filterStatus == 'SENT' ? 'selected' : ''}>Đã gửi NCC</option>
+                    <option value="COMPLETED" ${filterStatus == 'COMPLETED' ? 'selected' : ''}>Hoàn thành</option>
+                    <option value="REJECTED" ${filterStatus == 'REJECTED' ? 'selected' : ''}>Từ chối</option>
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-6">
+                <label class="form-label fw-semibold" for="returnDefect">Loại lỗi</label>
+                <select id="returnDefect" name="defectType" class="form-select">
+                    <option value="">Tất cả loại lỗi</option>
+                    <option value="DEFECTIVE" ${filterDefectType == 'DEFECTIVE' ? 'selected' : ''}>Lỗi kỹ thuật</option>
+                    <option value="DAMAGED" ${filterDefectType == 'DAMAGED' ? 'selected' : ''}>Hư hỏng</option>
+                    <option value="WRONG_ITEM" ${filterDefectType == 'WRONG_ITEM' ? 'selected' : ''}>Giao sai loại</option>
+                    <option value="OTHER" ${filterDefectType == 'OTHER' ? 'selected' : ''}>Khác</option>
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-6">
+                <label class="form-label fw-semibold" for="returnFrom">Từ ngày</label>
+                <input id="returnFrom" type="date" name="dateFrom" class="form-control" value="<c:out value='${filterDateFrom}'/>">
+            </div>
+            <div class="col-lg-2 col-md-6">
+                <label class="form-label fw-semibold" for="returnTo">Đến ngày</label>
+                <input id="returnTo" type="date" name="dateTo" class="form-control" value="<c:out value='${filterDateTo}'/>">
+            </div>
+            <div class="col-12 d-flex gap-2 flex-wrap">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-search me-1"></i> Tìm kiếm / Lọc</button>
+                <a href="${pageContext.request.contextPath}/admin/supplier-returns" class="btn btn-outline-secondary">
+                    <i class="fas fa-undo me-1"></i> Xóa bộ lọc
+                </a>
+                <span class="text-muted small align-self-center ms-auto">Tìm theo mã phiếu, nhà cung cấp, PO, SKU, tên linh kiện hoặc lý do</span>
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="card shadow-sm border-0 rounded-4">
     <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0 fw-bold">Danh sách phiếu trả hàng</h5>
+            <span class="badge bg-light text-dark">${returnCount} kết quả</span>
+        </div>
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
