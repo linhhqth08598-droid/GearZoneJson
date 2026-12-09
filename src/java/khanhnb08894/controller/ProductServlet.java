@@ -86,20 +86,29 @@ public class ProductServlet extends HttpServlet {
 
                     if (loggedUser != null) {
                         try {
+                            int currentUserId = loggedUser.getUserId();
                             for (JsonElement e : JsonTableAccess.rows("user_wishlists")) {
+                                if (!e.isJsonObject()) continue;
                                 JsonObject row = e.getAsJsonObject();
-                                if (row.has("user_id") && row.get("user_id").getAsInt() == loggedUser.getUserId()
-                                        && row.has("part_id") && row.get("part_id").getAsInt() == partId
-                                        && row.has("status") && "ACTIVE".equals(row.get("status").getAsString())) {
-                                    isWishlisted = true; break;
+                                if (row.has("user_id") && !row.get("user_id").isJsonNull()
+                                        && row.get("user_id").getAsInt() == currentUserId
+                                        && row.has("part_id") && !row.get("part_id").isJsonNull()
+                                        && row.get("part_id").getAsInt() == partId
+                                        && row.has("status") && "ACTIVE".equalsIgnoreCase(row.get("status").getAsString())) {
+                                    isWishlisted = true;
+                                    break;
                                 }
                             }
                             for (JsonElement e : JsonTableAccess.rows("price_drop_notifications")) {
+                                if (!e.isJsonObject()) continue;
                                 JsonObject row = e.getAsJsonObject();
-                                if (row.has("user_id") && row.get("user_id").getAsInt() == loggedUser.getUserId()
-                                        && row.has("part_id") && row.get("part_id").getAsInt() == partId
-                                        && row.has("status") && "ACTIVE".equals(row.get("status").getAsString())) {
-                                    isPriceAlerted = true; break;
+                                if (row.has("user_id") && !row.get("user_id").isJsonNull()
+                                        && row.get("user_id").getAsInt() == currentUserId
+                                        && row.has("part_id") && !row.get("part_id").isJsonNull()
+                                        && row.get("part_id").getAsInt() == partId
+                                        && row.has("status") && "ACTIVE".equalsIgnoreCase(row.get("status").getAsString())) {
+                                    isPriceAlerted = true;
+                                    break;
                                 }
                             }
                         } catch (Exception e) { e.printStackTrace(); }
