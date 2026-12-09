@@ -747,7 +747,13 @@ public class OrderService {
             uow.commit("Customer confirmed receipt for order "+orderId);
         }catch(Exception e){e.printStackTrace();return "Không thể xác nhận đã nhận hàng, vui lòng thử lại!";}
         try{new WarrantyService().issueWarrantiesForOrder(orderId,null);}catch(Exception e){e.printStackTrace();}
-        if(userId>0)notifications.notifyOrder(userId,orderId,"Bạn đã xác nhận nhận hàng cho đơn "+current.orderCode+". Cảm ơn bạn đã mua sắm tại GearZone!");
+        if(userId>0) {
+            String receivedMessage = "Bạn đã xác nhận nhận hàng cho đơn " + current.orderCode
+                    + ". Cảm ơn bạn đã mua sắm tại GearZone!";
+            notifications.notifyOrder(userId, orderId, receivedMessage);
+            // Chỉ gửi email ở mốc khách xác nhận đã nhận hàng; không gửi email cho các bước trung gian.
+            sendOrderEmailAsync(userId, current.orderCode, "COMPLETED", receivedMessage);
+        }
         return null;
     }
     public String verifyCodOtp(int orderId,Integer userIdOrNull,String inputOtp){
@@ -945,7 +951,13 @@ public class OrderService {
         }
         String msg="CONFIRMED".equals(newStatus)?"đã được xác nhận.":"SHIPPING".equals(newStatus)?"đang được giao đến bạn.":"đã được cửa hàng xác nhận giao thành công. Phiếu bảo hành sẽ được cấp theo serial sản phẩm.";
         if(order.userId>0)notifications.notifyOrder(order.userId,orderId,"Đơn hàng "+order.orderCode+" "+msg);
-        if(order.userId>0)sendOrderEmailAsync(order.userId,order.orderCode,newStatus,"Đơn hàng "+order.orderCode+" "+msg);
+        // Resend có hạn mức gửi/ngày: email vòng đời đơn chỉ gửi ở trạng thái DELIVERED.
+        // CONFIRMED và SHIPPING vẫn có thông báo trong website, không gửi email.
+        if(order.userId>0 && "DELIVERED".equals(newStatus)) {
+            sendOrderEmailAsync(order.userId, order.orderCode, newStatus,
+                    "Đơn hàng " + order.orderCode + " đã được cửa hàng xác nhận giao thành công. "
+                    + "Phiếu bảo hành sẽ được cấp theo serial sản phẩm.");
+        }
         return null;
     }
 
