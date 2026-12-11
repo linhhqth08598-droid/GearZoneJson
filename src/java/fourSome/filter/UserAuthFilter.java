@@ -19,6 +19,7 @@ import java.io.IOException;
     "/user/returns",
     "/user/profile",
     "/user/support",
+    "/user/consultation",
     // "/cart/*" và "/checkout/*" ĐÃ BỎ: khách vãng lai được thêm giỏ / mua ngay / đặt hàng không cần đăng nhập
     // (CartServlet, CheckoutServlet tự xử lý khách trong session).
     // "/order/*" cũng bỏ khỏi filter: OrderServlet tự kiểm tra - khách chỉ xem được đơn vừa đặt trong phiên này.

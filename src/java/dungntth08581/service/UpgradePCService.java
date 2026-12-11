@@ -55,11 +55,15 @@ public class UpgradePCService {
         private double estimatedGainPercent;
         private int currentScore;
         private int projectedScore;
+        private int additionalRamQuantity;
         private boolean selected;
         private Integer afterBuildId;
         private List<String> purchaseList = new ArrayList<>();
         private List<Parts> purchaseParts = new ArrayList<>();
+        private List<Parts> additionalSuggestedParts = new ArrayList<>();
 
+        public List<Parts> getAdditionalSuggestedParts() { return additionalSuggestedParts; }
+        public void setAdditionalSuggestedParts(List<Parts> parts) { additionalSuggestedParts = parts == null ? new ArrayList<>() : parts; }
         public List<Parts> getPurchaseParts() { return purchaseParts; }
         public void setPurchaseParts(List<Parts> purchaseParts) { this.purchaseParts = purchaseParts; }
         public List<String> getPurchaseList() { return purchaseList; }
@@ -84,6 +88,8 @@ public class UpgradePCService {
         public void setCurrentScore(int currentScore) { this.currentScore = currentScore; }
         public int getProjectedScore() { return projectedScore; }
         public void setProjectedScore(int projectedScore) { this.projectedScore = projectedScore; }
+        public int getAdditionalRamQuantity() { return additionalRamQuantity; }
+        public void setAdditionalRamQuantity(int value) { additionalRamQuantity = Math.max(0, value); }
         public boolean isSelected() { return selected; }
         public void setSelected(boolean selected) { this.selected = selected; }
         public Integer getAfterBuildId() { return afterBuildId; }
@@ -131,7 +137,14 @@ public class UpgradePCService {
     private final CartService cartService = new CartService();
 
     public List<Parts> getPartsByCategory(int categoryId) {
-        return buildPartsDAO.findAvailable(categoryId, "", 5000);
+        List<Parts> result = buildPartsDAO.findAvailable(categoryId, "", 5000);
+        for (Parts part : result) {
+            if (part != null && (part.getGamingPerformanceScore() == null || part.getGamingPerformanceScore() <= 0)
+                    && part.getPartName() != null && part.getPartName().toUpperCase(java.util.Locale.ROOT).contains("RTX 5090")) {
+                part.setGamingPerformanceScore(100);
+            }
+        }
+        return result;
     }
 
     public List<fourSome.model.PcBuildHistoryItem> getUserBuildHistory(int userId) {
@@ -224,7 +237,12 @@ public class UpgradePCService {
         for (Map.Entry<Integer, Parts> e : map.entrySet()) {
             Parts p = e.getValue();
             totalVal += effectivePrice(p) * (e.getKey() == 3 ? Math.max(1, pc.getCurrentRamQuantity() != null ? pc.getCurrentRamQuantity() : 1) : 1);
-            totalScore += scoreOf(p);
+            if (e.getKey() == 3) {
+                int ramQty = pc.getCurrentRamQuantity() == null ? 1 : Math.max(1, pc.getCurrentRamQuantity());
+                totalScore += ramPerformanceScore(p, ramQty);
+            } else {
+                totalScore += scoreOf(p);
+            }
 
         }
         analysis.setCurrentPcValue(totalVal);
@@ -268,7 +286,7 @@ public class UpgradePCService {
             bottleneckCat = 1;
             analysis.setBottleneckSummary("Ngưỡng nghẽn cổ chai tại CPU: điểm CPU (" + cpuScore + ") thấp hơn đáng kể so với điểm GPU (" + vgaScore + ").");
         } else {
-            bottleneckCat = vgaScore <= cpuScore ? 4 : 1;
+            bottleneckCat = cpuScore <= vgaScore ? 1 : 4;
             analysis.setBottleneckSummary("CPU (" + cpuScore + ") và VGA (" + vgaScore + ") tương đối cân bằng; ưu tiên nâng cấp " + categoryLabel(bottleneckCat) + " theo ngân sách.");
         }
         analysis.setBottleneckCategory(categoryLabel(bottleneckCat));
@@ -293,6 +311,14 @@ public class UpgradePCService {
                     break;
                 }
             }
+        }
+        boolean hasRealPerformanceUpgrade = plans.stream().anyMatch(opt -> opt.getSuggestedPart() != null && opt.getAdditionalRamQuantity() == 0 && opt.getProjectedScore() > opt.getCurrentScore());
+        if (!hasRealPerformanceUpgrade) analysis.setBottleneckSummary("CPU/VGA hiện tại đã đạt mức cao nhất trong kho tương thích hoặc không có linh kiện mạnh hơn phù hợp. GearZone không đề xuất thay bằng linh kiện yếu hơn; hãy ưu tiên bổ sung RAM Dual Channel hoặc dung lượng lưu trữ nếu còn khả năng.");
+        if (plans.stream().anyMatch(p -> p.getBottleneckComponent() != null
+                && (p.getBottleneckComponent().toUpperCase(java.util.Locale.ROOT).contains("RAM")
+                || p.getBottleneckComponent().toUpperCase(java.util.Locale.ROOT).contains("Ổ CỨNG")))) {
+            analysis.setBottleneckCategory("RAM / Ổ cứng lưu trữ");
+            analysis.setBottleneckSummary("CPU/VGA hiện tại không có lựa chọn mạnh hơn phù hợp trong kho; GearZone chuyển sang phương án tăng dung lượng RAM, kích hoạt Dual Channel hoặc mở rộng lưu trữ nếu có linh kiện tương thích.");
         }
         analysis.setPlans(plans);
         return analysis;
@@ -328,7 +354,15 @@ public class UpgradePCService {
             workingMap.put(suggested.getCategoryId(), suggested);
             purchaseParts.add(suggested);
             String oldName = option.getReplacePart() == null ? "" : " (thay thế " + option.getReplacePart().getPartName() + ")";
-            items.add("Mua " + suggested.getPartName() + oldName);
+            if (option.getAdditionalRamQuantity() > 0) items.add("Mua thêm " + option.getAdditionalRamQuantity() + " thanh " + suggested.getPartName() + " giống RAM hiện tại để chạy Dual Channel");
+            else items.add("Mua " + suggested.getPartName() + oldName);
+        }
+
+        for (Parts extra : option.getAdditionalSuggestedParts()) {
+            if (extra == null) continue;
+            workingMap.put(extra.getCategoryId(), extra);
+            purchaseParts.add(extra);
+            items.add("Nâng cấp bổ sung " + categoryLabel(extra.getCategoryId()) + ": " + extra.getPartName());
         }
 
         // Complete missing mandatory groups with the lowest-priced in-stock candidate
@@ -355,7 +389,7 @@ public class UpgradePCService {
         double purchaseCost = 0.0;
         int projected = option.getProjectedScore();
         for (Parts part : purchaseParts) {
-            purchaseCost += effectivePrice(part);
+            purchaseCost += effectivePrice(part) * (part.getCategoryId() == 3 && option.getAdditionalRamQuantity() > 0 ? option.getAdditionalRamQuantity() : 1);
             if (option.getSuggestedPart() == null || !part.getPartId().equals(option.getSuggestedPart().getPartId())) {
                 if (!currentMap.containsKey(part.getCategoryId())) projected += scoreOf(part);
             }
@@ -365,7 +399,7 @@ public class UpgradePCService {
         option.setEstimatedCost(purchaseCost);
         option.setProjectedScore(projected);
         int delta = Math.max(0, projected - option.getCurrentScore());
-        double gain = option.getCurrentScore() > 0 ? delta * 100.0 / option.getCurrentScore() : (delta > 0 ? 15.0 : 0.0);
+        double gain = option.getCurrentScore() > 0 ? delta * 100.0 / option.getCurrentScore() : 0.0;
         option.setEstimatedGainPercent(Math.round(gain * 100.0) / 100.0);
     }
 
@@ -411,7 +445,8 @@ public class UpgradePCService {
         }
 
         String buildName = "Nâng cấp " + chosen.getPlanLabel() + " - " + chosen.getSuggestedPart().getPartName();
-        int newBuildId = createBuildRecord(userId, pc, buildName, nextMap, analysis.getCurrentTotalScore() + (chosen.getProjectedScore() - chosen.getCurrentScore()));
+        int finalRamQuantity = Math.max(1, pc.getCurrentRamQuantity() == null ? 1 : pc.getCurrentRamQuantity()) + chosen.getAdditionalRamQuantity();
+        int newBuildId = createBuildRecord(userId, pc, buildName, nextMap, analysis.getCurrentTotalScore() + (chosen.getProjectedScore() - chosen.getCurrentScore()), finalRamQuantity);
 
         List<UpgradeRecommendations> recs = recDAO.findByCurrentPcId(pc.getCurrentPcId());
         for (UpgradeRecommendations r : recs) {
@@ -434,7 +469,7 @@ public class UpgradePCService {
         created.setBuildId(newBuildId);
         created.setUserId(userId);
         created.setBuildName(buildName);
-        created.setTotalPrice(calculateTotal(nextMap));
+        created.setTotalPrice(calculateTotal(nextMap, finalRamQuantity));
         created.setStatus("SAVED");
         return created;
     }
@@ -450,6 +485,26 @@ public class UpgradePCService {
         CompatibilityResult result = compatibilityService.checkBuild(partIds);
         return result != null && result.isCompatible();
     }
+    private boolean canAddMatchingRam(Map<Integer, Parts> currentMap, UserCurrentPcs pc) {
+        Parts board = currentMap.get(2), ram = currentMap.get(3);
+        int quantity = pc.getCurrentRamQuantity() == null ? 1 : pc.getCurrentRamQuantity();
+        if (board == null || ram == null || quantity != 1 || effectivePrice(ram) <= 0) return false;
+        try {
+            JsonObject boardSpec = JsonTableAccess.find(JsonTableAccess.rows("spec_mainboard"), "part_id", board.getPartId());
+            JsonObject ramSpec = JsonTableAccess.find(JsonTableAccess.rows("spec_ram"), "part_id", ram.getPartId());
+            if (boardSpec == null || ramSpec == null || jInt(boardSpec, "ram_slots") < 2
+                    || jInt(ramSpec, "module_count") != 1) return false;
+            String boardDdr = jStr(boardSpec, "ram_standard"), ramDdr = jStr(ramSpec, "ddr_type");
+            if (boardDdr == null || ramDdr == null || !boardDdr.equalsIgnoreCase(ramDdr)) return false;
+            for (Parts available : buildPartsDAO.findAvailable(3, "", 5000)) {
+                if (available != null && available.getPartId().equals(ram.getPartId())) return true;
+            }
+        } catch (Exception ex) {
+            System.err.println("[UpgradePCService.canAddMatchingRam] " + ex.getMessage());
+        }
+        return false;
+    }
+
     private List<UpgradePlanOption> buildPlanOptions(UserCurrentPcs pc, Map<Integer, Parts> currentMap,
                                                    int bottleneckCat, double budget, int currentTotalScore) {
         List<UpgradePlanOption> result = new ArrayList<>();
@@ -491,9 +546,113 @@ public class UpgradePCService {
         if (savingPick == null) savingPick = balancedPick;
         if (highPick == null) highPick = balancedPick;
 
+        // Khi CPU/VGA đã đạt trần kho, tìm RAM có dung lượng cao hơn và tương thích.
+        if (balancedPick == null && (bottleneckCat == 1 || bottleneckCat == 4)
+                && currentMap.get(2) != null && currentMap.get(3) != null) {
+            Parts currentRam = currentMap.get(3);
+            int ramQty = pc.getCurrentRamQuantity() == null ? 1 : Math.max(1, pc.getCurrentRamQuantity());
+            int currentRamScore = ramPerformanceScore(currentRam, ramQty);
+            List<Parts> ramOptions = new ArrayList<>();
+            for (Parts candidate : buildPartsDAO.findAvailable(3, "", 5000)) {
+                if (candidate == null || candidate.getPartId().equals(currentRam.getPartId())
+                        || effectivePrice(candidate) <= 0
+                        || ramPerformanceScore(candidate, ramQty) <= currentRamScore
+                        || !isUpgradeCandidateCompatible(currentMap, 3, candidate)) continue;
+                ramOptions.add(candidate);
+            }
+            ramOptions.sort(Comparator.comparingInt((Parts p) -> ramPerformanceScore(p, ramQty))
+                    .thenComparingDouble(this::effectivePrice));
+            if (!ramOptions.isEmpty()) {
+                bottleneckCat = 3;
+                currentTarget = currentRam;
+                savingPick = ramOptions.get(0);
+                balancedPick = ramOptions.get(0);
+                highPick = ramOptions.get(ramOptions.size() - 1);
+            } else if (currentMap.get(5) != null) {
+                try {
+                    Parts currentDisk = currentMap.get(5);
+                    JsonArray storageSpecs = JsonTableAccess.rows("spec_storage");
+                    JsonObject diskSpec = JsonTableAccess.find(storageSpecs, "part_id", currentDisk.getPartId());
+                    int diskCapacity = jInt(diskSpec, "capacity_gb");
+                    List<Parts> diskOptions = new ArrayList<>();
+                    Map<Integer, Integer> diskCapacities = new HashMap<>();
+                    for (Parts candidate : buildPartsDAO.findAvailable(5, "", 5000)) {
+                        if (candidate == null) continue;
+                        JsonObject candidateSpec = JsonTableAccess.find(storageSpecs, "part_id", candidate.getPartId());
+                        int capacity = jInt(candidateSpec, "capacity_gb");
+                        if (capacity > diskCapacity && effectivePrice(candidate) > 0
+                                && isUpgradeCandidateCompatible(currentMap, 5, candidate)) {
+                            diskOptions.add(candidate);
+                            diskCapacities.put(candidate.getPartId(), capacity);
+                        }
+                    }
+                    diskOptions.sort(Comparator.comparingInt(p -> diskCapacities.getOrDefault(p.getPartId(), 0)));
+                    if (!diskOptions.isEmpty()) {
+                        bottleneckCat = 5;
+                        currentTarget = currentDisk;
+                        savingPick = diskOptions.get(0);
+                        balancedPick = diskOptions.get(0);
+                        highPick = diskOptions.get(diskOptions.size() - 1);
+                    }
+                } catch (Exception ex) {
+                    System.err.println("[UpgradePCService] Không đọc được lựa chọn SSD tương thích: " + ex.getMessage());
+                }
+            }
+        }
         result.add(toOption("SAVING", "Tiết kiệm", bottleneckCat, currentTarget, savingPick, currentTotalScore, analysisBottleneck(bottleneckCat)));
         result.add(toOption("BALANCED", "Cân bằng hiệu năng", bottleneckCat, currentTarget, balancedPick, currentTotalScore, analysisBottleneck(bottleneckCat)));
-        result.add(toOption("HIGH_PERFORMANCE", "Hiệu năng cao", bottleneckCat, currentTarget, highPick, currentTotalScore, analysisBottleneck(bottleneckCat)));
+        UpgradePlanOption highPlan = toOption("HIGH_PERFORMANCE", "Hiệu năng cao", bottleneckCat, currentTarget, highPick, currentTotalScore, analysisBottleneck(bottleneckCat));
+        result.add(highPlan);
+        if (bottleneckCat == 3 && highPick != null && currentMap.get(5) != null) {
+            try {
+                Parts currentDisk = currentMap.get(5);
+                JsonObject currentDiskSpec = JsonTableAccess.find(JsonTableAccess.rows("spec_storage"), "part_id", currentDisk.getPartId());
+                int currentCapacity = jInt(currentDiskSpec, "capacity_gb");
+                Map<Integer, Parts> highWorkingMap = new LinkedHashMap<>(currentMap);
+                highWorkingMap.put(3, highPick);
+                Parts largerDisk = null;
+                int bestCapacity = currentCapacity;
+                for (Parts candidate : buildPartsDAO.findAvailable(5, "", 5000)) {
+                    JsonObject spec = JsonTableAccess.find(JsonTableAccess.rows("spec_storage"), "part_id", candidate.getPartId());
+                    int capacity = jInt(spec, "capacity_gb");
+                    if (capacity > bestCapacity && effectivePrice(candidate) > 0
+                            && isUpgradeCandidateCompatible(highWorkingMap, 5, candidate)) {
+                        largerDisk = candidate;
+                        bestCapacity = capacity;
+                    }
+                }
+                if (largerDisk != null) highPlan.setAdditionalSuggestedParts(java.util.List.of(largerDisk));
+            } catch (Exception ex) {
+                System.err.println("[UpgradePCService] Không tìm được SSD bổ sung cho gói hiệu năng cao: " + ex.getMessage());
+            }
+        }
+        if (bottleneckCat == 3) {
+            int ramQty = pc.getCurrentRamQuantity() == null ? 1 : Math.max(1, pc.getCurrentRamQuantity());
+            for (UpgradePlanOption option : result) {
+                if (option.getSuggestedPart() == null) continue;
+                int delta = ramPerformanceScore(option.getSuggestedPart(), ramQty)
+                        - ramPerformanceScore(currentTarget, ramQty);
+                int projected = currentTotalScore + Math.max(0, delta);
+                option.setProjectedScore(projected);
+                option.setEstimatedGainPercent(currentTotalScore > 0
+                        ? Math.round((projected - currentTotalScore) * 10000.0 / currentTotalScore) / 100.0 : 0.0);
+            }
+        }
+        if (canAddMatchingRam(currentMap, pc)) {
+            Parts currentRam = currentMap.get(3);
+            UpgradePlanOption ramPlan = toOption("SAVING", "Tiết kiệm", 3, currentRam, currentRam,
+                    currentTotalScore, "Bổ sung đúng một thanh RAM giống hệt thanh đang dùng để kích hoạt Dual Channel; không thay CPU/VGA.");
+            ramPlan.setReplacePart(null);
+            ramPlan.setBottleneckComponent("RAM (Dual Channel)");
+            ramPlan.setAdditionalRamQuantity(1);
+            ramPlan.setEstimatedCost(effectivePrice(currentRam));
+            int ramQty = pc.getCurrentRamQuantity() == null ? 1 : Math.max(1, pc.getCurrentRamQuantity());
+            int dualScore = currentTotalScore + Math.max(0, ramPerformanceScore(currentRam, ramQty + 1) - ramPerformanceScore(currentRam, ramQty));
+            ramPlan.setProjectedScore(dualScore);
+            ramPlan.setEstimatedGainPercent(currentTotalScore > 0
+                    ? Math.round((dualScore - currentTotalScore) * 10000.0 / currentTotalScore) / 100.0 : 0.0);
+            result.set(0, ramPlan);
+        }
         return result;
     }
 
@@ -513,7 +672,7 @@ public class UpgradePCService {
             int deltaScore = Math.max(0, newS - oldS);
             opt.setProjectedScore(currentTotalScore + deltaScore);
             opt.setEstimatedCost(effectivePrice(suggested));
-            double gain = currentTotalScore > 0 ? (deltaScore * 100.0 / currentTotalScore) : (deltaScore > 0 ? 15.0 : 5.0);
+            double gain = currentTotalScore > 0 ? (deltaScore * 100.0 / currentTotalScore) : 0.0;
             opt.setEstimatedGainPercent(Math.round(gain * 100.0) / 100.0);
         } else {
             opt.setProjectedScore(currentTotalScore);
@@ -523,17 +682,17 @@ public class UpgradePCService {
         return opt;
     }
 
-    private int createBuildRecord(int userId, UserCurrentPcs pc, String buildName, Map<Integer, Parts> partsByCat, int perfScore) {
+    private int createBuildRecord(int userId, UserCurrentPcs pc, String buildName, Map<Integer, Parts> partsByCat, int perfScore, int ramQuantity) {
         try (JsonUnitOfWork uow = JsonUnitOfWork.begin()) {
             JsonArray builds=uow.table("pc_builds"), details=uow.table("pc_build_details");
             int id=JsonTableAccess.nextId(builds,"build_id"); JsonObject b=new JsonObject();
             b.addProperty("build_id",id); b.addProperty("user_id",userId); b.addProperty("build_name",buildName);
             b.addProperty("share_token",UUID.randomUUID().toString().replace("-","")+UUID.randomUUID().toString().replace("-",""));
             if(pc.getUpgradeBudget()!=null&&pc.getUpgradeBudget()>0)b.addProperty("estimated_budget",pc.getUpgradeBudget());else b.add("estimated_budget",com.google.gson.JsonNull.INSTANCE);
-            b.addProperty("total_price",calculateTotal(partsByCat)); b.addProperty("calculated_watts",0); b.addProperty("is_compatible",true);
+            b.addProperty("total_price",calculateTotal(partsByCat, ramQuantity)); b.addProperty("calculated_watts",0); b.addProperty("is_compatible",true);
             b.addProperty("is_preset_recommendation",false); b.addProperty("recommendation_type","UPGRADABLE"); b.addProperty("status","SAVED");
             b.addProperty("performance_score",perfScore); b.addProperty("created_at",java.time.LocalDateTime.now().toString()); builds.add(b);
-            for(Map.Entry<Integer,Parts> e:partsByCat.entrySet()){JsonObject x=new JsonObject();x.addProperty("build_detail_id",JsonTableAccess.nextId(details,"build_detail_id"));x.addProperty("build_id",id);x.addProperty("part_id",e.getValue().getPartId());x.addProperty("quantity",e.getKey()==3&&pc.getCurrentRamQuantity()!=null&&pc.getCurrentRamQuantity()>0?pc.getCurrentRamQuantity():1);x.addProperty("unit_price",effectivePrice(e.getValue()));x.addProperty("status","ACTIVE");details.add(x);}
+            for(Map.Entry<Integer,Parts> e:partsByCat.entrySet()){JsonObject x=new JsonObject();x.addProperty("build_detail_id",JsonTableAccess.nextId(details,"build_detail_id"));x.addProperty("build_id",id);x.addProperty("part_id",e.getValue().getPartId());x.addProperty("quantity",e.getKey()==3?Math.max(1,ramQuantity):1);x.addProperty("unit_price",effectivePrice(e.getValue()));x.addProperty("status","ACTIVE");details.add(x);}
             uow.commit("Create upgrade build "+id); return id;
         } catch(Exception ex){ex.printStackTrace();return 0;}
     }
@@ -542,12 +701,21 @@ public class UpgradePCService {
         try { JsonObject r=JsonTableAccess.find(JsonTableAccess.rows("parts"),"part_id",partId); if(r==null)return;
             Parts p=new Parts();p.setPartId(jInt(r,"part_id"));p.setCategoryId(jInt(r,"category_id"));p.setPartName(jStr(r,"part_name"));
             p.setBasePrice(jDouble(r,"base_price"));p.setSalePrice(r.has("sale_price")&&!r.get("sale_price").isJsonNull()?jDouble(r,"sale_price"):null);
-            p.setGamingPerformanceScore(jInt(r,"gaming_performance_score"));p.setStatus(jStr(r,"status"));map.put(catId,p);
+            p.setGamingPerformanceScore(jInt(r,"gaming_performance_score"));if((p.getGamingPerformanceScore()==null||p.getGamingPerformanceScore()<=0)&&p.getPartName()!=null&&p.getPartName().toUpperCase(java.util.Locale.ROOT).contains("RTX 5090"))p.setGamingPerformanceScore(100);p.setStatus(jStr(r,"status"));
+            map.put(catId, p);
         } catch(Exception ex){ex.printStackTrace();}
     }
     private double calculateTotal(Map<Integer, Parts> map) {
         double sum = 0;
-        for (Parts p : map.values()) sum += effectivePrice(p);
+        for (Map.Entry<Integer, Parts> entry : map.entrySet()) sum += effectivePrice(entry.getValue()) * (entry.getKey() == 3 ? 1 : 1);
+        return sum;
+    }
+
+    private double calculateTotal(Map<Integer, Parts> map, int ramQuantity) {
+        double sum = 0;
+        for (Map.Entry<Integer, Parts> entry : map.entrySet()) {
+            sum += effectivePrice(entry.getValue()) * (entry.getKey() == 3 ? Math.max(1, ramQuantity) : 1);
+        }
         return sum;
     }
 
@@ -556,8 +724,32 @@ public class UpgradePCService {
         return p.getSalePrice() != null ? p.getSalePrice() : (p.getBasePrice() != null ? p.getBasePrice() : 0.0);
     }
 
+    /** RAM contribution is a transparent heuristic: capacity points (1 per GB, capped at 64)
+     * plus 16 points when at least two physical modules are installed (Dual Channel potential).
+     * It is not a synthetic benchmark score. */
+    private int ramPerformanceScore(Parts ram, int quantity) {
+        if (ram == null) return 0;
+        try {
+            JsonObject spec = JsonTableAccess.find(JsonTableAccess.rows("spec_ram"), "part_id", ram.getPartId());
+            if (spec == null) return 0;
+            int capacity = Math.max(0, jInt(spec, "capacity_gb"));
+            int modules = Math.max(1, jInt(spec, "module_count"));
+            int totalModules = modules * Math.max(1, quantity);
+            int totalCapacity = capacity * totalModules;
+            return Math.min(64, totalCapacity) + (totalModules >= 2 ? 16 : 0);
+        } catch (Exception ex) {
+            System.err.println("[UpgradePCService.ramPerformanceScore] " + ex.getMessage());
+            return 0;
+        }
+    }
+
     private int scoreOf(Parts p) {
-        return (p == null || p.getGamingPerformanceScore() == null) ? 0 : p.getGamingPerformanceScore();
+        if (p == null) return 0;
+        Integer stored = p.getGamingPerformanceScore();
+        if (stored != null && stored > 0) return stored;
+        String name = p.getPartName() == null ? "" : p.getPartName().toUpperCase(java.util.Locale.ROOT);
+        if (name.contains("RTX 5090")) return 100;
+        return 0;
     }
 
     private String categoryLabel(int catId) {
@@ -575,6 +767,8 @@ public class UpgradePCService {
     }
 
     private String analysisBottleneck(int catId) {
+        if (catId == 5) return "Mở rộng dung lượng lưu trữ bằng SSD tương thích; thay ổ dung lượng lớn hơn không làm tăng FPS trực tiếp.";
+        if (catId == 3) return "Tăng dung lượng RAM và số kênh bộ nhớ; điểm RAM là ước tính theo dung lượng và Dual Channel, không phải benchmark FPS.";
         return "Ưu tiên nâng cấp " + categoryLabel(catId) + " để cải thiện điểm hiệu năng tổng thể.";
     }
 }

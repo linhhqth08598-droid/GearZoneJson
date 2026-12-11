@@ -858,3 +858,7 @@ main > .container:not(.auth-container) {
 .spec-table.table th { width: 38%; font-weight: 600; color: #475569; background: #f8fafc; }
 .spec-table.table td { color: #1e293b; font-weight: 500; }
 .spec-card { border: 1px solid #e2e8f0; }
+
+/* GEARZONE ALERT CLOSE ALIGNMENT */
+.alert.alert-dismissible { position: relative !important; padding-right: 3.25rem !important; }
+.alert.alert-dismissible > .btn-close { position: absolute !important; top: 0.25rem !important; right: 0.35rem !important; width: 1.25rem !important; height: 1.25rem !important; padding: 0.35rem !important; margin: 0 !important; transform: none !important; float: none !important; z-index: 2; }

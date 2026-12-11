@@ -22,12 +22,7 @@
                         </c:forEach>
                     </select>
                 </div>
-                <div class="col-md-3">
-                    <label class="form-label fw-semibold small mb-1">Ngân sách nâng cấp (VNĐ)</label>
-                    <input type="text" name="historyUpgradeBudget" data-money class="form-control form-control-sm" inputmode="numeric" max="500000000"
-                           value="${currentPc != null && currentPc.upgradeBudget != null ? currentPc.upgradeBudget.longValue() : 10000000}"/>
-                </div>
-                <div class="col-md-3 d-grid">
+                <div class="col-md-6 d-grid">
                     <button type="submit" class="btn btn-sm btn-outline-primary">
                         <i class="fas fa-history me-1"></i>Lấy từ lịch sử build
                     </button>

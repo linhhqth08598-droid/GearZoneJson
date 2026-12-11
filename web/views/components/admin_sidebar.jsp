@@ -8,6 +8,7 @@
 
 <%-- ADMIN / OWNER thấy tất cả; STAFF chỉ thấy mục được cấp quyền (xem hoặc quản lý) --%>
 <c:set var="isFull" value="${sessionScope.userRoles.contains('ADMIN') || sessionScope.userRoles.contains('OWNER')}" />
+<c:set var="isConsultant" value="${sessionScope.userRoles.contains('CONSULTANT')}" />
 <c:set var="perms" value="${sessionScope.userPermissions}" />
 
 <%-- Sidebar ẩn/hiện bằng nút 3 gạch (#sidebarToggle) trên admin_header.jsp.
@@ -86,8 +87,15 @@
         </c:if>
         <c:if test="${isFull || perms.contains('SUPPORT_VIEW') || perms.contains('SUPPORT_MANAGE')}">
         <li class="nav-item">
-            <a class="nav-link ${fn:contains(currentURL, '/admin/support') ? 'active' : ''}" href="${pageContext.request.contextPath}/admin/support">
+            <a class="nav-link ${fn:contains(currentURL, '/admin/support') && !fn:contains(currentURL, '/admin/consultation') ? 'active' : ''}" href="${pageContext.request.contextPath}/admin/support">
                 <i class="fas fa-headset"></i><span>Hỗ trợ khách hàng</span>
+            </a>
+        </li>
+        </c:if>
+        <c:if test="${isFull || (isConsultant && (perms.contains('SUPPORT_VIEW') || perms.contains('SUPPORT_MANAGE')))}">
+        <li class="nav-item">
+            <a class="nav-link ${fn:contains(currentURL, '/admin/consultation') ? 'active' : ''}" href="${pageContext.request.contextPath}/admin/consultation">
+                <i class="fas fa-comments"></i><span>Tư vấn trực tiếp</span>
             </a>
         </li>
         </c:if>
@@ -216,6 +224,20 @@
         </c:if>
     </ul>
 </nav>
+<script>
+(function () {
+    var nav = document.getElementById('appSidebar');
+    if (!nav) return;
+    var key = 'gz-sidebar-scroll-v1:' + (nav.classList.contains('sidebar-admin') ? 'admin' : 'user');
+    try {
+        var saved = sessionStorage.getItem(key);
+        if (saved !== null) requestAnimationFrame(function () { nav.scrollTop = Math.max(0, parseInt(saved, 10) || 0); });
+        var save = function () { sessionStorage.setItem(key, String(nav.scrollTop)); };
+        nav.addEventListener('scroll', save, { passive: true });
+        window.addEventListener('pagehide', save);
+    } catch (e) {}
+})();
+</script>
 
 <!-- Cột phải: nội dung chính (footer.jsp sẽ đóng các thẻ này) -->
 <div class="admin-main">

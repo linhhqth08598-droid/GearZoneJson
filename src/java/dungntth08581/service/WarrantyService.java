@@ -178,6 +178,49 @@ public class WarrantyService {
         }catch(Exception e){e.printStackTrace();return false;}
     }
     public HashMap<String,Object> lookupPartPolicy(String keyword){return keyword==null||keyword.trim().isEmpty()?null:eWarrantiesDAO.findPartWarrantyPolicy(keyword.trim());}
+    /** Gợi ý serial thật của các linh kiện trong đơn hàng thuộc tài khoản đang đăng nhập. */
+    public List<HashMap<String,Object>> getUserSerialSuggestions(int userId) {
+        List<HashMap<String,Object>> result = new ArrayList<>();
+        try {
+            Map<Integer,JsonObject> ownedOrders = new HashMap<>();
+            for (JsonElement e : JsonTableAccess.rows("orders")) {
+                if (!e.isJsonObject()) continue;
+                JsonObject order = e.getAsJsonObject();
+                if (n(order,"user_id") == userId && !"CANCELLED".equalsIgnoreCase(s(order,"order_status")))
+                    ownedOrders.put(n(order,"order_id"), order);
+            }
+            Map<Integer,JsonObject> parts = new HashMap<>();
+            for (JsonElement e : JsonTableAccess.rows("parts")) if (e.isJsonObject()) {
+                JsonObject part=e.getAsJsonObject(); parts.put(n(part,"part_id"),part);
+            }
+            Map<String,Integer> soldSerials = new HashMap<>();
+            for (JsonElement e : JsonTableAccess.rows("part_serials")) if (e.isJsonObject()) {
+                JsonObject serial=e.getAsJsonObject();
+                if ("SOLD".equalsIgnoreCase(s(serial,"status")) && s(serial,"serial_number")!=null)
+                    soldSerials.put(s(serial,"serial_number").trim().toUpperCase(Locale.ROOT), n(serial,"part_id"));
+            }
+            Set<String> added = new HashSet<>();
+            for (JsonElement e : JsonTableAccess.rows("order_items")) {
+                if (!e.isJsonObject()) continue;
+                JsonObject item=e.getAsJsonObject();
+                if (!ownedOrders.containsKey(n(item,"order_id"))) continue;
+                int partId=n(item,"part_id"); JsonObject part=parts.get(partId);
+                if (part==null) continue;
+                for (String serial : khanhnb08894.dao.PartSerialsDAO.splitSerials(s(item,"serial_number"))) {
+                    String key=serial.trim().toUpperCase(Locale.ROOT);
+                    if (!Integer.valueOf(partId).equals(soldSerials.get(key)) || !added.add(key)) continue;
+                    HashMap<String,Object> row=new HashMap<>();
+                    row.put("serialNumber",serial); row.put("partName",s(part,"part_name"));
+                    row.put("productCode",s(part,"product_code")); result.add(row);
+                }
+            }
+            result.sort(Comparator.comparing(x -> String.valueOf(x.get("partName"))+" "+String.valueOf(x.get("serialNumber")), String.CASE_INSENSITIVE_ORDER));
+        } catch (Exception ex) {
+            System.err.println("[WarrantyService.getUserSerialSuggestions] "+ex.getMessage());
+        }
+        return result;
+    }
+
     public List<HashMap<String,Object>> getUserWarranties(int userId){return eWarrantiesDAO.findByUserId(userId);}
 
     public String createClaim(int userId,int warrantyId,String faultDescription){

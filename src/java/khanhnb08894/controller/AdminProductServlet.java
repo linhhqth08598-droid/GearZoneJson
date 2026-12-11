@@ -250,6 +250,7 @@ public class AdminProductServlet extends HttpServlet {
                     part.setSalePrice(salePrice);
                     part.setWarrantyMonths(warrantyMonths);
                     part.setStatus(status);
+                    if (categoryId == 1) part.setGamingPerformanceScore(FormInput.parseInt(request.getParameter("benchmarkScore"), "Điểm hiệu năng", 1, 100));
                     part.setDescription(request.getParameter("description"));
 
                     // Ghi parts.json trước, sau đó ghi bảng thông số JSON tương ứng.
@@ -360,6 +361,7 @@ public class AdminProductServlet extends HttpServlet {
                     part.setBasePrice((double) basePrice);
                     part.setSalePrice(salePrice);
                     part.setWarrantyMonths(warrantyMonths);
+                    if (categoryId == 1) part.setGamingPerformanceScore(FormInput.parseInt(request.getParameter("benchmarkScore"), "Điểm hiệu năng", 1, 100));
                     part.setDescription(description);
 
                     if(!partsDAO.update(part))throw new IllegalStateException("Không cập nhật được thông tin chung của linh kiện.");
@@ -457,17 +459,18 @@ public class AdminProductServlet extends HttpServlet {
                 String coresStr = request.getParameter("cores");
                 if (socketStr != null && !socketStr.trim().isEmpty() && coresStr != null && !coresStr.trim().isEmpty()) {
                     int socketId = Integer.parseInt(socketStr.trim());
-                    int cores = Integer.parseInt(coresStr.trim());
-                    int threads = parseOrDefault(request.getParameter("threads"), cores * 2);
-                    double baseClock = parseDoubleOrDefault(request.getParameter("baseClock"), 2.5);
-                    double boostClock = parseDoubleOrDefault(request.getParameter("boostClock"), 4.0);
-                    int tdp = parseOrDefault(request.getParameter("tdp"), 65);
+                    int cores = FormInput.parseInt(coresStr, "Số nhân", 1, 128);
+                    int threads = FormInput.parseInt(request.getParameter("threads"), "Số luồng", 1, 256);
+                    double baseClock = Double.parseDouble(request.getParameter("baseClock").trim());
+                    double boostClock = Double.parseDouble(request.getParameter("boostClock").trim());
+                    int tdp = FormInput.parseInt(request.getParameter("tdp"), "TDP", 1, 1000);
+                    String supportedRamType = request.getParameter("supportedRamType");
                     if (isUpdate) {
-                        if (!cpuDAO.update(partId, socketId, cores, threads, baseClock, boostClock, tdp)) {
-                            requireSpecWrite(cpuDAO.insert(partId, socketId, cores, threads, baseClock, boostClock, tdp), "CPU", partId);
+                        if (!cpuDAO.update(partId, socketId, cores, threads, baseClock, boostClock, tdp, supportedRamType)) {
+                            requireSpecWrite(cpuDAO.insert(partId, socketId, cores, threads, baseClock, boostClock, tdp, supportedRamType), "CPU", partId);
                         }
                     } else {
-                        requireSpecWrite(cpuDAO.insert(partId, socketId, cores, threads, baseClock, boostClock, tdp), "CPU", partId);
+                        requireSpecWrite(cpuDAO.insert(partId, socketId, cores, threads, baseClock, boostClock, tdp, supportedRamType), "CPU", partId);
                     }
                 }
             } else if (categoryId == 2) {
@@ -731,8 +734,8 @@ public class AdminProductServlet extends HttpServlet {
     private void validateSpecRequired(HttpServletRequest request, int categoryId) {
         String[][] req;
         switch (categoryId) {
-            case 1: req = new String[][]{{"socketId", "Socket ID"}, {"cores", "Số nhân"}}; break;
-            case 2: req = new String[][]{{"socketId", "Socket ID"}, {"chipset", "Chipset"}}; break;
+            case 1: req = new String[][]{{"socketId", "Socket CPU"}, {"cores", "Số nhân"}, {"threads", "Số luồng"}, {"baseClock", "Xung cơ bản"}, {"boostClock", "Xung tối đa"}, {"tdp", "TDP"}, {"supportedRamType", "Chuẩn RAM CPU hỗ trợ"}, {"benchmarkScore", "Điểm hiệu năng"}}; break;
+            case 2: req = new String[][]{{"socketId", "Socket Mainboard"}, {"chipset", "Chipset"}, {"formFactor", "Form Factor"}, {"ramStandard", "Chuẩn RAM"}, {"ramSlots", "Số khe RAM"}}; break;
             case 3: req = new String[][]{{"ddrType", "Chuẩn RAM"}, {"capacityGb", "Dung lượng RAM"}}; break;
             case 4: req = new String[][]{
                 {"gpuChipset", "GPU Chipset"}, {"vramCapacityGb", "Dung lượng VRAM"},
@@ -755,6 +758,20 @@ public class AdminProductServlet extends HttpServlet {
         }
         if (!missing.isEmpty()) {
             throw new IllegalArgumentException("Vui lòng nhập thông số kỹ thuật bắt buộc: " + String.join(", ", missing) + ".");
+        }
+        if (categoryId == 1) {
+            String ram = trimOrEmpty(request.getParameter("supportedRamType"));
+            if (!"DDR4".equalsIgnoreCase(ram) && !"DDR5".equalsIgnoreCase(ram)) throw new IllegalArgumentException("Chuẩn RAM CPU chỉ được chọn DDR4 hoặc DDR5.");
+            int score = FormInput.parseInt(request.getParameter("benchmarkScore"), "Điểm hiệu năng", 1, 100);
+            double base = Double.parseDouble(request.getParameter("baseClock").trim());
+            double boost = Double.parseDouble(request.getParameter("boostClock").trim());
+            if (base <= 0 || boost < base) throw new IllegalArgumentException("Xung tối đa phải lớn hơn hoặc bằng xung cơ bản và cả hai phải lớn hơn 0.");
+        } else if (categoryId == 2) {
+            String ff = trimOrEmpty(request.getParameter("formFactor")).toUpperCase(java.util.Locale.ROOT);
+            if (!java.util.Set.of("ATX", "M-ATX", "ITX", "E-ATX").contains(ff)) throw new IllegalArgumentException("Form Factor Mainboard không hợp lệ.");
+            String ram = trimOrEmpty(request.getParameter("ramStandard"));
+            if (!"DDR4".equalsIgnoreCase(ram) && !"DDR5".equalsIgnoreCase(ram)) throw new IllegalArgumentException("Chuẩn RAM Mainboard chỉ được chọn DDR4 hoặc DDR5.");
+            FormInput.parseInt(request.getParameter("ramSlots"), "Số khe RAM", 1, 16);
         }
     }
 

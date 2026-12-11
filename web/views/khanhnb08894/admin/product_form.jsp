@@ -151,8 +151,9 @@
                 <h5 class="card-title text-secondary fs-6 mb-3"><i class="fas fa-microchip me-1"></i> Thông số CPU</h5>
                 <div class="row g-2">
                     <div class="col-md-4">
+                        <label class="form-label small text-muted mb-1 d-block">Socket CPU <span class="text-danger">*</span></label>
                         <div class="input-group">
-                            <select name="socketId" class="form-select">
+                            <select name="socketId" class="form-select" required>
                                 <option value="">-- Chọn Socket --</option>
                                 <c:forEach var="socket" items="${sockets}">
                                     <c:if test="${socket.status == 'ACTIVE'}"><option value="${socket.socketId}">#${socket.socketId} — <c:out value="${socket.socketName}"/></option></c:if>
@@ -165,7 +166,9 @@
                     <div class="col-md-4"><input type="number" name="threads" placeholder="Số luồng (Threads)" class="form-control"/></div>
                     <div class="col-md-4 mt-2"><input type="text" name="baseClock" placeholder="Xung cơ bản (GHz)" class="form-control"/></div>
                     <div class="col-md-4 mt-2"><input type="text" name="boostClock" placeholder="Xung tối đa (GHz)" class="form-control"/></div>
-                    <div class="col-md-4 mt-2"><input type="number" name="tdp" placeholder="TDP (W)" class="form-control"/></div>
+                    <div class="col-md-4 mt-2"><input type="number" name="tdp" min="1" max="1000" placeholder="TDP (W)" class="form-control"/></div>
+                    <div class="col-md-4 mt-2"><select name="supportedRamType" class="form-select"><option value="">-- Chuẩn RAM CPU hỗ trợ --</option><option value="DDR4">DDR4</option><option value="DDR5">DDR5</option></select></div>
+                    <div class="col-md-4 mt-2"><input type="number" name="benchmarkScore" min="1" max="100" placeholder="Điểm hiệu năng (1–100)" class="form-control"/></div>
                 </div>
             </div>
 
@@ -174,8 +177,9 @@
                 <h5 class="card-title text-secondary fs-6 mb-3"><i class="fas fa-chess-board me-1"></i> Thông số Mainboard</h5>
                 <div class="row g-2">
                     <div class="col-md-4">
+                        <label class="form-label small text-muted mb-1 d-block">Socket Mainboard <span class="text-danger">*</span></label>
                         <div class="input-group">
-                            <select name="socketId" class="form-select">
+                            <select name="socketId" class="form-select" required>
                                 <option value="">-- Chọn Socket --</option>
                                 <c:forEach var="socket" items="${sockets}">
                                     <c:if test="${socket.status == 'ACTIVE'}"><option value="${socket.socketId}">#${socket.socketId} — <c:out value="${socket.socketName}"/></option></c:if>
@@ -185,8 +189,8 @@
                         </div>
                     </div>
                     <div class="col-md-4"><input type="text" name="chipset" placeholder="Chipset (VD: B760, Z790)" class="form-control"/></div>
-                    <div class="col-md-4"><input type="text" name="formFactor" placeholder="Form Factor (ATX / mATX)" class="form-control"/></div>
-                    <div class="col-md-6 mt-2"><input type="text" name="ramStandard" placeholder="Chuẩn RAM (DDR4 / DDR5)" class="form-control"/></div>
+                    <div class="col-md-4"><select name="formFactor" class="form-select"><option value="">-- Form Factor --</option><option value="ATX">ATX</option><option value="M-ATX">mATX</option><option value="ITX">ITX</option><option value="E-ATX">E-ATX</option></select></div>
+                    <div class="col-md-6 mt-2"><select name="ramStandard" class="form-select"><option value="">-- Chuẩn RAM Mainboard --</option><option value="DDR4">DDR4</option><option value="DDR5">DDR5</option></select></div>
                     <div class="col-md-6 mt-2"><input type="number" name="ramSlots" placeholder="Số khe RAM" class="form-control"/></div>
                 </div>
             </div>
@@ -254,11 +258,11 @@
                         <label class="form-label small text-muted mb-1">Giao tiếp PCIe *</label>
                         <input type="text" name="pcieInterface" required maxlength="100" placeholder="VD: PCIe 5.0 x16" class="form-control"/>
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-md-3">
                         <label class="form-label small text-muted mb-1">Cổng HDMI *</label>
                         <input type="number" name="hdmiPorts" required min="0" max="10" placeholder="2" class="form-control"/>
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-md-3">
                         <label class="form-label small text-muted mb-1">Cổng DisplayPort *</label>
                         <input type="number" name="displayportPorts" required min="0" max="10" placeholder="2" class="form-control"/>
                     </div>
@@ -424,20 +428,44 @@
     </div>
 </div>
 
+<script>
+(function(){
+ document.querySelectorAll('.spec-section input, .spec-section select, .spec-section textarea').forEach(function(field){
+  if(field.type==='checkbox'||field.type==='hidden')return;
+  var wrapper=field.closest('[class*="col-"]')||field.parentElement;if(!wrapper||wrapper.querySelector(':scope > label'))return;
+  var label=document.createElement('label');label.className='form-label small text-muted mb-1';
+  label.textContent=field.getAttribute('data-label')||field.getAttribute('placeholder')||({socketId:'Socket',cores:'Số nhân (Cores)',threads:'Số luồng (Threads)',wattage:'Công suất (W)',efficiencyRating:'Chứng nhận hiệu suất',modularType:'Loại cáp nguồn'}[field.name]||field.name);
+  if(['cores','threads','baseClock','boostClock','tdp','supportedRamType','benchmarkScore','chipset','formFactor','ramStandard','ramSlots'].indexOf(field.name)>=0){label.innerHTML=label.textContent+' <span class="text-danger">*</span>';}
+  var anchor=field.parentElement&&field.parentElement.classList.contains('input-group')?field.parentElement:field;wrapper.insertBefore(label,anchor);
+ });
+})();
+</script>
+<style>
+#vgaSpecs .row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px!important}
+#vgaSpecs .row>[class*="col-"]{width:auto;max-width:none;padding:0}
+@media(max-width:1100px){#vgaSpecs .row{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){#vgaSpecs .row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){#vgaSpecs .row{grid-template-columns:1fr}}
+</style>
 <jsp:include page="/views/components/footer.jsp" />
 <script>
     // Chỉ gửi field của section đang hiển thị (input disabled không nằm trong request).
     // Tránh vượt maxPartCount (mặc định 50) của Tomcat với multipart và tránh trùng tên giữa các section.
-    var SPEC_REQUIRED = ['socketId', 'cores', 'chipset', 'ddrType', 'capacityGb', 'gpuChipset', 'vramCapacityGb',
-        'vramType', 'recommendedPsuWatts', 'tgpWatts', 'lengthMm', 'powerConnectors', 'pcieInterface',
-        'hdmiPorts', 'displayportPorts', 'wattage', 'caseFormFactor', 'coolerType', 'screenSize', 'gearType'];
+    var SPEC_REQUIRED_BY_SECTION = {
+        cpuSpecs: ['socketId','cores','threads','baseClock','boostClock','tdp','supportedRamType','benchmarkScore'],
+        mainboardSpecs: ['socketId','chipset','formFactor','ramStandard','ramSlots'],
+        ramSpecs: ['ddrType','capacityGb'],
+        vgaSpecs: ['gpuChipset','vramCapacityGb','vramType','recommendedPsuWatts','tgpWatts','lengthMm','powerConnectors','pcieInterface','hdmiPorts','displayportPorts'],
+        storageSpecs: ['capacityGb'], psuSpecs: ['wattage'], caseSpecs: ['caseFormFactor'],
+        coolerSpecs: ['coolerType'], monitorSpecs: ['screenSize'], gearSpecs: ['gearType']
+    };
     function syncSpecDisabled() {
         document.querySelectorAll('.spec-section').forEach(function (sec) {
             var hidden = window.getComputedStyle(sec).display === 'none';
+            var requiredNames = SPEC_REQUIRED_BY_SECTION[sec.id] || [];
             sec.querySelectorAll('input, select, textarea').forEach(function (f) {
                 f.disabled = hidden;
-                // Ô thông số cốt lõi của danh mục đang chọn là bắt buộc
-                f.required = !hidden && SPEC_REQUIRED.indexOf(f.name) >= 0;
+                f.required = !hidden && requiredNames.indexOf(f.name) >= 0;
             });
         });
     }

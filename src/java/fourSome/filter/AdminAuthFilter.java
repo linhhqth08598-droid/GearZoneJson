@@ -32,6 +32,16 @@ public class AdminAuthFilter implements Filter {
     private final RolePermissionsDAO rolePermissionsDAO = new RolePermissionsDAO();
     private final UsersDAO usersDAO = new UsersDAO();
 
+    private void deny(HttpServletRequest req, HttpServletResponse res, String message)
+            throws IOException, ServletException {
+        if (res.isCommitted()) return;
+        res.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        res.setCharacterEncoding("UTF-8");
+        res.setHeader("Cache-Control", "no-store");
+        req.setAttribute("gearZone403Message", message);
+        req.getRequestDispatcher("/views/errors/403.jsp").forward(req, res);
+    }
+
     /** Đường dẫn -> khu vực quyền. Khu vực X có 2 mã quyền: X_VIEW và X_MANAGE. */
     private static final Map<String, String> AREA = new LinkedHashMap<>();
     static {
@@ -44,6 +54,7 @@ public class AdminAuthFilter implements Filter {
         AREA.put("/admin/promotion", "PROMOTION");
         AREA.put("/admin/shipping", "PROMOTION");
         AREA.put("/admin/inventory", "INVENTORY");
+        AREA.put("/admin/inventory-transactions", "INVENTORY");
         AREA.put("/admin/purchase", "INVENTORY");
         AREA.put("/admin/supplier", "INVENTORY");
         AREA.put("/admin/supplier-return", "INVENTORY");
@@ -52,6 +63,7 @@ public class AdminAuthFilter implements Filter {
         AREA.put("/admin/compatibility", "COMPAT");
         AREA.put("/admin/pc-presets", "PRODUCT");
         AREA.put("/admin/support", "SUPPORT");
+        AREA.put("/admin/consultation", "SUPPORT");
         AREA.put("/admin/catalog", "CATALOG");
         AREA.put("/admin/socket", "CATALOG");
         AREA.put("/admin/system-catalog", "CATALOG");
@@ -105,7 +117,7 @@ public class AdminAuthFilter implements Filter {
         boolean isStaff = roles.stream().anyMatch(STAFF_ROLE_CODES::contains);
 
         if (!fullAccess && !isStaff) {
-            res.sendError(HttpServletResponse.SC_FORBIDDEN, "Bạn không có quyền truy cập khu vực quản trị.");
+            deny(req, res, "Tài khoản của bạn chưa được cấp quyền truy cập khu vực quản trị.");
             return;
         }
 
@@ -127,7 +139,7 @@ public class AdminAuthFilter implements Filter {
         }
         for (String p : FULL_ACCESS_ONLY) {
             if (matches(path, p)) {
-                res.sendError(HttpServletResponse.SC_FORBIDDEN, "Chức năng này chỉ dành cho Quản trị viên / Chủ cửa hàng.");
+                deny(req, res, "Chức năng này chỉ dành cho Quản trị viên hoặc Chủ cửa hàng.");
                 return;
             }
         }
@@ -137,8 +149,27 @@ public class AdminAuthFilter implements Filter {
             if (matches(path, e.getKey())) { area = e.getValue(); break; }
         }
         if (area == null) { // đường dẫn lạ -> mặc định chặn STAFF
-            res.sendError(HttpServletResponse.SC_FORBIDDEN, "Bạn không có quyền truy cập chức năng này.");
+            deny(req, res, "Bạn không có quyền truy cập chức năng này.");
             return;
+        }
+
+        // CONSULTANT được xem/trả lời khi có SUPPORT_VIEW hoặc SUPPORT_MANAGE.
+        // Nhận và rời phụ trách là thao tác thay đổi phân công nên bắt buộc SUPPORT_MANAGE.
+        if ("/admin/consultation".equals(path) && roles.contains("CONSULTANT")
+                && (permissions.contains("SUPPORT_VIEW") || permissions.contains("SUPPORT_MANAGE"))) {
+            if ("GET".equalsIgnoreCase(req.getMethod()) || "HEAD".equalsIgnoreCase(req.getMethod())) {
+                chain.doFilter(request, response);
+                return;
+            }
+            String action = req.getParameter("action");
+            boolean canReply = "replyMessage".equals(action);
+            boolean canManageAssignment = permissions.contains("SUPPORT_MANAGE")
+                    && ("claimTicket".equals(action) || "releaseAssignment".equals(action)
+                    || action == null || action.isBlank());
+            if ("POST".equalsIgnoreCase(req.getMethod()) && (canReply || canManageAssignment)) {
+                chain.doFilter(request, response);
+                return;
+            }
         }
 
         boolean readOnly = "GET".equalsIgnoreCase(req.getMethod()) || "HEAD".equalsIgnoreCase(req.getMethod());
@@ -152,7 +183,7 @@ public class AdminAuthFilter implements Filter {
         }
 
         if (!allowed) {
-            res.sendError(HttpServletResponse.SC_FORBIDDEN, "Vai trò của bạn chưa được cấp quyền cho chức năng này.");
+            deny(req, res, "Vai trò của bạn chưa được cấp quyền cho chức năng này.");
             return;
         }
         chain.doFilter(request, response);

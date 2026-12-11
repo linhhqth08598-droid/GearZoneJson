@@ -148,6 +148,11 @@
             </li>
 
             <li class="nav-item"><span class="sb-group-label">Hỗ trợ</span></li>
+<li class="nav-item">
+                <a class="nav-link" href="${sbGuest ? sbLogin : (sbCtx += '/build-pc?openConsultation=1&type=BUILD_CONSULTING')}">
+                    <i class="fas fa-comments"></i><span>Tư vấn trực tiếp</span>
+                </a>
+            </li>
             <li class="nav-item">
                 <a class="nav-link ${fn:contains(currentURL, '/contact') || fn:contains(currentURL, '/user/support') ? 'active' : ''}" href="${sbGuest ? (sbCtx += '/contact') : (sbCtx += '/user/support')}">
                     <i class="fas fa-headset"></i><span>Hỗ trợ khách hàng</span>
@@ -176,6 +181,20 @@
             </c:choose>
         </ul>
     </nav>
+<script>
+(function () {
+    var nav = document.getElementById('appSidebar');
+    if (!nav) return;
+    var key = 'gz-sidebar-scroll-v1:' + (nav.classList.contains('sidebar-admin') ? 'admin' : 'user');
+    try {
+        var saved = sessionStorage.getItem(key);
+        if (saved !== null) requestAnimationFrame(function () { nav.scrollTop = Math.max(0, parseInt(saved, 10) || 0); });
+        var save = function () { sessionStorage.setItem(key, String(nav.scrollTop)); };
+        nav.addEventListener('scroll', save, { passive: true });
+        window.addEventListener('pagehide', save);
+    } catch (e) {}
+})();
+</script>
 
     <!-- Cột phải: nội dung chính (footer.jsp sẽ đóng các thẻ này) -->
     <div class="user-main">

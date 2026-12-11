@@ -7,6 +7,8 @@ public class SupportTicketMessages {
     private Integer messageId;
     private Integer ticketId;
     private Integer senderId;
+    private String senderType;
+    private String senderName;
     private String message;
     private String attachmentUrl;
     private Date createdAt;
@@ -21,6 +23,10 @@ public class SupportTicketMessages {
     public void setTicketId(Integer ticketId) { this.ticketId = ticketId; }
 
     public Integer getSenderId() { return senderId; }
+    public String getSenderType() { return senderType; }
+    public void setSenderType(String senderType) { this.senderType = senderType; }
+    public String getSenderName() { return senderName; }
+    public void setSenderName(String senderName) { this.senderName = senderName; }
     public void setSenderId(Integer senderId) { this.senderId = senderId; }
 
     public String getMessage() { return message; }

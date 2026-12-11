@@ -76,6 +76,9 @@
                     <div class="col-md-4">
                         <div class="p-3 bg-light rounded border">
                             <div class="small text-muted">Giá trị cấu hình hiện tại</div>
+                            <c:if test="${not empty analysis.currentPc.currentPcId}">
+                                <div class="mb-2"><span class="badge bg-light text-primary border">#PC-${analysis.currentPc.currentPcId}</span></div>
+                            </c:if>
                             <div class="fs-5 fw-bold text-dark mb-2">
                                 <fmt:formatNumber value="${analysis.currentPcValue}" type="number" groupingUsed="true"/> đ
                             </div>

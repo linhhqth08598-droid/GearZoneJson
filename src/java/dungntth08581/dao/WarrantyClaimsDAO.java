@@ -1,12 +1,228 @@
 package dungntth08581.dao;
-import com.google.gson.*;import fourSome.model.WarrantyClaims;import fourSome.util.JsonTableAccess;import java.sql.*;import java.util.*;
-public class WarrantyClaimsDAO{
- public List<WarrantyClaims> getAll(){try{return JsonTableAccess.listOrdered("warranty_claims",WarrantyClaims.class,"created_at",true);}catch(Exception e){return new ArrayList<>();}}
- private JsonObject byId(JsonArray a,int id){for(JsonElement e:a){JsonObject o=e.getAsJsonObject();if(o.get("claim_id").getAsInt()==id)return o;}return null;}
- public WarrantyClaims findById(int id){try{for(WarrantyClaims x:getAll())if(x.getClaimId()!=null&&x.getClaimId()==id)return x;}catch(Exception e){}return null;}
- public boolean hasActiveClaim(int id){try{for(JsonElement e:JsonTableAccess.rows("warranty_claims")){JsonObject o=e.getAsJsonObject();if(o.get("warranty_id").getAsInt()==id&&!Set.of("COMPLETED","REJECTED","CANCELLED").contains(o.get("status").getAsString()))return true;}}catch(Exception e){}return false;}
- public List<HashMap<String,Object>> findWithDetails(Integer uid,String status){List<HashMap<String,Object>> out=new ArrayList<>();try{JsonArray warranties=JsonTableAccess.rows("e_warranties"),parts=JsonTableAccess.rows("parts"),users=JsonTableAccess.rows("users");for(WarrantyClaims c:getAll()){if(uid!=null&&!uid.equals(c.getUserId())||status!=null&&!status.isBlank()&&!status.equalsIgnoreCase(c.getStatus()))continue;JsonObject w=byId(warranties,c.getWarrantyId());if(w==null)continue;JsonObject p=byId(parts,w.get("part_id").getAsInt()),u=byId(users,c.getUserId()),h=c.getHandledBy()==null?null:byId(users,c.getHandledBy());HashMap<String,Object> m=new HashMap<>();m.put("claimId",c.getClaimId());m.put("warrantyId",c.getWarrantyId());m.put("warrantyCode",w.get("warranty_code").getAsString());m.put("serialNumber",w.get("serial_number").getAsString());m.put("startDate",w.get("start_date").getAsString());m.put("endDate",w.get("end_date").getAsString());m.put("partName",p==null?null:p.get("part_name").getAsString());m.put("productCode",p==null?null:p.get("product_code").getAsString());m.put("userId",c.getUserId());m.put("customerName",u==null?null:u.get("full_name").getAsString());m.put("customerPhone",u==null?null:u.get("phone_number").getAsString());m.put("faultDescription",c.getFaultDescription());m.put("status",c.getStatus());m.put("rejectionReason",c.getRejectionReason());m.put("receivedCondition",c.getReceivedCondition());m.put("serviceCenterName",c.getServiceCenterName());m.put("handledBy",c.getHandledBy());m.put("handlerName",h==null?null:h.get("full_name").getAsString());m.put("resolutionNote",c.getResolutionNote());m.put("replacementSerialNumber",c.getReplacementSerialNumber());m.put("completedAt",c.getCompletedAt());m.put("createdAt",c.getCreatedAt());out.add(m);}}catch(Exception e){}return out;}
- public int insert(WarrantyClaims x)throws SQLException{try{JsonArray a=JsonTableAccess.rows("warranty_claims");JsonObject o=new JsonObject();int id=JsonTableAccess.nextId(a,"claim_id");o.addProperty("claim_id",id);o.addProperty("warranty_id",x.getWarrantyId());o.addProperty("user_id",x.getUserId());o.addProperty("fault_description",x.getFaultDescription());o.addProperty("status",x.getStatus());nullable(o,"created_at",x.getCreatedAt());a.add(o);JsonTableAccess.save("warranty_claims",a,"Create warranty claim");return id;}catch(Exception e){throw new SQLException(e);}}
- public boolean update(WarrantyClaims x)throws SQLException{try{JsonArray a=JsonTableAccess.rows("warranty_claims");JsonObject o=byId(a,x.getClaimId());if(o==null)return false;o.addProperty("status",x.getStatus());nullable(o,"rejection_reason",x.getRejectionReason());nullable(o,"received_condition",x.getReceivedCondition());nullable(o,"service_center_name",x.getServiceCenterName());nullable(o,"handled_by",x.getHandledBy());nullable(o,"resolution_note",x.getResolutionNote());nullable(o,"replacement_serial_number",x.getReplacementSerialNumber());nullable(o,"completed_at",x.getCompletedAt());JsonTableAccess.save("warranty_claims",a,"Update warranty claim");return true;}catch(Exception e){throw new SQLException(e);}}
- private static void nullable(JsonObject o,String k,Object v){if(v==null)o.add(k,JsonNull.INSTANCE);else if(v instanceof java.util.Date d)o.addProperty(k,new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS").format(d));else if(v instanceof Number n)o.addProperty(k,n);else o.addProperty(k,String.valueOf(v));}
+
+import com.google.gson.*;
+import fourSome.model.WarrantyClaims;
+import fourSome.util.JsonTableAccess;
+import java.util.*;
+
+public class WarrantyClaimsDAO {
+
+    public List<WarrantyClaims> getAll() {
+        List<WarrantyClaims> result = new ArrayList<>();
+        try {
+            for (JsonElement element : JsonTableAccess.rows("warranty_claims")) {
+                if (!element.isJsonObject()) continue;
+                JsonObject row = element.getAsJsonObject();
+                try {
+                    WarrantyClaims claim = new WarrantyClaims();
+                    claim.setClaimId(intValue(row, "claim_id"));
+                    claim.setWarrantyId(intValue(row, "warranty_id"));
+                    claim.setUserId(intValue(row, "user_id"));
+                    claim.setFaultDescription(stringValue(row, "fault_description"));
+                    claim.setStatus(stringValue(row, "status"));
+                    claim.setRejectionReason(stringValue(row, "rejection_reason"));
+                    claim.setReceivedCondition(stringValue(row, "received_condition"));
+                    claim.setServiceCenterName(stringValue(row, "service_center_name"));
+                    claim.setHandledBy(intValue(row, "handled_by"));
+                    claim.setResolutionNote(stringValue(row, "resolution_note"));
+                    claim.setReplacementSerialNumber(stringValue(row, "replacement_serial_number"));
+                    claim.setCompletedAt(parseDate(stringValue(row, "completed_at")));
+                    claim.setCreatedAt(parseDate(stringValue(row, "created_at")));
+                    result.add(claim);
+                } catch (Exception rowError) {
+                    System.err.println("[WarrantyClaimsDAO.getAll] Skip malformed row: " + rowError.getMessage());
+                }
+            }
+            result.sort(Comparator.comparing(WarrantyClaims::getCreatedAt,
+                    Comparator.nullsLast(Comparator.reverseOrder())));
+        } catch (Exception e) {
+            System.err.println("[WarrantyClaimsDAO.getAll] " + e.getMessage());
+        }
+        return result;
+    }
+
+    private static Date parseDate(String value) {
+        if (value == null || value.isBlank()) return null;
+        try { return Date.from(java.time.Instant.parse(value)); } catch (Exception ignored) { }
+        try { return Date.from(java.time.OffsetDateTime.parse(value).toInstant()); } catch (Exception ignored) { }
+        try { return Date.from(java.time.LocalDateTime.parse(value).atZone(java.time.ZoneId.systemDefault()).toInstant()); } catch (Exception ignored) { }
+        for (String pattern : new String[]{"yyyy-MM-dd'T'HH:mm:ss.SSS", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd"}) {
+            try {
+                java.text.SimpleDateFormat format = new java.text.SimpleDateFormat(pattern, Locale.ROOT);
+                format.setLenient(false);
+                return format.parse(value);
+            } catch (Exception ignored) { }
+        }
+        return null;
+    }
+
+    private JsonObject byId(JsonArray rows, String idColumn, Integer id) {
+        if (rows == null || id == null) return null;
+        for (JsonElement element : rows) {
+            if (element == null || !element.isJsonObject()) continue;
+            JsonObject row = element.getAsJsonObject();
+            Integer value = intValue(row, idColumn);
+            if (id.equals(value)) return row;
+        }
+        return null;
+    }
+
+    private static Integer intValue(JsonObject row, String key) {
+        try {
+            return row != null && row.has(key) && !row.get(key).isJsonNull()
+                    ? row.get(key).getAsInt() : null;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private static String stringValue(JsonObject row, String key) {
+        try {
+            return row != null && row.has(key) && !row.get(key).isJsonNull()
+                    ? row.get(key).getAsString() : null;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    public WarrantyClaims findById(int id) {
+        for (WarrantyClaims claim : getAll()) {
+            if (claim.getClaimId() != null && claim.getClaimId() == id) return claim;
+        }
+        return null;
+    }
+
+    public boolean hasActiveClaim(int warrantyId) {
+        try {
+            for (JsonElement element : JsonTableAccess.rows("warranty_claims")) {
+                if (!element.isJsonObject()) continue;
+                JsonObject row = element.getAsJsonObject();
+                if (!Objects.equals(intValue(row, "warranty_id"), warrantyId)) continue;
+                String status = stringValue(row, "status");
+                if (status == null || !Set.of("COMPLETED", "REJECTED", "CANCELLED").contains(status.toUpperCase(Locale.ROOT))) {
+                    return true;
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("[WarrantyClaimsDAO.hasActiveClaim] " + e.getMessage());
+        }
+        return false;
+    }
+
+    /**
+     * Ghép đúng khóa chính của từng bảng:
+     * warranty_id, part_id, user_id. Không dùng nhầm claim_id cho các bảng liên quan.
+     */
+    public List<HashMap<String, Object>> findWithDetails(Integer userId, String status) {
+        List<HashMap<String, Object>> result = new ArrayList<>();
+        JsonArray warranties;
+        JsonArray parts;
+        JsonArray users;
+        try {
+            warranties = JsonTableAccess.rows("e_warranties");
+            parts = JsonTableAccess.rows("parts");
+            users = JsonTableAccess.rows("users");
+        } catch (Exception loadError) {
+            System.err.println("[WarrantyClaimsDAO.findWithDetails] Cannot load related JSON tables: " + loadError.getMessage());
+            return result;
+        }
+
+        for (WarrantyClaims claim : getAll()) {
+            try {
+                if (userId != null && !userId.equals(claim.getUserId())) continue;
+                if (status != null && !status.isBlank()
+                        && !status.equalsIgnoreCase(claim.getStatus())) continue;
+
+                JsonObject warranty = byId(warranties, "warranty_id", claim.getWarrantyId());
+                if (warranty == null) {
+                    System.err.println("[WarrantyClaimsDAO] Missing e_warranties row for claim #" + claim.getClaimId());
+                    continue;
+                }
+
+                JsonObject part = byId(parts, "part_id", intValue(warranty, "part_id"));
+                JsonObject customer = byId(users, "user_id", claim.getUserId());
+                JsonObject handler = byId(users, "user_id", claim.getHandledBy());
+
+                HashMap<String, Object> row = new HashMap<>();
+                row.put("claimId", claim.getClaimId());
+                row.put("warrantyId", claim.getWarrantyId());
+                row.put("warrantyCode", stringValue(warranty, "warranty_code"));
+                row.put("serialNumber", stringValue(warranty, "serial_number"));
+                row.put("startDate", parseDate(stringValue(warranty, "start_date")));
+                row.put("endDate", parseDate(stringValue(warranty, "end_date")));
+                row.put("partName", stringValue(part, "part_name"));
+                row.put("productCode", stringValue(part, "product_code"));
+                row.put("userId", claim.getUserId());
+                row.put("customerName", stringValue(customer, "full_name"));
+                row.put("customerPhone", stringValue(customer, "phone_number"));
+                row.put("faultDescription", claim.getFaultDescription());
+                row.put("status", claim.getStatus());
+                row.put("rejectionReason", claim.getRejectionReason());
+                row.put("receivedCondition", claim.getReceivedCondition());
+                row.put("serviceCenterName", claim.getServiceCenterName());
+                row.put("handledBy", claim.getHandledBy());
+                row.put("handlerName", stringValue(handler, "full_name"));
+                row.put("resolutionNote", claim.getResolutionNote());
+                row.put("replacementSerialNumber", claim.getReplacementSerialNumber());
+                row.put("completedAt", claim.getCompletedAt());
+                row.put("createdAt", claim.getCreatedAt());
+                result.add(row);
+            } catch (Exception rowError) {
+                System.err.println("[WarrantyClaimsDAO.findWithDetails] Claim #"
+                        + claim.getClaimId() + ": " + rowError.getMessage());
+            }
+        }
+        return result;
+    }
+
+    public int insert(WarrantyClaims claim) {
+        try {
+            JsonArray rows = JsonTableAccess.rows("warranty_claims");
+            JsonObject row = new JsonObject();
+            int id = JsonTableAccess.nextId(rows, "claim_id");
+            row.addProperty("claim_id", id);
+            row.addProperty("warranty_id", claim.getWarrantyId());
+            row.addProperty("user_id", claim.getUserId());
+            row.addProperty("fault_description", claim.getFaultDescription());
+            row.addProperty("status", claim.getStatus());
+            nullable(row, "created_at", claim.getCreatedAt());
+            rows.add(row);
+            JsonTableAccess.save("warranty_claims", rows, "Create warranty claim");
+            return id;
+        } catch (Exception e) {
+            throw new IllegalStateException("Không thể lưu yêu cầu bảo hành vào JSON.", e);
+        }
+    }
+
+    public boolean update(WarrantyClaims claim) {
+        try {
+            JsonArray rows = JsonTableAccess.rows("warranty_claims");
+            JsonObject row = byId(rows, "claim_id", claim.getClaimId());
+            if (row == null) return false;
+            row.addProperty("status", claim.getStatus());
+            nullable(row, "rejection_reason", claim.getRejectionReason());
+            nullable(row, "received_condition", claim.getReceivedCondition());
+            nullable(row, "service_center_name", claim.getServiceCenterName());
+            nullable(row, "handled_by", claim.getHandledBy());
+            nullable(row, "resolution_note", claim.getResolutionNote());
+            nullable(row, "replacement_serial_number", claim.getReplacementSerialNumber());
+            nullable(row, "completed_at", claim.getCompletedAt());
+            JsonTableAccess.save("warranty_claims", rows, "Update warranty claim");
+            return true;
+        } catch (Exception e) {
+            throw new IllegalStateException("Không thể cập nhật yêu cầu bảo hành trong JSON.", e);
+        }
+    }
+
+    private static void nullable(JsonObject row, String key, Object value) {
+        if (value == null) {
+            row.add(key, JsonNull.INSTANCE);
+        } else if (value instanceof Date date) {
+            row.addProperty(key, new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS").format(date));
+        } else if (value instanceof Number number) {
+            row.addProperty(key, number);
+        } else {
+            row.addProperty(key, String.valueOf(value));
+        }
+    }
 }

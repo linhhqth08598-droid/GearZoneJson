@@ -288,6 +288,7 @@ public class PartsDAO {
                     put(updated, "sale_price", part.getSalePrice());
                     put(updated, "description", part.getDescription());
                     put(updated, "warranty_months", part.getWarrantyMonths());
+                    if (part.getGamingPerformanceScore() != null) put(updated, "gaming_performance_score", part.getGamingPerformanceScore());
                     rows.set(rowIndex, updated);
                     writeTable("parts", rows, "Update part " + part.getPartId());
                     return true;

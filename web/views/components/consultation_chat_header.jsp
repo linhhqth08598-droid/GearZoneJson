@@ -1,0 +1,3 @@
+<%@page contentType="text/html" pageEncoding="UTF-8"%>
+<%@ taglib uri="jakarta.tags.core" prefix="c" %>
+<div class="gz-chat-header"><div class="gz-chat-header-copy"><h5 class="gz-chat-header-title"><i class="fas fa-comments text-primary me-2"></i><c:out value="${param.title}"/></h5><div class="gz-chat-header-subtitle" id="${param.subtitleId}"><c:out value="${param.subtitle}"/></div></div><c:choose><c:when test="${param.closeMode eq 'bootstrap'}"><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></c:when><c:otherwise><button type="button" class="btn-close" id="${param.closeId}" aria-label="Đóng"></button></c:otherwise></c:choose></div>

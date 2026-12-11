@@ -50,6 +50,7 @@
                                         <c:otherwise><span class="badge bg-warning text-dark">Bản nháp</span></c:otherwise>
                                     </c:choose>
                                 </div>
+                                <div class="mb-2"><span class="badge bg-light text-primary border">#Build-${build.buildId}</span></div>
 
                                 <p class="text-muted mb-2" style="font-size: 14px;">
                                     <i class="far fa-calendar-alt me-1"></i> Ngày tạo: <fmt:formatDate value="${build.createdAt}" pattern="dd/MM/yyyy HH:mm"/>
@@ -105,6 +106,9 @@
                                     </button>
                                 </c:when>
                                 <c:otherwise>
+                                    <a href="${pageContext.request.contextPath}/build-pc?buildId=${build.buildId}" class="btn btn-outline-primary btn-sm" title="Mở cấu hình đã lưu để thêm, xóa hoặc thay linh kiện">
+                                        <i class="fas fa-edit me-1"></i> Sửa cấu hình
+                                    </a>
                                     <!-- UC 17: Chia sẻ -->
                                     <button type="button" class="btn btn-outline-secondary btn-sm js-share-btn" data-bs-toggle="modal" data-bs-target="#shareModal"
                                             data-id="${build.buildId}" data-token="${build.shareToken}">

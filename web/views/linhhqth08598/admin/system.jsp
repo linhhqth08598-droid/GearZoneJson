@@ -182,7 +182,7 @@
                             <th>ID</th>
                             <th>Tên tiêu chí</th>
                             <th>Độ phân giải</th>
-                            <th>FPS mục tiêu</th>
+                            <th>Tần số quét</th>
                             <th>Game / phần mềm mục tiêu</th>
                             <th>Trạng thái</th>
                             <th class="text-center">Thao tác</th>
@@ -344,7 +344,7 @@
                             <input type="text" name="targetResolution" id="profileRes" class="form-control" maxlength="20" placeholder="VD: 1920x1080">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">FPS mục tiêu</label>
+                            <label class="form-label fw-semibold">Tần số quét</label>
                             <input type="text" name="targetFps" id="profileFps" class="form-control" maxlength="20" placeholder="VD: 144">
                         </div>
                     </div>

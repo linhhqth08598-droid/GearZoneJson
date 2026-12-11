@@ -26,8 +26,14 @@ public class Validator {
         return s != null && EMAIL.matcher(s.trim()).matches();
     }
 
+    public static String normalizePhoneVN(String s) {
+        if (s == null) return null;
+        return s.trim().replaceAll("[\\s().-]", "");
+    }
+
     public static boolean isPhoneVN(String s) {
-        return s != null && PHONE_VN.matcher(s.trim()).matches();
+        String normalized = normalizePhoneVN(s);
+        return normalized != null && PHONE_VN.matcher(normalized).matches();
     }
 
     public static boolean isStrongPassword(String s) {

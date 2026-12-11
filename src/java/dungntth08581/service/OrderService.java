@@ -74,9 +74,11 @@ public class OrderService {
         private String paymentMethod, paymentStatus;
         private double refundedAmount;
         private int returnCount;
+        private String returnStatus;
 
         public double getRefundedAmount() { return refundedAmount; }
         public int getReturnCount() { return returnCount; }
+        public String getReturnStatus() { return returnStatus; }
         public double getNetAmount() { return Math.max(0, finalAmount - refundedAmount); }
 
         public int getOrderId() {
@@ -316,13 +318,21 @@ public class OrderService {
         return list;
     }
 
-    /** Thống kê hoàn tiền theo đơn: {tổng tiền đã hoàn (REFUNDED), số yêu cầu đổi trả}. */
+    /** Thống kê hoàn tiền và trạng thái đổi trả theo đơn. */
     private Map<Integer, double[]> returnStats() throws Exception {
         Map<Integer, double[]> m = new HashMap<>();
         for (JsonElement e : JsonTableAccess.rows("product_returns")) {
             JsonObject r = e.getAsJsonObject();
-            double[] s = m.computeIfAbsent(intOr0(r, "order_id"), k -> new double[2]);
-            if ("REFUNDED".equals(str(r, "status"))) s[0] += dbl(r, "refund_amount");
+            double[] s = m.computeIfAbsent(intOr0(r, "order_id"), k -> new double[5]);
+            String status = str(r, "status");
+            if ("REFUNDED".equals(status)) {
+                s[0] += dbl(r, "refund_amount");
+                s[2] += 1;
+            } else if ("EXCHANGED".equals(status)) {
+                s[3] += 1;
+            } else if ("PENDING".equals(status) || "APPROVED".equals(status) || "RECEIVED".equals(status)) {
+                s[4] += 1;
+            }
             s[1] += 1;
         }
         return m;
@@ -344,7 +354,16 @@ public class OrderService {
         r.fee = dbl(o, "shipping_fee");
         r.finalAmount = dbl(o, "final_amount");
         double[] s = stats.get(r.orderId);
-        if (s != null) { r.refundedAmount = s[0]; r.returnCount = (int) s[1]; }
+        if (s != null) {
+            r.refundedAmount = s[0];
+            r.returnCount = (int) s[1];
+            int refunded = (int) s[2], exchanged = (int) s[3], pending = (int) s[4];
+            if (refunded > 0 && exchanged > 0) r.returnStatus = "Đã đổi hàng & hoàn tiền";
+            else if (exchanged > 0) r.returnStatus = "Đã đổi hàng";
+            else if (refunded > 0) r.returnStatus = "Đã hoàn tiền";
+            else if (pending > 0) r.returnStatus = "Đang xử lý đổi trả";
+            else if (r.returnCount > 0) r.returnStatus = "Yêu cầu bị từ chối";
+        }
         r.createdAt = ts(o, "created_at");
         r.discount = dbl(o, "discount_amount");
         r.expiredAt = ts(o, "expired_at");

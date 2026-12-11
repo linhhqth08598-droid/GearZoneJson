@@ -1,0 +1,10 @@
+<%@page contentType="text/html" pageEncoding="UTF-8"%>
+<%@ taglib uri="jakarta.tags.core" prefix="c" %>
+<!DOCTYPE html><html lang="vi"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>403 - Không có quyền truy cập | GearZone</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:linear-gradient(135deg,#f1f5f9,#eaf2ff);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1e293b}.error-card{width:min(560px,100%);padding:42px 36px;background:#fff;border:1px solid #e2e8f0;border-radius:24px;box-shadow:0 20px 60px #0f172a14;text-align:center}.error-icon{width:82px;height:82px;display:grid;place-items:center;margin:0 auto 20px;border-radius:24px;background:#fff1f2;color:#e11d48;font-size:34px}.error-code{font-size:clamp(54px,12vw,76px);font-weight:800;line-height:1;color:#0f172a;letter-spacing:-3px}.error-card h1{font-size:24px;font-weight:750;margin:18px 0 10px}.error-card p{color:#64748b;line-height:1.7;margin:0 0 26px}.brand{font-weight:800;color:#2563eb;letter-spacing:.3px;margin-bottom:20px}.btn-home{display:inline-flex;align-items:center;gap:9px;padding:12px 22px;border-radius:12px;font-weight:650}</style></head><body><main class="error-card">
+<div class="brand"><i class="fa-solid fa-microchip me-2"></i>GEARZONE</div><div class="error-icon"><i class="fa-solid fa-lock"></i></div><div class="error-code">403</div><h1>Không có quyền truy cập</h1>
+<p><c:out value="${requestScope.gearZone403Message}" default="Tài khoản của bạn chưa được cấp quyền sử dụng chức năng này."/></p>
+<a class="btn btn-primary btn-home" href="${pageContext.request.contextPath}/admin/dashboard"><i class="fa-solid fa-house"></i>Quay lại trang chính</a>
+</main></body></html>

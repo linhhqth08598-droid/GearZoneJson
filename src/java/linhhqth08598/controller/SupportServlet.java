@@ -4,99 +4,198 @@ import fourSome.model.Users;
 import fourSome.model.SupportTickets;
 import linhhqth08598.dao.SiteContactInfoDAO;
 import linhhqth08598.service.SupportService;
-
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
-import jakarta.servlet.http.HttpServlet;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
+import jakarta.servlet.http.*;
 import java.io.IOException;
 import java.util.List;
+import java.util.Set;
 
-@WebServlet(name = "SupportServlet", urlPatterns = {"/user/support"})
+@WebServlet(name = "SupportServlet", urlPatterns = {"/user/support", "/user/consultation"})
 public class SupportServlet extends HttpServlet {
+    private final SupportService supportService = new SupportService();
+    private static final Set<String> CONSULT_TYPES = Set.of("CONSULTATION", "BUILD_CONSULTING", "UPGRADE_CONSULTING", "PART_QUESTION");
 
-    private SupportService supportService = new SupportService();
-
-    @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
-        HttpSession session = request.getSession();
-        Users user = (Users) session.getAttribute("loggedUser");
-        if (user == null) {
-            response.sendRedirect(request.getContextPath() + "/auth?action=login");
-            return;
-        }
-
-        List<SupportTickets> tickets = supportService.getUserTickets(user.getUserId());
-        request.setAttribute("tickets", tickets);
-        request.setAttribute("ticketMessagesMap", supportService.getMessagesMapForTickets(tickets));
-        request.setAttribute("siteContactInfo", new SiteContactInfoDAO().getActiveInfo());
-        request.getRequestDispatcher("/views/linhhqth08598/support/ticket.jsp").forward(request, response);
+    private boolean isConsultation(HttpServletRequest request) {
+        return "/user/consultation".equals(request.getServletPath());
+    }
+    private boolean isConsultType(String type) {
+        return type != null && CONSULT_TYPES.contains(type.trim().toUpperCase(java.util.Locale.ROOT));
+    }
+    private Integer positiveId(String raw) {
+        try { int n = Integer.parseInt(raw); return n > 0 ? n : null; } catch (Exception e) { return null; }
     }
 
     @Override
-    protected void doPost(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
+    protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+        HttpSession session = request.getSession();
+        Users user = (Users) session.getAttribute("loggedUser");
+        if (user == null) { response.sendRedirect(request.getContextPath() + "/auth?action=login"); return; }
+
+        if (isConsultation(request) && "widget".equals(request.getParameter("action"))) {
+            List<SupportTickets> rooms = supportService.getUserTickets(user.getUserId());
+            rooms.removeIf(t -> t == null || !isConsultType(t.getTicketType()));
+            SupportTickets selected = rooms.stream().max(java.util.Comparator
+                    .comparingInt((SupportTickets t) -> ("OPEN".equalsIgnoreCase(t.getStatus()) || "IN_PROGRESS".equalsIgnoreCase(t.getStatus())) ? 1 : 0)
+                    .thenComparing(SupportTickets::getTicketId, java.util.Comparator.nullsFirst(Integer::compareTo))).orElse(null);
+            response.setContentType("application/json;charset=UTF-8");
+            com.google.gson.JsonObject payload = new com.google.gson.JsonObject();
+            if (selected == null) payload.add("ticket", com.google.gson.JsonNull.INSTANCE);
+            else {
+                com.google.gson.JsonObject room = new com.google.gson.JsonObject();
+                room.addProperty("ticketId", selected.getTicketId());
+                room.addProperty("ticketCode", selected.getTicketCode());
+                room.addProperty("subject", selected.getSubject());
+                room.addProperty("ticketType", selected.getTicketType());
+                room.addProperty("status", selected.getStatus());
+                room.add("messages", supportService.messagesJson(selected.getTicketId()));
+                payload.add("ticket", room);
+            }
+            response.getWriter().write(payload.toString());
+            return;
+        }
+
+        if ("messages".equals(request.getParameter("action"))) {
+            Integer ticketId = positiveId(request.getParameter("ticketId"));
+            SupportTickets owned = ticketId == null ? null : supportService.findTicket(ticketId);
+            response.setContentType("application/json;charset=UTF-8");
+            if (owned == null || owned.getUserId() == null || owned.getUserId().intValue() != user.getUserId().intValue()
+                    || (isConsultation(request) != isConsultType(owned.getTicketType()))) {
+                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                response.getWriter().write("[]"); return;
+            }
+            response.getWriter().write(supportService.messagesJson(ticketId).toString()); return;
+        }
+
+        boolean consultation = isConsultation(request);
+        if (consultation) {
+            String type = request.getParameter("type");
+            String buildId = request.getParameter("buildId");
+            StringBuilder target = new StringBuilder(request.getContextPath()).append("/build-pc?openConsultation=1");
+            if (isConsultType(type)) target.append("&type=").append(java.net.URLEncoder.encode(type, java.nio.charset.StandardCharsets.UTF_8));
+            else target.append("&type=BUILD_CONSULTING");
+            if (positiveId(buildId) != null) target.append("&buildId=").append(positiveId(buildId));
+            response.sendRedirect(target.toString());
+            return;
+        }
+        List<SupportTickets> tickets = supportService.getUserTickets(user.getUserId());
+        tickets.removeIf(t -> t == null || (consultation ? !isConsultType(t.getTicketType()) : isConsultType(t.getTicketType())));
+        if (consultation && !tickets.isEmpty()) {
+            SupportTickets selected = tickets.stream().max(java.util.Comparator
+                    .comparingInt((SupportTickets t) -> ("OPEN".equalsIgnoreCase(t.getStatus()) || "IN_PROGRESS".equalsIgnoreCase(t.getStatus())) ? 1 : 0)
+                    .thenComparing(SupportTickets::getTicketId, java.util.Comparator.nullsFirst(Integer::compareTo))).orElse(null);
+            tickets.clear();
+            if (selected != null) tickets.add(selected);
+        }
+        request.setAttribute("tickets", tickets);
+        request.setAttribute("prefillType", request.getParameter("type"));
+        request.setAttribute("prefillBuildId", request.getParameter("buildId"));
+        request.setAttribute("buildOptions", supportService.getBuildOptions(user.getUserId()));
+        request.setAttribute("currentPcOptions", supportService.getCurrentPcOptions(user.getUserId()));
+        request.setAttribute("ticketMessagesMap", supportService.getMessagesMapForTickets(tickets));
+        if (consultation) {
+            request.getRequestDispatcher("/views/linhhqth08598/support/consultation.jsp").forward(request, response);
+        } else {
+            request.setAttribute("siteContactInfo", new SiteContactInfoDAO().getActiveInfo());
+            request.getRequestDispatcher("/views/linhhqth08598/support/ticket.jsp").forward(request, response);
+        }
+    }
+
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         request.setCharacterEncoding("UTF-8");
         HttpSession session = request.getSession();
         Users user = (Users) session.getAttribute("loggedUser");
         if (user == null) {
-            response.sendRedirect(request.getContextPath() + "/auth?action=login");
-            return;
+            if ("1".equals(request.getParameter("ajax"))) { response.sendError(401); return; }
+            response.sendRedirect(request.getContextPath() + "/auth?action=login"); return;
         }
-
+        boolean consultation = isConsultation(request);
         String action = request.getParameter("action");
-        if ("sendMessage".equals(action)) {
-            try {
-                int ticketId = Integer.parseInt(request.getParameter("ticketId"));
-                String message = request.getParameter("message");
-                String attachmentUrl = request.getParameter("attachmentUrl");
-                String error = supportService.addTicketMessage(ticketId, user.getUserId(), message, attachmentUrl, false);
-                if (error == null) {
-                    session.setAttribute("message", "Đã gửi tin nhắn hỗ trợ!");
-                } else {
-                    session.setAttribute("error", error);
+        String redirect = request.getContextPath() + (consultation ? "/user/consultation" : "/user/support");
+
+        if ("startConsultation".equals(action) && consultation && "1".equals(request.getParameter("ajax"))) {
+            response.setContentType("application/json;charset=UTF-8");
+            com.google.gson.JsonObject payload = new com.google.gson.JsonObject();
+            List<SupportTickets> existing = supportService.getUserTickets(user.getUserId());
+            existing.removeIf(t -> t == null || !isConsultType(t.getTicketType()));
+            SupportTickets room = existing.stream().max(java.util.Comparator
+                    .comparingInt((SupportTickets t) -> ("OPEN".equalsIgnoreCase(t.getStatus()) || "IN_PROGRESS".equalsIgnoreCase(t.getStatus())) ? 1 : 0)
+                    .thenComparing(SupportTickets::getTicketId, java.util.Comparator.nullsFirst(Integer::compareTo))).orElse(null);
+            if (room == null) {
+                String type = request.getParameter("type");
+                if (!isConsultType(type)) type = "CONSULTATION";
+                String error = supportService.createTicket(user.getUserId(), type, request.getParameter("subject"),
+                        request.getParameter("content"), "NORMAL", null, null, null,
+                        positiveId(request.getParameter("buildId")), null);
+                if (error != null) {
+                    response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                    payload.addProperty("error", error);
+                    response.getWriter().write(payload.toString());
+                    return;
                 }
-            } catch (NumberFormatException e) {
-                session.setAttribute("error", "Ticket không hợp lệ!");
+                existing = supportService.getUserTickets(user.getUserId());
+                existing.removeIf(t -> t == null || !isConsultType(t.getTicketType()));
+                room = existing.stream().max(java.util.Comparator.comparing(SupportTickets::getTicketId,
+                        java.util.Comparator.nullsFirst(Integer::compareTo))).orElse(null);
             }
-            response.sendRedirect(request.getContextPath() + "/user/support");
+            if (room == null) {
+                response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                payload.addProperty("error", "Không thể mở phòng tư vấn lúc này.");
+            } else {
+                payload.addProperty("ok", true);
+                payload.addProperty("ticketId", room.getTicketId());
+            }
+            response.getWriter().write(payload.toString());
             return;
         }
 
+        if ("sendMessage".equals(action)) {
+            Integer ticketId = positiveId(request.getParameter("ticketId"));
+            SupportTickets ticket = ticketId == null ? null : supportService.findTicket(ticketId);
+            if (ticket == null || ticket.getUserId() == null || ticket.getUserId().intValue() != user.getUserId().intValue()
+                    || (consultation != isConsultType(ticket.getTicketType()))) {
+                if ("1".equals(request.getParameter("ajax"))) { response.sendError(403); return; }
+                session.setAttribute("error", "Bạn không có quyền trao đổi trong cuộc trò chuyện này.");
+            } else {
+                String name = user.getFullName() == null ? "Khách hàng #" + user.getUserId() : user.getFullName();
+                String error = supportService.addTicketMessage(ticketId, user.getUserId(), request.getParameter("message"),
+                        request.getParameter("attachmentUrl"), false, name);
+                if ("1".equals(request.getParameter("ajax"))) {
+                    response.setContentType("application/json;charset=UTF-8");
+                    if (error != null) { response.setStatus(400); com.google.gson.JsonObject payload = new com.google.gson.JsonObject(); payload.addProperty("error", error); response.getWriter().write(payload.toString()); }
+                    else response.getWriter().write("{\"ok\":true}");
+                    return;
+                }
+                session.setAttribute(error == null ? "message" : "error", error == null ? "Đã gửi tin nhắn!" : error);
+            }
+            response.sendRedirect(redirect + "?openTicket=" + (ticketId == null ? "" : ticketId)); return;
+        }
+
+        if (consultation) {
+            List<SupportTickets> existing = supportService.getUserTickets(user.getUserId());
+            existing.removeIf(t -> t == null || !isConsultType(t.getTicketType()));
+            if (!existing.isEmpty()) {
+                SupportTickets room = existing.stream().max(java.util.Comparator
+                        .comparingInt((SupportTickets t) -> ("OPEN".equalsIgnoreCase(t.getStatus()) || "IN_PROGRESS".equalsIgnoreCase(t.getStatus())) ? 1 : 0)
+                        .thenComparing(SupportTickets::getTicketId, java.util.Comparator.nullsFirst(Integer::compareTo))).orElse(existing.get(0));
+                session.setAttribute("message", "Bạn đã có phòng chat tư vấn. Hãy tiếp tục nhắn tin trong phòng chat hiện tại.");
+                response.sendRedirect(redirect + "?openTicket=" + room.getTicketId());
+                return;
+            }
+        }
         String type = request.getParameter("type");
-        String priority = request.getParameter("priority");
-        String subject = request.getParameter("subject");
-        String content = request.getParameter("content");
-        Integer requirementId = parseOptionalPositiveInt(request.getParameter("requirementId"));
-        Integer currentPcId = parseOptionalPositiveInt(request.getParameter("currentPcId"));
-        Integer orderId = parseOptionalPositiveInt(request.getParameter("orderId"));
-        Integer buildId = parseOptionalPositiveInt(request.getParameter("buildId"));
-        Integer partId = parseOptionalPositiveInt(request.getParameter("partId"));
-
-        String error = supportService.createTicket(user.getUserId(), type, subject, content,
-                priority, requirementId, currentPcId, orderId, buildId, partId);
-        
-        if (error == null) {
-            session.setAttribute("message", "Gửi yêu cầu hỗ trợ thành công! Chúng tôi sẽ phản hồi sớm nhất.");
-        } else {
-            session.setAttribute("error", error);
+        if (consultation != isConsultType(type)) {
+            session.setAttribute("error", consultation ? "Vui lòng chọn đúng loại tư vấn." : "Loại yêu cầu này thuộc mục Tư vấn trực tiếp.");
+            response.sendRedirect(redirect); return;
         }
-        
-        response.sendRedirect(request.getContextPath() + "/user/support");
-    }
-
-    private Integer parseOptionalPositiveInt(String raw) {
-        if (raw == null || raw.trim().isEmpty()) {
-            return null;
-        }
-        try {
-            int v = Integer.parseInt(raw.trim());
-            return v > 0 ? v : null;
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        String error = supportService.createTicket(user.getUserId(), type, request.getParameter("subject"),
+                request.getParameter("content"), request.getParameter("priority"),
+                positiveId(request.getParameter("requirementId")), positiveId(request.getParameter("currentPcId")),
+                positiveId(request.getParameter("orderId")), positiveId(request.getParameter("buildId")),
+                positiveId(request.getParameter("partId")));
+        session.setAttribute(error == null ? "message" : "error", error == null
+                ? (consultation ? "Đã mở cuộc trò chuyện tư vấn!" : "Gửi yêu cầu hỗ trợ thành công!") : error);
+        response.sendRedirect(redirect);
     }
 }

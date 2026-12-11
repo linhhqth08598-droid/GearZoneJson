@@ -18,8 +18,17 @@ public class PublicWarrantyServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
+        fourSome.model.Users loggedUser = (fourSome.model.Users) req.getSession().getAttribute("loggedUser");
+        if (loggedUser != null && loggedUser.getUserId() != null) {
+            req.setAttribute("ownedSerialSuggestions", warrantyService.getUserSerialSuggestions(loggedUser.getUserId()));
+        }
         String keyword = req.getParameter("keyword");
         if (keyword != null && !keyword.trim().isEmpty()) {
+            if (keyword.trim().toUpperCase(java.util.Locale.ROOT).startsWith("EW-")) {
+                req.setAttribute("lookupError", "Vui lòng nhập Số Serial (S/N) hoặc Mã sản phẩm (SKU), không nhập mã phiếu bảo hành.");
+                req.setAttribute("keyword", keyword.trim());
+                req.setAttribute("searched", false);
+            } else {
             List<HashMap<String, Object>> results = warrantyService.lookupPublicWarranty(keyword.trim());
             req.setAttribute("keyword", keyword.trim());
             if (results.isEmpty()) {
@@ -35,6 +44,7 @@ public class PublicWarrantyServlet extends HttpServlet {
             }
             req.setAttribute("results", results);
             req.setAttribute("searched", true);
+            }
         }
         req.getRequestDispatcher("/views/dungntth08581/support/warranty.jsp").forward(req, resp);
     }

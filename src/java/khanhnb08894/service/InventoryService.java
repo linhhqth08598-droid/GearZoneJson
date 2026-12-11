@@ -263,7 +263,7 @@ public class InventoryService {
                 int stock = num(i, "stock_quantity");
                 int reserved = num(i, "reserved_quantity");
                 int avail = Math.max(0, stock - reserved);
-                if (stock - reserved > num(i, "low_stock_threshold")) continue;
+                if (avail >= 30) continue;
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("inventoryId", num(i, "inventory_id"));
                 m.put("partId", num(i, "part_id"));
@@ -272,7 +272,7 @@ public class InventoryService {
                 m.put("stockQuantity", stock);
                 m.put("reservedQuantity", reserved);
                 m.put("availableStock", avail);
-                m.put("lowStockThreshold", num(i, "low_stock_threshold"));
+                m.put("lowStockThreshold", 30);
                 m.put("alertType", avail == 0 ? "OUT_OF_STOCK" : "LOW_STOCK");
                 m.put("updatedAt", ts(str(i, "updated_at")));
                 m.put("_raw", stock - reserved);

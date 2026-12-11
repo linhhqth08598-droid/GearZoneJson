@@ -34,7 +34,7 @@ public class UserService {
         String error = validateNameAndPhone(fullName, phone);
         if (error != null) return error;
 
-        String cleanPhone = Validator.isBlank(phone) ? null : phone.trim();
+        String cleanPhone = Validator.isBlank(phone) ? null : Validator.normalizePhoneVN(phone);
         if (cleanPhone != null) {
             Users checkPhone = usersDAO.findByPhone(cleanPhone);
             if (checkPhone != null && checkPhone.getUserId() != userId) {
@@ -107,13 +107,13 @@ public class UserService {
     /** Thêm / sửa địa chỉ (addressId > 0 là sửa). Trả về null nếu thành công. */
     public String saveAddress(ShippingAddresses a) {
         if (!Validator.lengthBetween(a.getRecipientName(), 2, 100)) return "Tên người nhận phải từ 2 đến 100 ký tự!";
-        if (!Validator.isPhoneVN(a.getPhone())) return "Số điện thoại người nhận không hợp lệ (VD: 0912345678)!";
+        if (!Validator.isPhoneVN(a.getPhone())) return "Số điện thoại người nhận không hợp lệ (VD: 0912345678 hoặc 0333588329)!";
         if (!Validator.lengthBetween(a.getProvince(), 1, 100)) return "Vui lòng nhập Tỉnh / Thành phố!";
         if (!Validator.lengthBetween(a.getWard(), 1, 100)) return "Vui lòng nhập Phường / Xã!";
         if (!Validator.lengthBetween(a.getDetailedAddress(), 3, 255)) return "Địa chỉ chi tiết phải từ 3 đến 255 ký tự!";
 
         a.setRecipientName(a.getRecipientName().trim());
-        a.setPhone(a.getPhone().trim());
+        a.setPhone(Validator.normalizePhoneVN(a.getPhone()));
         a.setProvince(a.getProvince().trim());
         a.setWard(a.getWard().trim());
         a.setDetailedAddress(fourSome.util.FormatUtil.cleanAddress(a.getDetailedAddress()));   // gộp dấu phẩy thừa (",,")
@@ -179,7 +179,7 @@ public class UserService {
 
         String cleanEmail = email.trim().toLowerCase();
         if (usersDAO.findByEmail(cleanEmail) != null) return "Email này đã được sử dụng!";
-        String cleanPhone = Validator.isBlank(phone) ? null : phone.trim();
+        String cleanPhone = Validator.isBlank(phone) ? null : Validator.normalizePhoneVN(phone);
         if (cleanPhone != null && usersDAO.findByPhone(cleanPhone) != null) {
             return "Số điện thoại này đã được sử dụng!";
         }
@@ -210,7 +210,7 @@ public class UserService {
         String error = validateNameAndPhone(fullName, phone);
         if (error != null) return error;
 
-        String cleanPhone = Validator.isBlank(phone) ? null : phone.trim();
+        String cleanPhone = Validator.isBlank(phone) ? null : Validator.normalizePhoneVN(phone);
         if (cleanPhone != null) {
             Users other = usersDAO.findByPhone(cleanPhone);
             if (other != null && other.getUserId() != userId) return "Số điện thoại này đã được sử dụng bởi tài khoản khác!";

@@ -336,6 +336,7 @@
                         <h6 class="fw-bold text-secondary mb-2"><i class="fas fa-microchip me-1"></i> Thông số chi tiết CPU</h6>
                         <div class="row g-2">
                             <div class="col-md-4">
+                                <label class="form-label small text-muted mb-1 d-block">Socket CPU</label>
                                 <div class="input-group input-group-sm">
                                     <select name="socketId" class="form-select">
                                         <option value="">-- Chọn Socket --</option>
@@ -356,6 +357,7 @@
                         <h6 class="fw-bold text-secondary mb-2"><i class="fas fa-chess-board me-1"></i> Thông số chi tiết Mainboard</h6>
                         <div class="row g-2">
                             <div class="col-md-4">
+                                <label class="form-label small text-muted mb-1 d-block">Socket Mainboard</label>
                                 <div class="input-group input-group-sm">
                                     <select name="socketId" class="form-select">
                                         <option value="">-- Chọn Socket --</option>
@@ -406,8 +408,14 @@
                             <div class="col-md-4"><input type="number" name="lengthMm" placeholder="Chiều dài (mm)" class="form-control form-control-sm"/></div>
                             <div class="col-md-4"><input type="text" name="powerConnectors" placeholder="Đầu nguồn (8-pin, 12VHPWR...)" class="form-control form-control-sm"/></div>
                             <div class="col-md-4"><input type="text" name="pcieInterface" placeholder="Giao tiếp PCIe" class="form-control form-control-sm"/></div>
-                            <div class="col-md-2"><input type="number" name="hdmiPorts" placeholder="HDMI" class="form-control form-control-sm"/></div>
-                            <div class="col-md-2"><input type="number" name="displayportPorts" placeholder="DP" class="form-control form-control-sm"/></div>
+                            <div class="col-md-3">
+                                <label class="form-label small mb-1">Số cổng HDMI</label>
+                                <input type="number" name="hdmiPorts" placeholder="VD: 1" min="0" max="10" step="1" inputmode="numeric" class="form-control form-control-sm"/>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small mb-1">Số cổng DisplayPort</label>
+                                <input type="number" name="displayportPorts" placeholder="VD: 3" min="0" max="10" step="1" inputmode="numeric" class="form-control form-control-sm"/>
+                            </div>
                         </div>
                     </div>
 
@@ -509,14 +517,15 @@
         document.querySelectorAll('.edit-spec-section').forEach(function (el) {
             el.style.display = 'none';
         });
-        if (selectedText.includes('cooler') || selectedText.includes('tản nhiệt')) {
+        // Category ID 4 là VGA; không phụ thuộc cách đặt tên hiển thị ("Card màn hình", "GPU"...).
+        if (String(catSelect && catSelect.value) === '4' || selectedText.includes('vga') || selectedText.includes('đồ họa')) {
+            document.getElementById('editVgaSpecs').style.display = 'block';
+        } else if (selectedText.includes('cooler') || selectedText.includes('tản nhiệt')) {
             document.getElementById('editCoolerSpecs').style.display = 'block';
         } else if (selectedText.includes('mainboard') || selectedText.includes('bo mạch')) {
             document.getElementById('editMainboardSpecs').style.display = 'block';
         } else if (selectedText.includes('ram')) {
             document.getElementById('editRamSpecs').style.display = 'block';
-        } else if (selectedText.includes('vga') || selectedText.includes('đồ họa')) {
-            document.getElementById('editVgaSpecs').style.display = 'block';
         } else if (selectedText.includes('ssd') || selectedText.includes('hdd') || selectedText.includes('ổ cứng')) {
             document.getElementById('editStorageSpecs').style.display = 'block';
         } else if (selectedText.includes('psu') || selectedText.includes('nguồn')) {
@@ -747,4 +756,5 @@
 })();
 </script>
 
+<script>(function(){document.querySelectorAll('#editProductModal .edit-spec-section input,#editProductModal .edit-spec-section select,#editProductModal .edit-spec-section textarea').forEach(function(f){if(f.type==='checkbox'||f.type==='hidden')return;var p=f.parentElement;if(!p||p.querySelector(':scope > label'))return;var l=document.createElement('label');l.className='form-label small text-muted mb-1';l.textContent=f.getAttribute('placeholder')||f.name;p.insertBefore(l,f);});})();</script>
 <jsp:include page="/views/components/footer.jsp" />

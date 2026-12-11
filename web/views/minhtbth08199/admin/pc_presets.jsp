@@ -31,7 +31,7 @@
             <strong>Cấu hình mẫu đang hoạt động</strong>
             <span class="badge bg-primary">${fn:length(presets)} cấu hình</span>
         </div>
-        <div class="card-body p-0">
+        <div class="card-body p-0" style="padding-bottom:12px!important;">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
@@ -45,23 +45,20 @@
                                 <td class="text-nowrap"><fmt:formatNumber value="${v.row.budget}" type="number" maxFractionDigits="0"/> ₫</td>
                                 <td class="text-nowrap fw-semibold"><fmt:formatNumber value="${v.row.totalPrice}" type="number" maxFractionDigits="0"/> ₫</td>
                                 <td>${v.row.performanceScore}</td>
-                                <td>
-                                    <div class="small">
-                                        <c:forEach var="part" items="${v.parts}">
-                                            <div><c:out value="${part.partName}"/> × ${part.quantity}</div>
-                                        </c:forEach>
-                                    </div>
-                                </td>
+                                <td><span class="badge bg-light text-dark">${fn:length(v.parts)} linh kiện</span></td>
                                 <td class="text-end">
+                                    <div class="d-flex justify-content-end align-items-center gap-2 flex-nowrap pe-3">
+                                    <button type="button" class="btn btn-sm btn-outline-primary" style="width:96px" data-bs-toggle="modal" data-bs-target="#presetDetail${v.row.buildId}"><i class="fas fa-eye me-1"></i>Chi tiết</button>
                                     <c:choose>
                                         <c:when test="${canManage}">
-                                            <form method="POST" action="${pageContext.request.contextPath}/admin/pc-presets" onsubmit="return confirm('Ẩn cấu hình mẫu này khỏi trang khách?');">
+                                            <form class="d-inline m-0" method="POST" action="${pageContext.request.contextPath}/admin/pc-presets" onsubmit="return confirm('Ẩn cấu hình mẫu này khỏi trang khách?');">
                                                 <input type="hidden" name="presetId" value="${v.row.buildId}">
-                                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-eye-slash me-1"></i>Ẩn mẫu</button>
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" style="width:96px"><i class="fas fa-eye-slash me-1"></i>Ẩn mẫu</button>
                                             </form>
                                         </c:when>
                                         <c:otherwise><span class="text-muted small">Chỉ xem</span></c:otherwise>
                                     </c:choose>
+                                    </div>
                                 </td>
                             </tr>
                         </c:forEach>
@@ -75,4 +72,22 @@
     </div>
 </div>
 
+    <c:forEach var="v" items="${presets}">
+        <div class="modal fade" id="presetDetail${v.row.buildId}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+                <div class="modal-header"><div><h5 class="modal-title fw-bold">Chi tiết cấu hình #${v.row.buildId}</h5><div class="text-muted small"><c:out value="${v.row.name}"/></div></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+                <div class="modal-body">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-3"><div class="small text-muted">Loại cấu hình</div><strong><c:out value="${v.row.type}"/></strong></div>
+                        <div class="col-md-3"><div class="small text-muted">Ngân sách</div><strong><fmt:formatNumber value="${v.row.budget}" type="number" maxFractionDigits="0"/> ₫</strong></div>
+                        <div class="col-md-3"><div class="small text-muted">Tổng giá</div><strong><fmt:formatNumber value="${v.row.totalPrice}" type="number" maxFractionDigits="0"/> ₫</strong></div>
+                        <div class="col-md-3"><div class="small text-muted">Hiệu năng</div><strong>${v.row.performanceScore}</strong></div>
+                    </div>
+                    <h6 class="fw-bold">Danh sách linh kiện</h6>
+                    <div class="table-responsive"><table class="table table-sm table-bordered align-middle"><thead><tr><th>#</th><th>Linh kiện</th><th class="text-end">Số lượng</th></tr></thead><tbody><c:forEach var="part" items="${v.parts}"><tr><td><c:out value="${part.partId}"/></td><td><c:out value="${part.partName}"/></td><td class="text-end">${part.quantity}</td></tr></c:forEach></tbody></table></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button></div>
+            </div></div>
+        </div>
+    </c:forEach>
 <jsp:include page="/views/components/footer.jsp" />

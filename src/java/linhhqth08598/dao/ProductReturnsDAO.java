@@ -89,7 +89,42 @@ public class ProductReturnsDAO{
    return null;
   }catch(Exception e){e.printStackTrace();return "Không thể xuất hàng đổi: "+e.getMessage();}
  }
- public double maxRefundAmount(int id){try{JsonObject r=find(JsonTableAccess.rows("product_returns"),"return_id",id);if(r==null)return 0;BigDecimal unit=BigDecimal.ZERO;for(JsonElement e:JsonTableAccess.rows("order_items")){JsonObject item=e.getAsJsonObject();if(item.get("order_id").getAsInt()==r.get("order_id").getAsInt()&&item.get("part_id").getAsInt()==r.get("part_id").getAsInt())unit=new BigDecimal(item.get("unit_price").getAsString());}return unit.multiply(BigDecimal.valueOf(r.get("quantity").getAsInt())).setScale(0,RoundingMode.HALF_UP).doubleValue();}catch(Exception e){return 0;}}
+ public double maxRefundAmount(int id){
+  try{
+   JsonArray returns=JsonTableAccess.rows("product_returns");
+   JsonObject current=find(returns,"return_id",id);
+   return calculateMaxRefundAmount(current,returns,JsonTableAccess.rows("orders"),JsonTableAccess.rows("order_items"));
+  }catch(Exception e){return 0d;}
+ }
+ double calculateMaxRefundAmount(JsonObject current,JsonArray returns,JsonArray orders,JsonArray orderItems){
+  try{
+   if(current==null)return 0d;
+   int orderId=(int)n(current,"order_id"),partId=(int)n(current,"part_id"),qty=(int)n(current,"quantity");
+   JsonObject order=find(orders,"order_id",orderId);if(order==null||qty<=0)return 0d;
+   BigDecimal lineGross=BigDecimal.ZERO;int boughtQty=0;
+   for(JsonElement e:orderItems){
+    JsonObject item=e.getAsJsonObject();
+    if((int)n(item,"order_id")==orderId&&(int)n(item,"part_id")==partId){
+     int itemQty=(int)n(item,"quantity");
+     lineGross=lineGross.add(BigDecimal.valueOf(n(item,"unit_price")).multiply(BigDecimal.valueOf(itemQty)));
+     boughtQty+=itemQty;
+    }
+   }
+   if(lineGross.signum()<=0||boughtQty<=0||qty>boughtQty)return 0d;
+   BigDecimal subtotal=BigDecimal.valueOf(n(order,"total_amount"));
+   BigDecimal discount=BigDecimal.valueOf(n(order,"discount_amount"));
+   BigDecimal allocatedDiscount=subtotal.signum()>0?discount.multiply(lineGross).divide(subtotal,8,RoundingMode.HALF_UP):BigDecimal.ZERO;
+   BigDecimal netLine=lineGross.subtract(allocatedDiscount).max(BigDecimal.ZERO);
+   BigDecimal maxForQty=netLine.multiply(BigDecimal.valueOf(qty)).divide(BigDecimal.valueOf(boughtQty),0,RoundingMode.HALF_UP);
+   BigDecimal alreadyRefunded=BigDecimal.ZERO;
+   for(JsonElement e:returns){
+    JsonObject prior=e.getAsJsonObject();if((int)n(prior,"return_id")== (int)n(current,"return_id"))continue;
+    if((int)n(prior,"order_id")==orderId&&(int)n(prior,"part_id")==partId&&"REFUNDED".equalsIgnoreCase(s(prior,"status")))
+     alreadyRefunded=alreadyRefunded.add(BigDecimal.valueOf(n(prior,"refund_amount")));
+   }
+   return maxForQty.min(netLine.subtract(alreadyRefunded).max(BigDecimal.ZERO)).setScale(0,RoundingMode.HALF_UP).doubleValue();
+  }catch(Exception e){return 0d;}
+ }
  public boolean refund(int id,double amount,String method,String tx,int staff){try{BigDecimal requested=BigDecimal.valueOf(amount).setScale(0,RoundingMode.HALF_UP),maximum=BigDecimal.valueOf(maxRefundAmount(id)).setScale(0,RoundingMode.HALF_UP);if(requested.signum()<=0||requested.compareTo(maximum)>0)return false;JsonArray a=JsonTableAccess.rows("product_returns");JsonObject r=find(a,"return_id",id);if(r==null||!"RECEIVED".equalsIgnoreCase(s(r,"status")))return false;r.addProperty("status","REFUNDED");r.addProperty("refund_amount",requested.doubleValue());r.addProperty("refund_method",method);nullable(r,"refund_transaction_code",tx);r.addProperty("refunded_at",java.time.LocalDateTime.now().toString());r.addProperty("processed_by",staff);JsonTableAccess.save("product_returns",a,"Refund customer return");return true;}catch(Exception e){e.printStackTrace();return false;}}
  private static void nullable(JsonObject o,String k,String v){if(v==null||v.isBlank())o.add(k,JsonNull.INSTANCE);else o.addProperty(k,v);}
 }

@@ -8,16 +8,29 @@
 <div class="container py-3" style="max-width: 960px;">
     <div class="text-center mb-4">
         <h3 class="fw-bold"><i class="fas fa-shield-halved text-danger me-2"></i>Tra cứu bảo hành điện tử</h3>
-        <p class="text-muted mb-0">Nhập <strong>Số Serial (S/N)</strong>, <strong>Mã phiếu bảo hành</strong> hoặc <strong>Mã sản phẩm</strong> để kiểm tra thời hạn bảo hành.</p>
+        <p class="text-muted mb-0">Nhập <strong>Số Serial (S/N)</strong> hoặc <strong>Mã sản phẩm (SKU)</strong> để kiểm tra thời hạn bảo hành.</p>
     </div>
 
     <div class="card border-0 shadow-sm rounded-4 mb-4">
         <div class="card-body p-4">
-            <form method="GET" action="${pageContext.request.contextPath}/warranty-lookup" class="row g-2 align-items-center">
+            <c:if test="${not empty ownedSerialSuggestions}">
+                <div class="mb-3">
+                    <label for="ownedWarrantySerial" class="form-label fw-semibold">Chọn linh kiện bạn đã mua</label>
+                    <select id="ownedWarrantySerial" class="form-select">
+                        <option value="">-- Chọn tên linh kiện và S/N --</option>
+                        <c:forEach var="owned" items="${ownedSerialSuggestions}">
+                            <c:if test="${not empty owned.serialNumber}">
+                                <option value="<c:out value='${owned.serialNumber}'/>"><c:out value="${owned.partName}"/> — S/N: <c:out value="${owned.serialNumber}"/></option>
+                            </c:if>
+                        </c:forEach>
+                    </select>
+                </div>
+            </c:if>
+            <form id="warrantyLookupForm" method="GET" action="${pageContext.request.contextPath}/warranty-lookup" class="row g-2 align-items-center">
                 <div class="col-md-9">
-                    <input type="text" name="keyword" class="form-control form-control-lg"
+                    <input id="warrantyLookupKeyword" type="text" name="keyword" class="form-control form-control-lg"
                            value="<c:out value='${keyword}'/>"
-                           placeholder="Ví dụ: SN-11-2-1, EW-20261120-11-1 hoặc mã sản phẩm..." required>
+                           placeholder="Nhập S/N hoặc mã sản phẩm (SKU)..." required>
                 </div>
                 <div class="col-md-3 d-grid">
                     <button type="submit" class="btn btn-danger btn-lg fw-semibold">
@@ -28,6 +41,9 @@
         </div>
     </div>
 
+    <c:if test="${not empty lookupError}">
+        <div class="alert alert-warning rounded-4 shadow-sm"><i class="fas fa-circle-info me-2"></i><c:out value="${lookupError}"/></div>
+    </c:if>
     <c:if test="${searched}">
         <c:choose>
             <c:when test="${empty results and not empty serialInfo}">
@@ -103,4 +119,19 @@
     </c:if>
 </div>
 
+<script>
+(function(){
+    var select=document.getElementById('ownedWarrantySerial');
+    var input=document.getElementById('warrantyLookupKeyword');
+    var form=document.getElementById('warrantyLookupForm');
+    if(select&&input)select.addEventListener('change',function(){if(this.value)input.value=this.value;});
+    if(form&&input)form.addEventListener('submit',function(e){
+        if(/^EW-/i.test(input.value.trim())){
+            e.preventDefault();
+            alert('Vui lòng nhập Số Serial (S/N) hoặc Mã sản phẩm (SKU).');
+            input.focus();
+        }
+    });
+})();
+</script>
 <jsp:include page="/views/components/footer.jsp" />

@@ -74,7 +74,7 @@ public class AssemblyService {
             for (com.google.gson.JsonElement e : rows) {
                 if (!e.isJsonObject()) continue;
                 com.google.gson.JsonObject r=e.getAsJsonObject();
-                if (jsonInt(r,"user_id")==userId && !"CANCELLED".equalsIgnoreCase(jsonString(r,"order_status"))) owned.add(r);
+                if (jsonInt(r,"user_id")==userId && !"CANCELLED".equalsIgnoreCase(jsonString(r,"order_status")) && !isFullyRefundedOrder(jsonInt(r,"order_id"))) owned.add(r);
             }
             owned.sort((a,b)->Integer.compare(jsonInt(b,"order_id"),jsonInt(a,"order_id")));
             for(com.google.gson.JsonObject r:owned){Option o=new Option();o.id=jsonInt(r,"order_id");o.label="Đơn "+jsonString(r,"order_code");result.add(o);}
@@ -82,6 +82,32 @@ public class AssemblyService {
         return result;
     }
 
+    private boolean isFullyRefundedOrder(int orderId) {
+        try {
+            Map<Integer, Integer> bought = new HashMap<>();
+            for (com.google.gson.JsonElement e : fourSome.util.JsonTableAccess.rows("order_items")) {
+                if (!e.isJsonObject()) continue;
+                com.google.gson.JsonObject item = e.getAsJsonObject();
+                if (jsonInt(item, "order_id") == orderId) {
+                    int partId = jsonInt(item, "part_id");
+                    bought.merge(partId, Math.max(0, jsonInt(item, "quantity")), Integer::sum);
+                }
+            }
+            if (bought.isEmpty()) return false;
+            Map<Integer, Integer> refunded = new HashMap<>();
+            for (com.google.gson.JsonElement e : fourSome.util.JsonTableAccess.rows("product_returns")) {
+                if (!e.isJsonObject()) continue;
+                com.google.gson.JsonObject r = e.getAsJsonObject();
+                if (jsonInt(r, "order_id") == orderId && "REFUNDED".equalsIgnoreCase(jsonString(r, "status"))) {
+                    refunded.merge(jsonInt(r, "part_id"), Math.max(0, jsonInt(r, "quantity")), Integer::sum);
+                }
+            }
+            for (Map.Entry<Integer, Integer> line : bought.entrySet()) {
+                if (refunded.getOrDefault(line.getKey(), 0) < line.getValue()) return false;
+            }
+            return true;
+        } catch (Exception ignored) { return false; }
+    }
     /** Cấu hình PC đã lưu của khách. */
     public List<Option> buildsOf(int userId) {
         List<Option> result = new ArrayList<>();
@@ -100,6 +126,10 @@ public class AssemblyService {
     public String register(int userId, String type, Integer orderId, Integer buildId, String when, String note) {
         if(feeOf(type)<0)return "Hình thức lắp ráp không hợp lệ!";
         if(!isServiceType(type)&&orderId==null&&buildId==null)return "Vui lòng chọn đơn hàng hoặc cấu hình PC cần lắp!";
+        if (!isServiceType(type) && !hasCompletePcSource(userId, orderId, buildId)) {
+            String sourceName = orderId != null ? "Đơn hàng #" + orderId : "Cấu hình PC #" + buildId;
+            return sourceName + " không đủ linh kiện để lắp thành một bộ PC hoàn chỉnh. Cần tối thiểu CPU, bo mạch chủ, RAM, ổ lưu trữ, nguồn PSU và vỏ case.";
+        }
         LocalDateTime t;try{t=LocalDateTime.parse(when,FORM);}catch(Exception e){return "Vui lòng chọn ngày giờ hẹn!";}
         LocalDateTime now=LocalDateTime.now();if(t.isBefore(now.plusHours(2)))return "Lịch hẹn phải sau hiện tại ít nhất 2 giờ!";if(t.isAfter(now.plusDays(60)))return "Chỉ nhận đặt lịch trong 60 ngày!";
         if(t.getHour()<8||t.getHour()>19||(t.getHour()==19&&t.getMinute()>0))return "Cửa hàng làm việc 08:00–19:00!";if(note!=null&&note.length()>500)return "Ghi chú tối đa 500 ký tự!";
@@ -122,12 +152,12 @@ public class AssemblyService {
 
     // ---------------- UC 255: admin xác nhận / đổi lịch / từ chối ----------------
     public static class Row {
-        public int assemblyId, userId; public String customerName, phone, type, status, note;
+        public int assemblyId, userId; public String customerName, phone, type, status, note; public Integer customerRating;
         public Integer orderId, buildId, technicianId; public String technicianName; public double fee; public Timestamp scheduledDate, createdAt;
         public int getAssemblyId() { return assemblyId; } public int getUserId() { return userId; }
         public String getCustomerName() { return customerName; } public String getPhone() { return phone; }
         public String getType() { return type; } public String getTypeLabel() { return typeLabel(type); }
-        public String getStatus() { return status; } public String getNote() { return note; }
+        public String getStatus() { return status; } public String getNote() { return note; } public Integer getCustomerRating() { return customerRating; }
         public Integer getOrderId() { return orderId; } public Integer getBuildId() { return buildId; }
         public double getFee() { return fee; } public Timestamp getScheduledDate() { return scheduledDate; }
         public Timestamp getCreatedAt() { return createdAt; }
@@ -149,7 +179,7 @@ public class AssemblyService {
                 com.google.gson.JsonObject u=users.get(jsonInt(a,"user_id"));if(u==null)continue;com.google.gson.JsonObject tech=users.get(jsonInt(a,"technician_id"));
                 Row row=new Row();row.assemblyId=aid;row.userId=jsonInt(a,"user_id");row.customerName=jsonString(u,"full_name");row.phone=jsonString(u,"phone_number");
                 row.type=jsonString(a,"assembly_type");row.status=jsonString(a,"status");row.note=jsonString(a,"note");row.orderId=jsonNullableInt(a,"order_id");row.buildId=jsonNullableInt(a,"build_id");
-                row.fee=jsonDouble(a,"assembly_fee");row.scheduledDate=jsonTimestamp(a,"scheduled_date");row.createdAt=jsonTimestamp(a,"created_at");row.technicianId=jsonNullableInt(a,"technician_id");row.technicianName=tech==null?null:jsonString(tech,"full_name");result.add(row);
+                row.fee=jsonDouble(a,"assembly_fee");row.scheduledDate=jsonTimestamp(a,"scheduled_date");row.createdAt=jsonTimestamp(a,"created_at");row.customerRating=jsonNullableInt(a,"customer_rating");row.technicianId=jsonNullableInt(a,"technician_id");row.technicianName=tech==null?null:jsonString(tech,"full_name");result.add(row);
             }
             result.sort((a,b)->Integer.compare(b.assemblyId,a.assemblyId));
         }catch(Exception e){e.printStackTrace();}
@@ -194,7 +224,7 @@ public class AssemblyService {
     public List<Option> technicians() {
         List<Option> result=new ArrayList<>();
         try {
-            Set<Integer> allowedRoles=new HashSet<>();for(com.google.gson.JsonElement e:fourSome.util.JsonTableAccess.rows("roles"))if(e.isJsonObject()){com.google.gson.JsonObject r=e.getAsJsonObject();String code=jsonString(r,"role_code");if("ACTIVE".equalsIgnoreCase(jsonString(r,"status"))&&Arrays.asList("STAFF","ADMIN","OWNER").contains(code))allowedRoles.add(jsonInt(r,"role_id"));}
+            Set<Integer> allowedRoles=new HashSet<>();for(com.google.gson.JsonElement e:fourSome.util.JsonTableAccess.rows("roles"))if(e.isJsonObject()){com.google.gson.JsonObject r=e.getAsJsonObject();String code=jsonString(r,"role_code");if("ACTIVE".equalsIgnoreCase(jsonString(r,"status"))&&"TECHNICIAN".equals(code))allowedRoles.add(jsonInt(r,"role_id"));}
             Set<Integer> ids=new HashSet<>();for(com.google.gson.JsonElement e:fourSome.util.JsonTableAccess.rows("user_roles"))if(e.isJsonObject()){com.google.gson.JsonObject r=e.getAsJsonObject();if("ACTIVE".equalsIgnoreCase(jsonString(r,"status"))&&allowedRoles.contains(jsonInt(r,"role_id")))ids.add(jsonInt(r,"user_id"));}
             for(com.google.gson.JsonElement e:fourSome.util.JsonTableAccess.rows("users"))if(e.isJsonObject()){com.google.gson.JsonObject u=e.getAsJsonObject();int uid=jsonInt(u,"user_id");if(ids.contains(uid)&&"ACTIVE".equalsIgnoreCase(jsonString(u,"status"))){Option o=new Option();o.id=uid;o.label=jsonString(u,"full_name");result.add(o);}}
             result.sort(Comparator.comparing(o->o.label==null?"":o.label,String.CASE_INSENSITIVE_ORDER));
@@ -349,6 +379,76 @@ public class AssemblyService {
 
     public static final int MAX_PHOTOS = 10;
 
+    /**
+     * Lắp ráp PC chỉ nhận nguồn có đủ bộ linh kiện tối thiểu.
+     * Dịch vụ vệ sinh/thay keo được miễn điều kiện này.
+     */
+    private boolean hasCompletePcSource(int userId, Integer orderId, Integer buildId) {
+        try {
+            com.google.gson.JsonArray parts = fourSome.util.JsonTableAccess.rows("parts");
+            com.google.gson.JsonArray categories = fourSome.util.JsonTableAccess.rows("categories");
+            Map<Integer, String> categoryById = new HashMap<>();
+            for (com.google.gson.JsonElement element : categories) {
+                if (!element.isJsonObject()) continue;
+                com.google.gson.JsonObject category = element.getAsJsonObject();
+                categoryById.put(jsonInt(category, "category_id"), jsonString(category, "category_name"));
+            }
+            Map<Integer, String> partCategory = new HashMap<>();
+            for (com.google.gson.JsonElement element : parts) {
+                if (!element.isJsonObject()) continue;
+                com.google.gson.JsonObject part = element.getAsJsonObject();
+                partCategory.put(jsonInt(part, "part_id"), categoryById.get(jsonInt(part, "category_id")));
+            }
+
+            Set<String> found = new HashSet<>();
+            if (orderId != null) {
+                com.google.gson.JsonObject order = fourSome.util.JsonTableAccess.find(
+                        fourSome.util.JsonTableAccess.rows("orders"), "order_id", orderId);
+                if (order == null || jsonInt(order, "user_id") != userId) return false;
+                for (com.google.gson.JsonElement element : fourSome.util.JsonTableAccess.rows("order_items")) {
+                    if (!element.isJsonObject()) continue;
+                    com.google.gson.JsonObject line = element.getAsJsonObject();
+                    if (jsonInt(line, "order_id") == orderId && jsonInt(line, "quantity") > 0) {
+                        addRequiredCategory(found, partCategory.get(jsonInt(line, "part_id")));
+                    }
+                }
+            } else if (buildId != null) {
+                com.google.gson.JsonObject build = fourSome.util.JsonTableAccess.find(
+                        fourSome.util.JsonTableAccess.rows("pc_builds"), "build_id", buildId);
+                if (build == null || jsonInt(build, "user_id") != userId
+                        || "DELETED".equalsIgnoreCase(jsonString(build, "status"))) return false;
+                for (com.google.gson.JsonElement element : fourSome.util.JsonTableAccess.rows("pc_build_details")) {
+                    if (!element.isJsonObject()) continue;
+                    com.google.gson.JsonObject line = element.getAsJsonObject();
+                    if (jsonInt(line, "build_id") == buildId
+                            && !"DELETED".equalsIgnoreCase(jsonString(line, "status"))
+                            && jsonInt(line, "quantity") > 0) {
+                        addRequiredCategory(found, partCategory.get(jsonInt(line, "part_id")));
+                    }
+                }
+            } else {
+                return false;
+            }
+            return found.containsAll(Set.of("CPU", "MAINBOARD", "RAM", "STORAGE", "PSU", "CASE"));
+        } catch (Exception e) {
+            System.err.println("[AssemblyService.hasCompletePcSource] " + e.getMessage());
+            return false;
+        }
+    }
+
+    private static void addRequiredCategory(Set<String> found, String rawCategory) {
+        if (rawCategory == null) return;
+        String value = java.text.Normalizer.normalize(rawCategory, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT);
+        if (value.contains("cpu") || value.contains("processor") || value.contains("vi xu ly")) found.add("CPU");
+        if (value.contains("mainboard") || value.contains("motherboard") || value.contains("bo mach chu")) found.add("MAINBOARD");
+        if (value.equals("ram") || value.contains("memory") || value.contains("bo nho")) found.add("RAM");
+        if (value.contains("storage") || value.contains("ssd") || value.contains("hdd")
+                || value.contains("luu tru") || value.contains("o cung")) found.add("STORAGE");
+        if (value.contains("psu") || value.contains("power supply") || value.contains("nguon")) found.add("PSU");
+        if (value.contains("case") || value.contains("chassis") || value.contains("vo may")) found.add("CASE");
+    }
+
     public static boolean isServiceType(String type) { return CLEANING.equals(type) || PASTE.equals(type); }
 
     private boolean isServiceOnly(int assemblyId) throws Exception {
@@ -358,10 +458,10 @@ public class AssemblyService {
 
     /** Báo cáo kiểm tra (đọc từ assembly_test_reports). Tên getter khớp user/assembly_detail.jsp. */
     public static class Report {
-        public boolean bootPassed, stabilityPassed;
+        public Boolean bootPassed, stabilityPassed;
         public Integer cpuIdle, cpuLoad, gpuIdle, gpuLoad, cinebench, dmark, stabilityMinutes;
         public String note, finalResult; public Timestamp completedAt;
-        public boolean isBootPassed() { return bootPassed; } public boolean isStabilityPassed() { return stabilityPassed; }
+        public Boolean getBootPassed() { return bootPassed; } public Boolean getStabilityPassed() { return stabilityPassed; }
         public Integer getCpuIdle() { return cpuIdle; } public Integer getCpuLoad() { return cpuLoad; }
         public Integer getGpuIdle() { return gpuIdle; } public Integer getGpuLoad() { return gpuLoad; }
         public Integer getCinebench() { return cinebench; } public Integer getDmark() { return dmark; }
@@ -385,11 +485,11 @@ public class AssemblyService {
             }
             if(latest==null)return null;
             Report r=new Report();
-            r.bootPassed=latest.has("boot_test_passed")&&!latest.get("boot_test_passed").isJsonNull()&&latest.get("boot_test_passed").getAsBoolean();
+            r.bootPassed=jsonNullableBoolean(latest,"boot_test_passed");
             r.cpuIdle=jsonNullableInt(latest,"cpu_idle_temp_c");r.cpuLoad=jsonNullableInt(latest,"cpu_load_temp_c");
             r.gpuIdle=jsonNullableInt(latest,"gpu_idle_temp_c");r.gpuLoad=jsonNullableInt(latest,"gpu_load_temp_c");
             r.cinebench=jsonNullableInt(latest,"cinebench_score");r.dmark=jsonNullableInt(latest,"3dmark_score");
-            r.stabilityPassed=latest.has("stability_test_passed")&&!latest.get("stability_test_passed").isJsonNull()&&latest.get("stability_test_passed").getAsBoolean();
+            r.stabilityPassed=jsonNullableBoolean(latest,"stability_test_passed");
             r.stabilityMinutes=jsonNullableInt(latest,"stability_test_minutes");r.note=jsonString(latest,"note");
             r.finalResult=jsonString(latest,"final_result");r.completedAt=jsonTimestamp(latest,"completed_at");return r;
         }catch(Exception e){e.printStackTrace();return null;}
@@ -416,8 +516,48 @@ public class AssemblyService {
         return r != null && r.userId == userId ? r : null;
     }
 
+    private static Boolean parsePass(String value, String label, StringBuilder err) {
+        if (value == null || value.trim().isEmpty() || "NA".equalsIgnoreCase(value.trim()) || "N/A".equalsIgnoreCase(value.trim())) return null;
+        if ("1".equals(value.trim()) || "PASS".equalsIgnoreCase(value.trim())) return Boolean.TRUE;
+        if ("0".equals(value.trim()) || "FAIL".equalsIgnoreCase(value.trim())) return Boolean.FALSE;
+        err.append(label).append(" không hợp lệ! ");
+        return null;
+    }
+
+    /** Nền tảng đủ CPU + mainboard + RAM + PSU + VGA mới bắt buộc chạy đầy đủ kiểm tra. */
+    public boolean hasCompleteTestPlatform(int assemblyId) {
+        try {
+            com.google.gson.JsonObject assembly=fourSome.util.JsonTableAccess.find(
+                    fourSome.util.JsonTableAccess.rows("assembly_orders"),"assembly_id",assemblyId);
+            if(assembly==null)return false;
+            Set<Integer> categories=new HashSet<>();
+            com.google.gson.JsonArray parts=fourSome.util.JsonTableAccess.rows("parts");
+            Integer orderId=jsonNullableInt(assembly,"order_id"),buildId=jsonNullableInt(assembly,"build_id");
+            if(orderId!=null)for(com.google.gson.JsonElement e:fourSome.util.JsonTableAccess.rows("order_items")){
+                if(e.isJsonObject()&&jsonInt(e.getAsJsonObject(),"order_id")==orderId)
+                    addPartCategory(categories,parts,jsonInt(e.getAsJsonObject(),"part_id"));
+            }
+            if(buildId!=null)for(com.google.gson.JsonElement e:fourSome.util.JsonTableAccess.rows("pc_build_details")){
+                if(e.isJsonObject()&&jsonInt(e.getAsJsonObject(),"build_id")==buildId)
+                    addPartCategory(categories,parts,jsonInt(e.getAsJsonObject(),"part_id"));
+            }
+            for(com.google.gson.JsonElement e:fourSome.util.JsonTableAccess.rows("assembly_parts_used")){
+                if(e.isJsonObject()&&jsonInt(e.getAsJsonObject(),"assembly_id")==assemblyId)
+                    addPartCategory(categories,parts,jsonInt(e.getAsJsonObject(),"part_id"));
+            }
+            return categories.containsAll(Set.of(1,2,3,4,7));
+        }catch(Exception e){System.err.println("[ASSEMBLY] Cannot determine test platform: "+e.getMessage());return false;}
+    }
+
+    private static void addPartCategory(Set<Integer> categories,com.google.gson.JsonArray parts,int partId){
+        for(com.google.gson.JsonElement e:parts)if(e.isJsonObject()){
+            com.google.gson.JsonObject p=e.getAsJsonObject();
+            if(jsonInt(p,"part_id")==partId){categories.add(jsonInt(p,"category_id"));return;}
+        }
+    }
+
     private static Integer parseTemp(String s, String label, StringBuilder err) {
-        if (s == null || s.trim().isEmpty()) { err.append("Vui lòng nhập ").append(label).append("! "); return null; }
+        if (s == null || s.trim().isEmpty() || "NA".equalsIgnoreCase(s.trim()) || "N/A".equalsIgnoreCase(s.trim())) return null;
         try {
             int v = Integer.parseInt(s.trim());
             if (v < 0 || v > 150) { err.append(label).append(" phải từ 0 đến 150°C! "); return null; }
@@ -438,21 +578,40 @@ public class AssemblyService {
      * UC 259–266: ghi kết quả lắp ráp + 7 hạng mục kiểm tra. Chỉ khi đơn đang TESTING (và không phải dịch vụ vệ sinh/thay keo).
      * Lưu lại nhiều lần thì ghi đè báo cáo cũ. Kết luận Đạt bị chặn nếu khởi động hoặc ổn định chưa đạt.
      */
-    public String saveReport(int assemblyId, boolean boot, String cpuIdle, String cpuLoad, String gpuIdle, String gpuLoad,
-                             boolean stable, String stableMin, String cinebench, String dmark, String note, String finalResult) {
-        if (!"PASSED".equals(finalResult) && !"FAILED".equals(finalResult)) return "Vui lòng chọn kết luận Đạt / Không đạt!";
+    public String saveReport(int assemblyId, String bootValue, String cpuIdle, String cpuLoad, String gpuIdle, String gpuLoad,
+                             String stableValue, String stableMin, String cinebench, String dmark, String note, String finalResult) {
+        boolean fullTest = hasCompleteTestPlatform(assemblyId);
+        if (!"PASSED".equals(finalResult) && !"FAILED".equals(finalResult) && !"NOT_APPLICABLE".equals(finalResult))
+            return "Vui lòng chọn kết luận Đạt / Không đạt / N/A!";
+        if (fullTest && "NOT_APPLICABLE".equals(finalResult))
+            return "Cấu hình đã đủ CPU, mainboard, RAM, PSU và VGA nên không thể chọn kết luận N/A.";
+        if (!fullTest && !"NOT_APPLICABLE".equals(finalResult))
+            return "Cấu hình chưa đủ bộ linh kiện kiểm tra; hãy chọn kết luận N/A.";
         if (note != null && note.trim().length() > 500) return "Ghi chú tối đa 500 ký tự!";
         StringBuilder err = new StringBuilder();
+        Boolean boot = parsePass(bootValue, "Kiểm tra khởi động", err);
+        Boolean stable = parsePass(stableValue, "Kiểm tra ổn định", err);
         Integer ci = parseTemp(cpuIdle, "Nhiệt độ CPU lúc nghỉ", err), cl = parseTemp(cpuLoad, "Nhiệt độ CPU khi tải", err);
         Integer gi = parseTemp(gpuIdle, "Nhiệt độ GPU lúc nghỉ", err), gl = parseTemp(gpuLoad, "Nhiệt độ GPU khi tải", err);
         Integer cb = parseScore(cinebench, "Điểm Cinebench", err), dm = parseScore(dmark, "Điểm 3DMark", err);
         Integer sm = null;
-        try {
-            sm = Integer.parseInt(stableMin == null ? "" : stableMin.trim());
-            if (sm < 0 || sm > 1440) err.append("Số phút test ổn định phải từ 0 đến 1440! ");
-        } catch (NumberFormatException e) { err.append("Vui lòng nhập số phút test ổn định! "); }
+        boolean hasStableMinutes = stableMin != null && !stableMin.trim().isEmpty();
+        if (Boolean.TRUE.equals(stable) || hasStableMinutes) {
+            try {
+                sm = Integer.parseInt(stableMin == null ? "" : stableMin.trim());
+                if (sm < 1 || sm > 1440) err.append("S\u1ed1 ph\u00fat test \u1ed5n \u0111\u1ecbnh ph\u1ea3i t\u1eeb 1 \u0111\u1ebfn 1440! ");
+            } catch (NumberFormatException e) {
+                err.append(Boolean.TRUE.equals(stable)
+                        ? "Khi test \u1ed5n \u0111\u1ecbnh \u0110\u1ea1t, vui l\u00f2ng nh\u1eadp s\u1ed1 ph\u00fat test (t\u1eeb 1 \u0111\u1ebfn 1440)! "
+                        : "S\u1ed1 ph\u00fat test \u1ed5n \u0111\u1ecbnh kh\u00f4ng h\u1ee3p l\u1ec7! ");
+            }
+        }
+        if (fullTest && (boot == null || stable == null || ci == null || cl == null || gi == null || gl == null
+                || (Boolean.TRUE.equals(stable) && sm == null)))
+            err.append("C\u1ea5u h\u00ecnh \u0111\u1ee7 linh ki\u1ec7n ph\u1ea3i c\u00f3 k\u1ebft qu\u1ea3 kh\u1edfi \u0111\u1ed9ng, \u0111\u1ee7 4 m\u1ee9c nhi\u1ec7t \u0111\u1ed9 CPU/GPU v\u00e0 s\u1ed1 ph\u00fat n\u1ebfu test \u1ed5n \u0111\u1ecbnh \u0110\u1ea1t; kh\u00f4ng \u0111\u01b0\u1ee3c ch\u1ecdn N/A. ");
         if (err.length() > 0) return err.toString().trim();
-        if ("PASSED".equals(finalResult) && (!boot || !stable)) return "Không thể kết luận Đạt khi khởi động hoặc test ổn định chưa đạt!";
+        if ("PASSED".equals(finalResult) && (!Boolean.TRUE.equals(boot) || !Boolean.TRUE.equals(stable)))
+            return "Không thể kết luận Đạt khi khởi động hoặc test ổn định chưa đạt!";
         if (ci != null && cl != null && cl < ci) return "Nhiệt độ CPU khi tải không thể thấp hơn lúc nghỉ!";
         if (gi != null && gl != null && gl < gi) return "Nhiệt độ GPU khi tải không thể thấp hơn lúc nghỉ!";
 
@@ -462,7 +621,7 @@ public class AssemblyService {
             String n=note==null||note.trim().isEmpty()?null:note.trim();
             com.google.gson.JsonArray rows=uow.table("assembly_test_reports");com.google.gson.JsonObject target=null;for(com.google.gson.JsonElement e:rows)if(e.isJsonObject()){com.google.gson.JsonObject x=e.getAsJsonObject();if(jsonInt(x,"assembly_id")==assemblyId&&(target==null||jsonInt(x,"report_id")>jsonInt(target,"report_id")))target=x;}
             if(target==null){target=new com.google.gson.JsonObject();target.addProperty("assembly_id",assemblyId);target.addProperty("status","ACTIVE");uow.insert("assembly_test_reports","report_id",target);}
-            target.addProperty("boot_test_passed",boot);putJsonInt(target,"cpu_idle_temp_c",ci);putJsonInt(target,"cpu_load_temp_c",cl);putJsonInt(target,"gpu_idle_temp_c",gi);putJsonInt(target,"gpu_load_temp_c",gl);putJsonInt(target,"cinebench_score",cb);putJsonInt(target,"3dmark_score",dm);target.addProperty("stability_test_passed",stable);putJsonInt(target,"stability_test_minutes",sm);if(n==null)target.add("note",com.google.gson.JsonNull.INSTANCE);else target.addProperty("note",n);target.addProperty("final_result",finalResult);target.addProperty("completed_at",LocalDateTime.now().toString());target.addProperty("status","ACTIVE");uow.commit("Save assembly test report #"+assemblyId);return null;
+            putJsonBoolean(target,"boot_test_passed",boot);putJsonInt(target,"cpu_idle_temp_c",ci);putJsonInt(target,"cpu_load_temp_c",cl);putJsonInt(target,"gpu_idle_temp_c",gi);putJsonInt(target,"gpu_load_temp_c",gl);putJsonInt(target,"cinebench_score",cb);putJsonInt(target,"3dmark_score",dm);putJsonBoolean(target,"stability_test_passed",stable);putJsonInt(target,"stability_test_minutes",sm);if(n==null)target.add("note",com.google.gson.JsonNull.INSTANCE);else target.addProperty("note",n);target.addProperty("final_result",finalResult);target.addProperty("completed_at",LocalDateTime.now().toString());target.addProperty("status","ACTIVE");uow.commit("Save assembly test report #"+assemblyId);return null;
         }catch(Exception e){e.printStackTrace();return "Không lưu được báo cáo, vui lòng thử lại!";}
     }
 
@@ -516,10 +675,28 @@ public class AssemblyService {
      * Hoàn tất: TESTING → COMPLETED (cần báo cáo kết luận Đạt) · với vệ sinh/thay keo: IN_PROGRESS → COMPLETED (đi tắt, UC 269–270).
      */
     public String complete(int assemblyId){
+        boolean fullTest = hasCompleteTestPlatform(assemblyId);
         try(fourSome.util.JsonUnitOfWork uow=fourSome.util.JsonUnitOfWork.begin()){
-            com.google.gson.JsonObject a=fourSome.util.JsonTableAccess.find(uow.table("assembly_orders"),"assembly_id",assemblyId);if(a==null)return "Không tìm thấy đơn lắp ráp!";String cur=jsonString(a,"status"),type=jsonString(a,"assembly_type");int uid=jsonInt(a,"user_id");
-            if(isServiceType(type)){if(!"IN_PROGRESS".equals(cur))return "Đơn phải đang thực hiện mới hoàn tất được!";}else{if(!"TESTING".equals(cur))return "Chỉ hoàn tất khi đơn đang kiểm tra!";Report report=getReport(assemblyId);if(report==null)return "Hãy ghi báo cáo kiểm tra trước khi hoàn tất!";if(!"PASSED".equals(report.finalResult))return "Báo cáo kiểm tra chưa đạt!";}
-            a.addProperty("status","COMPLETED");uow.commit("Complete assembly #"+assemblyId);notify.send(uid,"SYSTEM","Lắp ráp #"+assemblyId,isServiceType(type)?"Dịch vụ đã hoàn tất, cửa hàng sẽ bàn giao PC cho bạn.":"PC đã lắp xong và kiểm tra đạt. Cửa hàng sẽ bàn giao cho bạn.","ASSEMBLY",assemblyId);return null;
+            com.google.gson.JsonObject a=fourSome.util.JsonTableAccess.find(uow.table("assembly_orders"),"assembly_id",assemblyId);
+            if(a==null)return "Không tìm thấy đơn lắp ráp!";
+            String cur=jsonString(a,"status"),type=jsonString(a,"assembly_type");int uid=jsonInt(a,"user_id");
+            boolean notApplicable = false;
+            if(isServiceType(type)){
+                if(!"IN_PROGRESS".equals(cur))return "Đơn phải đang thực hiện mới hoàn tất được!";
+            }else{
+                if(!"TESTING".equals(cur))return "Chỉ hoàn tất khi đơn đang kiểm tra!";
+                Report report=getReport(assemblyId);
+                if(report==null)return "Hãy lưu báo cáo kiểm tra trước khi hoàn tất!";
+                notApplicable = "NOT_APPLICABLE".equals(report.finalResult) && !fullTest;
+                if(!"PASSED".equals(report.finalResult) && !notApplicable)
+                    return "Chỉ hoàn tất khi báo cáo đã Đạt; cấu hình thiếu bộ linh kiện cơ bản thì có thể lưu N/A.";
+            }
+            a.addProperty("status","COMPLETED");
+            uow.commit("Complete assembly #"+assemblyId);
+            String message=isServiceType(type)?"Dịch vụ đã hoàn tất, cửa hàng sẽ bàn giao PC cho bạn."
+                    :(notApplicable?"Đã hoàn tất lắp ráp; bộ linh kiện chưa đủ để chạy bài kiểm tra toàn hệ thống (N/A).":"PC đã lắp xong và kiểm tra đạt. Cửa hàng sẽ bàn giao cho bạn.");
+            notify.send(uid,"SYSTEM","Lắp ráp #"+assemblyId,message,"ASSEMBLY",assemblyId);
+            return null;
         }catch(Exception e){e.printStackTrace();return "Lỗi hệ thống, vui lòng thử lại!";}
     }
 
@@ -527,15 +704,17 @@ public class AssemblyService {
     public String handOver(int assemblyId){
         try(fourSome.util.JsonUnitOfWork uow=fourSome.util.JsonUnitOfWork.begin()){
             com.google.gson.JsonObject a=fourSome.util.JsonTableAccess.find(uow.table("assembly_orders"),"assembly_id",assemblyId);if(a==null)return "Không tìm thấy đơn lắp ráp!";String cur=jsonString(a,"status"),type=jsonString(a,"assembly_type");int uid=jsonInt(a,"user_id");
-            if(!"COMPLETED".equals(cur))return "Chỉ bàn giao khi đơn đã hoàn tất!";if(!isServiceType(type)&&photos(assemblyId).isEmpty())return "Hãy tải ít nhất 1 ảnh PC hoàn thiện trước khi bàn giao!";
+            if(!"COMPLETED".equals(cur))return "Chỉ bàn giao khi đơn đã hoàn tất!";if(!isServiceType(type)&&!hasCompletePcSource(uid,jsonNullableInt(a,"order_id"),jsonNullableInt(a,"build_id")))return "Đơn nguồn không có đủ linh kiện để tạo thành một PC hoàn chỉnh. Không thể bàn giao dưới dạng PC lắp ráp; vui lòng kiểm tra lại đơn hàng/cấu hình với cửa hàng.";if(!isServiceType(type)&&photos(assemblyId).isEmpty())return "Hãy tải ít nhất 1 ảnh PC hoàn thiện trước khi bàn giao!";
             a.addProperty("status","HANDED_OVER");a.addProperty("handed_over_at",LocalDateTime.now().toString());uow.commit("Hand over assembly #"+assemblyId);
             notify.send(uid,"SYSTEM","Lắp ráp #"+assemblyId,"Cửa hàng đã bàn giao PC cho bạn. Cảm ơn bạn đã sử dụng dịch vụ – hãy để lại đánh giá nhé!","ASSEMBLY",assemblyId);return null;
         }catch(Exception e){e.printStackTrace();return "Lỗi hệ thống, vui lòng thử lại!";}
     }
     private static Integer jsonNullableInt(com.google.gson.JsonObject row, String key) { try { return !row.has(key) || row.get(key).isJsonNull() ? null : row.get(key).getAsInt(); } catch(Exception e){ return null; } }
+    private static Boolean jsonNullableBoolean(com.google.gson.JsonObject row, String key) { try { return !row.has(key) || row.get(key).isJsonNull() ? null : row.get(key).getAsBoolean(); } catch(Exception e){ return null; } }
     private static int jsonInt(com.google.gson.JsonObject row, String key) { try { return row.has(key) && !row.get(key).isJsonNull() ? row.get(key).getAsInt() : 0; } catch(Exception e){ return 0; } }
     private static String jsonString(com.google.gson.JsonObject row, String key) { try { return row.has(key) && !row.get(key).isJsonNull() ? row.get(key).getAsString() : null; } catch(Exception e){ return null; } }
     private static double jsonDouble(com.google.gson.JsonObject row, String key) { try { return row.has(key) && !row.get(key).isJsonNull() ? row.get(key).getAsDouble() : 0d; } catch(Exception e){ return 0d; } }
     private static java.sql.Timestamp jsonTimestamp(com.google.gson.JsonObject row, String key) { String v=jsonString(row,key); if(v==null)return null; try{return java.sql.Timestamp.valueOf(v.replace('T',' ').substring(0, Math.min(19,v.replace('T',' ').length())));}catch(Exception e){try{return java.sql.Timestamp.from(java.time.Instant.parse(v));}catch(Exception ignored){return null;}} }
     private static void putJsonInt(com.google.gson.JsonObject row,String key,Integer value){if(value==null)row.add(key,com.google.gson.JsonNull.INSTANCE);else row.addProperty(key,value);}
+    private static void putJsonBoolean(com.google.gson.JsonObject row,String key,Boolean value){if(value==null)row.add(key,com.google.gson.JsonNull.INSTANCE);else row.addProperty(key,value);}
 }

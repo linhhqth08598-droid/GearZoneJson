@@ -252,7 +252,7 @@ public class UserServlet extends HttpServlet {
                 String ward = request.getParameter("ward");
                 String detail = request.getParameter("detailedAddress");
                 if (!fourSome.util.Validator.lengthBetween(name, 2, 100)) error = "Tên người nhận phải từ 2 đến 100 ký tự!";
-                else if (!fourSome.util.Validator.isPhoneVN(phone)) error = "Số điện thoại người nhận không hợp lệ (VD: 0912345678)!";
+                else if (!fourSome.util.Validator.isPhoneVN(phone)) error = "Số điện thoại người nhận không hợp lệ (VD: 0912345678 hoặc 0333588329)!";
                 else if (!fourSome.util.Validator.lengthBetween(province, 1, 100)) error = "Vui lòng nhập Tỉnh / Thành phố!";
                 else if (!fourSome.util.Validator.lengthBetween(ward, 1, 100)) error = "Vui lòng nhập Phường / Xã!";
                 else if (!fourSome.util.Validator.lengthBetween(detail, 3, 255)) error = "Địa chỉ chi tiết phải từ 3 đến 255 ký tự!";
@@ -260,7 +260,7 @@ public class UserServlet extends HttpServlet {
 
                 ShippingAddresses a = new ShippingAddresses();
                 a.setRecipientName(name.trim());
-                a.setPhone(phone.trim());
+                a.setPhone(fourSome.util.Validator.normalizePhoneVN(phone));
                 a.setProvince(province.trim());
                 a.setWard(ward.trim());
                 a.setDetailedAddress(fourSome.util.FormatUtil.cleanAddress(detail));

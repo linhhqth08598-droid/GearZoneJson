@@ -32,16 +32,26 @@
     <c:remove var="error" scope="session"/>
 </c:if>
 
+<style>
+.supplier-return-filters{display:grid;grid-template-columns:minmax(280px,2fr) repeat(2,minmax(190px,1fr));gap:16px;align-items:end}
+.supplier-return-filters .filter-field{min-width:0}
+.supplier-return-filters > .col-12{grid-column:1 / -1;width:auto;min-width:0}
+.supplier-return-filters > .col-12 > span{margin-left:auto;text-align:right;max-width:100%;white-space:normal}
+.supplier-return-filters .form-label{white-space:nowrap}
+@media(max-width:900px){.supplier-return-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.supplier-return-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.supplier-return-filters{grid-template-columns:1fr}}
+</style>
 <div class="card shadow-sm border-0 rounded-4 mb-3">
     <div class="card-body p-4">
-        <form method="GET" action="${pageContext.request.contextPath}/admin/supplier-returns" class="row g-3 align-items-end">
-            <div class="col-lg-4 col-md-6">
+        <form method="GET" action="${pageContext.request.contextPath}/admin/supplier-returns" class="supplier-return-filters">
+            <div class="filter-field">
                 <label class="form-label fw-semibold" for="returnKeyword">Tìm kiếm</label>
                 <input id="returnKeyword" type="search" name="keyword" class="form-control"
                        value="<c:out value='${filterKeyword}'/>"
                        placeholder="Mã phiếu, tên NCC, mã PO, SKU, tên linh kiện, lý do...">
             </div>
-            <div class="col-lg-2 col-md-6">
+            <div class="filter-field">
                 <label class="form-label fw-semibold" for="returnSupplier">Nhà cung cấp</label>
                 <select id="returnSupplier" name="supplierId" class="form-select">
                     <option value="">Tất cả NCC</option>
@@ -52,7 +62,7 @@
                     </c:forEach>
                 </select>
             </div>
-            <div class="col-lg-2 col-md-6">
+            <div class="filter-field">
                 <label class="form-label fw-semibold" for="returnStatus">Trạng thái</label>
                 <select id="returnStatus" name="status" class="form-select">
                     <option value="">Tất cả trạng thái</option>
@@ -62,7 +72,7 @@
                     <option value="REJECTED" ${filterStatus == 'REJECTED' ? 'selected' : ''}>Từ chối</option>
                 </select>
             </div>
-            <div class="col-lg-2 col-md-6">
+            <div class="filter-field">
                 <label class="form-label fw-semibold" for="returnDefect">Loại lỗi</label>
                 <select id="returnDefect" name="defectType" class="form-select">
                     <option value="">Tất cả loại lỗi</option>
@@ -72,11 +82,11 @@
                     <option value="OTHER" ${filterDefectType == 'OTHER' ? 'selected' : ''}>Khác</option>
                 </select>
             </div>
-            <div class="col-lg-2 col-md-6">
+            <div class="filter-field">
                 <label class="form-label fw-semibold" for="returnFrom">Từ ngày</label>
                 <input id="returnFrom" type="date" name="dateFrom" class="form-control" value="<c:out value='${filterDateFrom}'/>">
             </div>
-            <div class="col-lg-2 col-md-6">
+            <div class="filter-field">
                 <label class="form-label fw-semibold" for="returnTo">Đến ngày</label>
                 <input id="returnTo" type="date" name="dateTo" class="form-control" value="<c:out value='${filterDateTo}'/>">
             </div>
@@ -85,7 +95,6 @@
                 <a href="${pageContext.request.contextPath}/admin/supplier-returns" class="btn btn-outline-secondary">
                     <i class="fas fa-undo me-1"></i> Xóa bộ lọc
                 </a>
-                <span class="text-muted small align-self-center ms-auto">Tìm theo mã phiếu, nhà cung cấp, PO, SKU, tên linh kiện hoặc lý do</span>
             </div>
         </form>
     </div>
@@ -180,4 +189,26 @@
     </div>
 </div>
 
+<script>
+(function(){
+    var form=document.querySelector('.supplier-return-filters');
+    var from=document.getElementById('returnFrom');
+    var to=document.getElementById('returnTo');
+    if(!form||!from||!to)return;
+    function syncBounds(){
+        to.min=from.value||'';
+        from.max=to.value||'';
+    }
+    from.addEventListener('change',function(){syncBounds();});
+    to.addEventListener('change',function(){syncBounds();});
+    form.addEventListener('submit',function(e){
+        if(from.value&&to.value&&from.value>to.value){
+            e.preventDefault();
+            alert('Ngày Từ ngày không được lớn hơn Đến ngày.');
+            from.focus();
+        }
+    });
+    syncBounds();
+})();
+</script>
 <jsp:include page="/views/components/footer.jsp" />

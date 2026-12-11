@@ -52,8 +52,23 @@ public class AssemblyServlet extends HttpServlet {
             request.getRequestDispatcher("/views/dungntth08581/user/assembly_detail.jsp").forward(request, response);
             return;
         }
-        request.setAttribute("assemblies", reviewService.getAssemblies(user.getUserId()));
-        request.getRequestDispatcher("/views/dungntth08581/user/assembly.jsp").forward(request, response);
+        java.util.List<java.util.Map<String,Object>> assemblies = new java.util.ArrayList<>(reviewService.getAssemblies(user.getUserId()));
+        String keyword = request.getParameter("keyword") == null ? "" : request.getParameter("keyword").trim().toLowerCase(java.util.Locale.ROOT);
+        String from = request.getParameter("from") == null ? "" : request.getParameter("from").trim();
+        String to = request.getParameter("to") == null ? "" : request.getParameter("to").trim();
+        String rating = request.getParameter("rating") == null ? "" : request.getParameter("rating").trim();
+        assemblies.removeIf(a -> {
+            String id=String.valueOf(a.get("assemblyId")), type=String.valueOf(a.get("type")), status=String.valueOf(a.get("status"));
+            if(!keyword.isEmpty()&&!id.contains(keyword)&&!type.toLowerCase(java.util.Locale.ROOT).contains(keyword)&&!status.toLowerCase(java.util.Locale.ROOT).contains(keyword))return true;
+            Object scheduled=a.get("scheduledDateFilter");String day=scheduled==null?"":String.valueOf(scheduled);
+            if(!from.isEmpty()&&(day.length()<10||day.substring(0,10).compareTo(from)<0))return true;
+            if(!to.isEmpty()&&(day.length()<10||day.substring(0,10).compareTo(to)>0))return true;
+            Object stars=a.get("rating");if("unrated".equals(rating))return stars!=null;
+            if(!rating.isEmpty())return stars==null||!rating.equals(String.valueOf(stars));return false;
+        });
+        request.setAttribute("assemblies",assemblies);request.setAttribute("keyword",keyword);
+        request.setAttribute("from",from);request.setAttribute("to",to);request.setAttribute("rating",rating);
+        request.getRequestDispatcher("/views/dungntth08581/user/assembly.jsp").forward(request,response);
     }
 
     @Override

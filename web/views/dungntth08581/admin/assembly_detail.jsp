@@ -35,11 +35,11 @@
     </div>
 
     <c:if test="${not empty sessionScope.message}">
-        <div class="alert alert-success alert-dismissible fade show"><c:out value="${sessionScope.message}"/><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        <div class="alert alert-success alert-dismissible fade show assembly-flash" style="position:relative;padding-right:3rem;"><c:out value="${sessionScope.message}"/><button type="button" class="btn-close" data-bs-dismiss="alert" style="position:absolute;top:.75rem;right:.75rem;"></button></div>
         <c:remove var="message" scope="session"/>
     </c:if>
     <c:if test="${not empty sessionScope.error}">
-        <div class="alert alert-danger alert-dismissible fade show"><c:out value="${sessionScope.error}"/><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        <div class="alert alert-danger alert-dismissible fade show assembly-flash" style="position:relative;padding-right:3rem;"><c:out value="${sessionScope.error}"/><button type="button" class="btn-close" data-bs-dismiss="alert" style="position:absolute;top:.75rem;right:.75rem;"></button></div>
         <c:remove var="error" scope="session"/>
     </c:if>
 
@@ -54,7 +54,21 @@
                 <c:if test="${not empty a.note}"><div><strong>Ghi chú:</strong> <c:out value="${a.note}"/></div></c:if>
             </div></div>
 
-            <!-- UC 256: phân công kỹ thuật viên -->
+            <c:if test="${a.status == 'SCHEDULED'}">
+<div class="card border-0 shadow-sm rounded-4 mb-3"><div class="card-body p-3">
+<h6 class="fw-bold">X&#225;c nh&#7853;n l&#7883;ch h&#7865;n</h6>
+<form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="mb-3">
+<input type="hidden" name="id" value="${a.assemblyId}"><input type="hidden" name="action" value="confirm"><input type="hidden" name="detail" value="1">
+<label class="form-label small">Ng&#224;y gi&#7901; m&#7899;i (kh&#244;ng b&#7855;t bu&#7897;c)</label><input type="datetime-local" name="when" class="form-control mb-2">
+<div class="form-text mb-2">&#272;&#7875; tr&#7889;ng &#273;&#7875; gi&#7919; nguy&#234;n l&#7883;ch kh&#225;ch &#273;&#227; ch&#7885;n. Ch&#7881; nh&#7853;p ng&#224;y gi&#7901; m&#7899;i khi c&#7847;n &#273;&#7893;i l&#7883;ch h&#7865;n.</div>
+<button type="submit" class="btn btn-success w-100">X&#225;c nh&#7853;n l&#7883;ch</button></form>
+<form action="${pageContext.request.contextPath}/admin/assembly" method="POST" onsubmit="return confirm('T&#7915; ch&#7889;i l&#7883;ch d&#7883;ch v&#7909; n&#224;y?');">
+<input type="hidden" name="id" value="${a.assemblyId}"><input type="hidden" name="action" value="reject"><input type="hidden" name="detail" value="1">
+<label class="form-label small">L&#253; do t&#7915; ch&#7889;i</label><textarea name="reason" class="form-control mb-2" rows="2" minlength="5" required></textarea>
+<button type="submit" class="btn btn-outline-danger w-100">T&#7915; ch&#7889;i l&#7883;ch</button></form>
+</div></div></c:if>
+
+<!-- UC 256: phân công kỹ thuật viên -->
             <div class="card border-0 shadow-sm rounded-4 mb-3"><div class="card-body p-3">
                 <h6 class="fw-bold">Kỹ thuật viên: <c:out value="${empty a.technicianName ? 'chưa phân công' : a.technicianName}"/></h6>
                 <c:if test="${a.status == 'CONFIRMED' || a.status == 'IN_PROGRESS' || a.status == 'TESTING'}">
@@ -96,11 +110,18 @@
                     </c:choose>
                 </c:if>
                 <c:if test="${a.status == 'TESTING'}">
-                    <div class="small text-muted mb-2">Nhập báo cáo kiểm tra (kết luận Đạt) rồi bấm Hoàn tất.</div>
-                    <form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="m-0" onsubmit="return confirm('Hoàn tất đơn lắp ráp này?');">
-                        <input type="hidden" name="id" value="${a.assemblyId}"><input type="hidden" name="action" value="complete"><input type="hidden" name="detail" value="1">
-                        <button type="submit" class="btn btn-success">Hoàn tất</button>
-                    </form>
+                    <div class="small text-muted mb-2">Lưu báo cáo Đạt; nếu thiếu bộ linh kiện kiểm tra, có thể lưu N/A. Chỉ sau đó mới hoàn tất.</div>
+                    <c:choose>
+                        <c:when test="${not empty report && (report.finalResult == 'PASSED' || (!fullTestApplicable && report.finalResult == 'NOT_APPLICABLE'))}">
+                            <form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="m-0" onsubmit="return confirm('Hoàn tất đơn lắp ráp này?');">
+                                <input type="hidden" name="id" value="${a.assemblyId}"><input type="hidden" name="action" value="complete"><input type="hidden" name="detail" value="1">
+                                <button type="submit" class="btn btn-success">${report.finalResult == 'NOT_APPLICABLE' ? 'Hoàn tất (N/A)' : 'Hoàn tất'}</button>
+                            </form>
+                        </c:when>
+                        <c:otherwise>
+                            <button type="button" class="btn btn-success" disabled title="Cần lưu báo cáo hợp lệ trước">Hoàn tất (chưa đủ điều kiện)</button>
+                        </c:otherwise>
+                    </c:choose>
                 </c:if>
                 <c:if test="${a.status == 'COMPLETED'}">
                     <div class="small text-muted mb-2"><c:if test="${!isService}">Cần ít nhất 1 ảnh PC hoàn thiện mới bàn giao được.</c:if></div>
@@ -184,34 +205,62 @@
             <!-- UC 259–266: báo cáo kiểm tra sau lắp -->
             <div class="card border-0 shadow-sm rounded-4 mt-3"><div class="card-body p-3">
                 <h6 class="fw-bold">Báo cáo kiểm tra
-                    <c:if test="${not empty report}"><span class="badge ${report.finalResult == 'PASSED' ? 'bg-success' : 'bg-danger'} ms-2">${report.finalResult == 'PASSED' ? 'Đạt' : 'Không đạt'}</span></c:if></h6>
+                    <c:if test="${not empty report}"><span class="badge ${report.finalResult == 'PASSED' ? 'bg-success' : (report.finalResult == 'NOT_APPLICABLE' ? 'bg-secondary' : 'bg-danger')} ms-2">${report.finalResult == 'PASSED' ? 'Đạt' : (report.finalResult == 'NOT_APPLICABLE' ? 'N/A' : 'Không đạt')}</span></c:if></h6>
                 <c:choose>
                 <c:when test="${a.status == 'TESTING'}">
                 <form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="row g-2 m-0">
                     <input type="hidden" name="id" value="${a.assemblyId}"><input type="hidden" name="action" value="saveReport"><input type="hidden" name="detail" value="1">
                     <div class="col-md-6"><label class="form-label small text-muted mb-1">Khởi động (UC 260)</label>
-                        <select name="boot" class="form-select"><option value="1" ${empty report || report.bootPassed ? 'selected' : ''}>Đạt</option><option value="0" ${not empty report && !report.bootPassed ? 'selected' : ''}>Không đạt</option></select></div>
-                    <div class="col-md-6"><label class="form-label small text-muted mb-1">Test ổn định (UC 263) <span class="text-danger">*</span></label>
-                        <div class="input-group"><select name="stable" class="form-select"><option value="1" ${empty report || report.stabilityPassed ? 'selected' : ''}>Đạt</option><option value="0" ${not empty report && !report.stabilityPassed ? 'selected' : ''}>Không đạt</option></select>
-                        <input type="number" name="stableMin" min="0" max="1440" class="form-control" placeholder="Số phút" value="${report.stabilityMinutes}" required></div></div>
-                    <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1">CPU nghỉ °C <span class="text-danger">*</span></label><input type="number" name="cpuIdle" min="0" max="150" class="form-control" value="${report.cpuIdle}" required></div>
-                    <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1">CPU tải °C <span class="text-danger">*</span></label><input type="number" name="cpuLoad" min="0" max="150" class="form-control" value="${report.cpuLoad}" required></div>
-                    <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1">GPU nghỉ °C <span class="text-danger">*</span></label><input type="number" name="gpuIdle" min="0" max="150" class="form-control" value="${report.gpuIdle}" required></div>
-                    <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1">GPU tải °C <span class="text-danger">*</span></label><input type="number" name="gpuLoad" min="0" max="150" class="form-control" value="${report.gpuLoad}" required></div>
-                    <div class="col-md-6"><label class="form-label small text-muted mb-1">Cinebench – CPU (UC 264)</label><input type="number" name="cinebench" min="0" class="form-control" value="${report.cinebench}"></div>
-                    <div class="col-md-6"><label class="form-label small text-muted mb-1">3DMark – GPU (UC 265)</label><input type="number" name="dmark" min="0" class="form-control" value="${report.dmark}"></div>
+                        <select name="boot" class="form-select">
+                            <option value="1" ${not empty report && report.bootPassed == true ? 'selected' : (empty report && fullTestApplicable ? 'selected' : '')}>Đạt</option>
+                            <option value="0" ${not empty report && report.bootPassed == false ? 'selected' : ''}>Không đạt</option>
+                            <c:if test="${not fullTestApplicable}"><option value="NA" ${empty report || empty report.bootPassed ? 'selected' : ''}>N/A – Không áp dụng</option></c:if>
+                        </select></div>
+                    <div class="col-md-6"><label class="form-label small text-muted mb-1">Test ổn định (UC 263)</label>
+                        <div class="input-group"><select name="stable" class="form-select">
+                            <option value="1" ${not empty report && report.stabilityPassed == true ? 'selected' : (empty report && fullTestApplicable ? 'selected' : '')}>Đạt</option>
+                            <option value="0" ${not empty report && report.stabilityPassed == false ? 'selected' : ''}>Không đạt</option>
+                            <c:if test="${not fullTestApplicable}"><option value="NA" ${empty report || empty report.stabilityPassed ? 'selected' : ''}>N/A</option></c:if>
+                        </select>
+                        <input type="number" id="stableMin" name="stableMin" min="1" max="1440" class="form-control" placeholder="Minutes (required when PASS)" value="${report.stabilityMinutes}"></div></div>
+                    <div class="col-12 small text-muted">Nhiệt độ: nhập số °C hoặc để trống/N/A khi không áp dụng. Với cấu hình đủ CPU + mainboard + RAM + PSU + VGA, bốn mức nhiệt độ và thời lượng test là bắt buộc.</div>
+                    <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1">CPU nghỉ °C</label><input type="text" inputmode="numeric" name="cpuIdle" class="form-control" placeholder="°C / N/A" value="${report.cpuIdle}"></div>
+                    <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1">CPU tải °C</label><input type="text" inputmode="numeric" name="cpuLoad" class="form-control" placeholder="°C / N/A" value="${report.cpuLoad}"></div>
+                    <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1">GPU nghỉ °C</label><input type="text" inputmode="numeric" name="gpuIdle" class="form-control" placeholder="°C / N/A" value="${report.gpuIdle}"></div>
+                    <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1">GPU tải °C</label><input type="text" inputmode="numeric" name="gpuLoad" class="form-control" placeholder="°C / N/A" value="${report.gpuLoad}"></div>
+                    <div class="col-md-6"><label class="form-label small text-muted mb-1">Cinebench – CPU (UC 264)</label><input type="text" inputmode="numeric" pattern="[0-9]*" name="cinebench" class="form-control" placeholder="VD: 15800 pts" value="${report.cinebench}"></div>
+                    <div class="col-md-6"><label class="form-label small text-muted mb-1">3DMark – GPU (UC 265)</label><input type="text" inputmode="numeric" pattern="[0-9]*" name="dmark" class="form-control" placeholder="VD: 24500 pts" value="${report.dmark}"></div>
                     <div class="col-12"><label class="form-label small text-muted mb-1">Ghi chú (tối đa 500 ký tự)</label><input type="text" name="note" maxlength="500" class="form-control" value="<c:out value='${report.note}'/>"></div>
                     <div class="col-md-6"><label class="form-label small text-muted mb-1">Kết luận (UC 266) <span class="text-danger">*</span></label>
-                        <select name="finalResult" class="form-select" required><option value="PASSED" ${empty report || report.finalResult == 'PASSED' ? 'selected' : ''}>Đạt</option><option value="FAILED" ${report.finalResult == 'FAILED' ? 'selected' : ''}>Không đạt</option></select></div>
+                        <select name="finalResult" class="form-select" required>
+                            <option value="PASSED" ${fullTestApplicable && (empty report || report.finalResult == 'PASSED') ? 'selected' : ''}>Đạt</option>
+                            <option value="FAILED" ${fullTestApplicable && report.finalResult == 'FAILED' ? 'selected' : ''}>Không đạt</option>
+                            <c:if test="${not fullTestApplicable}"><option value="NOT_APPLICABLE" ${empty report || report.finalResult == 'NOT_APPLICABLE' ? 'selected' : ''}>N/A – Chưa đủ bộ linh kiện kiểm tra</option></c:if>
+                        </select></div>
                     <div class="col-md-6 d-flex align-items-end"><button type="submit" class="btn btn-primary w-100">Lưu báo cáo</button></div>
                 </form>
+                <script>
+                    (function () {
+                        const stableSelect = document.querySelector('select[name="stable"]');
+                        const stableMinutes = document.getElementById('stableMin');
+                        const fullTestApplicable = ${fullTestApplicable ? 'true' : 'false'};
+                        function syncStableMinutesRequired() {
+                            if (!stableSelect || !stableMinutes) return;
+                            const required = fullTestApplicable && stableSelect.value === '1';
+                            stableMinutes.required = required;
+                            stableMinutes.min = '1';
+                        }
+                        if (stableSelect) stableSelect.addEventListener('change', syncStableMinutesRequired);
+                        syncStableMinutesRequired();
+                    })();
+                </script>
                 </c:when>
                 <c:otherwise>
                     <c:if test="${empty report}"><div class="text-muted small">Chưa có báo cáo kiểm tra.</div></c:if>
                     <c:if test="${not empty report}">
                     <table class="table table-sm mb-0">
-                        <tr><td>Khởi động</td><td>${report.bootPassed ? 'Đạt' : 'Không đạt'}</td><td>Ổn định</td><td>${report.stabilityPassed ? 'Đạt' : 'Không đạt'} (${report.stabilityMinutes} phút)</td></tr>
-                        <tr><td>CPU nghỉ / tải</td><td>${report.cpuIdle}° / ${report.cpuLoad}°C</td><td>GPU nghỉ / tải</td><td>${report.gpuIdle}° / ${report.gpuLoad}°C</td></tr>
+                        <tr><td>Khởi động</td><td>${empty report.bootPassed ? 'N/A' : (report.bootPassed ? 'Đạt' : 'Không đạt')}</td><td>Ổn định</td><td>${empty report.stabilityPassed ? 'N/A' : (report.stabilityPassed ? 'Đạt' : 'Không đạt')} (${empty report.stabilityMinutes ? 'N/A' : report.stabilityMinutes} phút)</td></tr>
+                        <tr><td>CPU nghỉ / tải</td><td>${empty report.cpuIdle ? 'N/A' : report.cpuIdle}° / ${empty report.cpuLoad ? 'N/A' : report.cpuLoad}°C</td><td>GPU nghỉ / tải</td><td>${empty report.gpuIdle ? 'N/A' : report.gpuIdle}° / ${empty report.gpuLoad ? 'N/A' : report.gpuLoad}°C</td></tr>
                         <tr><td>Cinebench</td><td>${empty report.cinebench ? '—' : report.cinebench}</td><td>3DMark</td><td>${empty report.dmark ? '—' : report.dmark}</td></tr>
                         <c:if test="${not empty report.note}"><tr><td>Ghi chú</td><td colspan="3"><c:out value="${report.note}"/></td></tr></c:if>
                     </table></c:if>

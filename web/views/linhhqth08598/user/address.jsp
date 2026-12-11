@@ -3,6 +3,7 @@
 
 <jsp:include page="/views/components/header.jsp" />
 <jsp:include page="/views/components/sidebar.jsp" />
+<style>.address-flash{position:relative;padding-right:3rem}.address-flash>.btn-close{position:absolute;top:.5rem;right:.5rem;bottom:auto;transform:none}</style>
 
 <!-- NỘI DUNG CHÍNH (Đặt trực tiếp, không bọc row/container vì đã có user-content) -->
 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -13,14 +14,14 @@
 </div>
 
 <c:if test="${not empty sessionScope.message}">
-    <div class="alert alert-success alert-dismissible fade show">
+    <div class="alert alert-success alert-dismissible fade show address-flash">
         <i class="fas fa-check-circle me-1"></i> <c:out value='${sessionScope.message}'/>
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
     <c:remove var="message" scope="session"/>
 </c:if>
 <c:if test="${not empty sessionScope.error}">
-    <div class="alert alert-danger alert-dismissible fade show">
+    <div class="alert alert-danger alert-dismissible fade show address-flash">
         <i class="fas fa-exclamation-circle me-1"></i> <c:out value='${sessionScope.error}'/>
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>

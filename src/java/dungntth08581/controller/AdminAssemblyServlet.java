@@ -37,12 +37,36 @@ public class AdminAssemblyServlet extends HttpServlet {
             request.setAttribute("used", service.usedParts(row.assemblyId));
             request.setAttribute("isService", AssemblyService.isServiceType(row.type));
             request.setAttribute("report", service.getReport(row.assemblyId));
+            request.setAttribute("fullTestApplicable", service.hasCompleteTestPlatform(row.assemblyId));
             request.setAttribute("photos", service.photos(row.assemblyId));
             request.getRequestDispatcher("/views/dungntth08581/admin/assembly_detail.jsp").forward(request, response);
             return;
         }
         String status = request.getParameter("status");
-        List<AssemblyService.Row> all = service.listForAdmin(status);
+        String keyword = request.getParameter("keyword") == null ? "" : request.getParameter("keyword").trim().toLowerCase(java.util.Locale.ROOT);
+        String from = request.getParameter("from") == null ? "" : request.getParameter("from").trim();
+        String to = request.getParameter("to") == null ? "" : request.getParameter("to").trim();
+        String rating = request.getParameter("rating") == null ? "" : request.getParameter("rating").trim();
+        List<AssemblyService.Row> all = new java.util.ArrayList<>(service.listForAdmin(status));
+        all.removeIf(r -> {
+            String hay = (r.assemblyId + " " + r.customerName + " " + r.phone + " " + r.getTypeLabel() + " " + r.status + " " + r.orderId + " " + r.buildId).toLowerCase(java.util.Locale.ROOT);
+            if (!keyword.isEmpty() && !hay.contains(keyword)) return true;
+            String day = r.scheduledDate == null ? "" : r.scheduledDate.toLocalDateTime().toLocalDate().toString();
+            if (!from.isEmpty() && (day.isEmpty() || day.compareTo(from) < 0)) return true;
+            if (!to.isEmpty() && (day.isEmpty() || day.compareTo(to) > 0)) return true;
+            if ("unrated".equals(rating)) return r.customerRating != null;
+            if (!rating.isEmpty()) return r.customerRating == null || !rating.equals(String.valueOf(r.customerRating));
+            return false;
+        });
+        request.setAttribute("keyword", keyword); request.setAttribute("from", from);
+        request.setAttribute("to", to); request.setAttribute("rating", rating);
+        java.util.List<String> pageFilters = new java.util.ArrayList<>();
+        if (status != null && !status.isEmpty()) pageFilters.add("status=" + java.net.URLEncoder.encode(status, java.nio.charset.StandardCharsets.UTF_8));
+        if (!keyword.isEmpty()) pageFilters.add("keyword=" + java.net.URLEncoder.encode(keyword, java.nio.charset.StandardCharsets.UTF_8));
+        if (!from.isEmpty()) pageFilters.add("from=" + java.net.URLEncoder.encode(from, java.nio.charset.StandardCharsets.UTF_8));
+        if (!to.isEmpty()) pageFilters.add("to=" + java.net.URLEncoder.encode(to, java.nio.charset.StandardCharsets.UTF_8));
+        if (!rating.isEmpty()) pageFilters.add("rating=" + java.net.URLEncoder.encode(rating, java.nio.charset.StandardCharsets.UTF_8));
+        request.setAttribute("paginationUrl", "/admin/assembly" + (pageFilters.isEmpty() ? "" : "?" + String.join("&", pageFilters)));
         PaginationUtil page = new PaginationUtil(request.getParameter("page"), Constants.ADMIN_PAGE_SIZE, all.size());
         request.setAttribute("rows", page.slice(all));
         request.setAttribute("pagination", page);
@@ -77,9 +101,9 @@ public class AdminAssemblyServlet extends HttpServlet {
             else if ("addPart".equals(action)) err = service.addUsedPart(id, Integer.parseInt(request.getParameter("partId")), Integer.parseInt(request.getParameter("qty")), request.getParameter("serial"));
             else if ("removePart".equals(action)) err = service.removeUsedPart(id, Integer.parseInt(request.getParameter("usedId")));
             else if ("advance".equals(action)) err = service.advance(id, request.getParameter("next"));
-            else if ("saveReport".equals(action)) err = service.saveReport(id, "1".equals(request.getParameter("boot")),
+            else if ("saveReport".equals(action)) err = service.saveReport(id, request.getParameter("boot"),
                     request.getParameter("cpuIdle"), request.getParameter("cpuLoad"), request.getParameter("gpuIdle"), request.getParameter("gpuLoad"),
-                    "1".equals(request.getParameter("stable")), request.getParameter("stableMin"),
+                    request.getParameter("stable"), request.getParameter("stableMin"),
                     request.getParameter("cinebench"), request.getParameter("dmark"), request.getParameter("note"), request.getParameter("finalResult"));
             else if ("addPhoto".equals(action)) {
                 err = null;

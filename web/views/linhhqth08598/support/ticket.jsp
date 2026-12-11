@@ -90,9 +90,6 @@
                                 <label class="form-label fw-semibold">Loại yêu cầu</label>
                                 <select name="type" class="form-select" required>
                                     <option value="TECH_SUPPORT">Hỗ trợ kỹ thuật</option>
-                                    <option value="PART_QUESTION">Hỏi về linh kiện</option>
-                                    <option value="BUILD_CONSULTING">Tư vấn Build PC</option>
-                                    <option value="UPGRADE_CONSULTING">Tư vấn nâng cấp</option>
                                     <option value="COMPLAINT">Khiếu nại</option>
                                     <option value="PRODUCT_REPORT">Báo cáo sản phẩm lỗi</option>
                                 </select>
@@ -113,10 +110,28 @@
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">Mã PC hiện tại (tùy chọn)</label>
-                                <input type="number" name="currentPcId" class="form-control" min="1" placeholder="VD: 5">
+                                <input type="text" id="currentPcSearch" class="form-control" list="currentPcOptionsList" autocomplete="off" placeholder="Chọn hoặc nhập ID PC...">
+                                <input type="hidden" id="currentPcIdValue" name="currentPcId">
+                                <datalist id="currentPcOptionsList">
+                                    <c:forEach var="pc" items="${currentPcOptions}">
+                                        <option value="#PC-${pc.id} - <c:out value='${pc.label}'/> (${pc.status})" data-id="${pc.id}"></option>
+                                    </c:forEach>
+                                </datalist>
+                                <div id="currentPcValidation" class="form-text text-muted">Chọn PC trong danh sách hoặc nhập trực tiếp mã số.</div>
                             </div>
                         </div>
                         <div class="mb-3">
+<label class="form-label fw-semibold">Build ID (t&#249;y ch&#7885;n)</label>
+<input type="text" id="buildSearch" class="form-control" list="buildOptionsList" autocomplete="off" value="${prefillBuildId}" placeholder="Chọn hoặc nhập ID / tên cấu hình...">
+<input type="hidden" id="buildIdValue" name="buildId" value="${prefillBuildId}">
+<datalist id="buildOptionsList">
+    <c:forEach var="b" items="${buildOptions}">
+        <option value="#Build-${b.id} - <c:out value='${b.name}'/> (<fmt:formatNumber value="${b.totalPrice}" maxFractionDigits="0"/> đ)" data-id="${b.id}"></option>
+    </c:forEach>
+</datalist>
+<div id="buildValidation" class="form-text text-muted">Gõ tên cấu hình, giá hoặc mã ID để lọc danh sách; có thể nhập thẳng mã số.</div>
+</div>
+<div class="mb-3">
                             <label class="form-label fw-semibold">Tiêu đề</label>
                             <input type="text" name="subject" class="form-control" required placeholder="VD: Máy không lên nguồn...">
                         </div>
@@ -171,11 +186,11 @@
                                                             <div class="text-muted small mb-2">Chưa có tin nhắn phản hồi.</div>
                                                         </c:when>
                                                         <c:otherwise>
-                                                            <div class="d-flex flex-column gap-2 mb-3">
+                                                            <div class="d-flex flex-column gap-2 mb-3" data-user-chat-messages="${t.ticketId}" data-chat-endpoint="${pageContext.request.contextPath}/user/support">
                                                                 <c:forEach var="m" items="${msgs}">
                                                                     <div class="p-2 bg-white border rounded-3 small">
                                                                         <div class="d-flex justify-content-between text-muted mb-1">
-                                                                            <span>Người gửi #${m.senderId}</span>
+                                                                            <span><c:out value="${not empty m.senderType ? (m.senderType == 'STAFF' ? 'Nhân viên' : 'Bạn') : 'Người gửi'}"/>: <c:out value="${not empty m.senderName ? m.senderName : m.senderId}"/></span>
                                                                             <span><fmt:formatDate value="${m.createdAt}" pattern="dd/MM/yyyy HH:mm"/></span>
                                                                         </div>
                                                                         <div><c:out value='${m.message}'/></div>
@@ -202,6 +217,78 @@
             </div>
         </div>
     </div>
+<script>
+(function () {
+    function wirePicker(inputId, hiddenId, listId, helpId, prefix) {
+        var input = document.getElementById(inputId);
+        var hidden = document.getElementById(hiddenId);
+        var list = document.getElementById(listId);
+        var help = document.getElementById(helpId);
+        if (!input || !hidden || !list) return;
+        var options = Array.prototype.slice.call(list.querySelectorAll('option'));
+        function findById(id) {
+            return options.find(function (option) { return option.dataset.id === String(id); });
+        }
+        function sync() {
+            var raw = input.value.trim();
+            var match = options.find(function (option) { return option.value === raw; });
+            if (match) {
+                hidden.value = match.dataset.id || '';
+                if (help) help.textContent = 'Đã chọn mã ' + prefix + hidden.value + '.';
+                return true;
+            }
+            if (/^\d+$/.test(raw)) {
+                hidden.value = raw;
+                if (help) help.textContent = 'Đã nhập mã ' + prefix + raw + '; hệ thống sẽ kiểm tra quyền sở hữu khi gửi.';
+                return true;
+            }
+            hidden.value = '';
+            if (help) help.textContent = raw
+                ? 'Hãy chọn một kết quả trong danh sách hoặc nhập chính xác mã số.'
+                : 'Có thể bỏ trống hoặc gõ để tìm trong danh sách.';
+            return !raw;
+        }
+        input.addEventListener('input', sync);
+        input.addEventListener('change', sync);
+        if (/^\d+$/.test(input.value.trim())) {
+            var initial = findById(input.value.trim());
+            if (initial) input.value = initial.value;
+            sync();
+        }
+        var form = input.closest('form');
+        if (form) form.addEventListener('submit', function (event) {
+            if (!sync()) { event.preventDefault(); input.focus(); }
+        });
+    }
+    wirePicker('buildSearch', 'buildIdValue', 'buildOptionsList', 'buildValidation', 'Build-');
+    wirePicker('currentPcSearch', 'currentPcIdValue', 'currentPcOptionsList', 'currentPcValidation', 'PC-');
+})();
+</script>
 
-
+<script>document.addEventListener("DOMContentLoaded",function(){var id=new URLSearchParams(location.search).get("openTicket");if(id){var el=document.getElementById("collapse-"+id);if(el&&window.bootstrap){bootstrap.Collapse.getOrCreateInstance(el,{toggle:false}).show();setTimeout(function(){el.scrollIntoView({behavior:"smooth",block:"center"});},150);}}});</script>
+<script>
+(function(){
+ function render(box,rows){
+  box.innerHTML='';
+  rows.forEach(function(m){
+   var item=document.createElement('div');item.className='p-2 bg-white border rounded-3 small';
+   var meta=document.createElement('div');meta.className='d-flex justify-content-between text-muted mb-1';
+   var who=document.createElement('span');who.textContent=(m.senderType==='STAFF'?'Nhân viên - ':'Bạn - ')+(m.senderName||('#'+m.senderId));
+   var when=document.createElement('span');when.textContent=m.createdAt?new Date(m.createdAt).toLocaleString('vi-VN'):'';
+   meta.appendChild(who);meta.appendChild(when);
+   var body=document.createElement('div');body.style.whiteSpace='pre-wrap';body.textContent=m.message||'';
+   item.appendChild(meta);item.appendChild(body);
+   if(m.attachmentUrl){var a=document.createElement('a');a.href=m.attachmentUrl;a.target='_blank';a.rel='noopener';a.textContent='Mở tệp đính kèm';item.appendChild(a);}
+   box.appendChild(item);
+  });
+ }
+ async function poll(){
+  document.querySelectorAll('[data-user-chat-messages]').forEach(async function(box){
+   var id=box.getAttribute('data-user-chat-messages'),base=box.getAttribute('data-chat-endpoint');
+   try{var r=await fetch(base+'?action=messages&ticketId='+encodeURIComponent(id),{cache:'no-store'});if(r.ok)render(box,await r.json());}catch(e){}
+  });
+ }
+ poll();setInterval(poll,3000);
+})();
+</script>
 <jsp:include page="/views/components/footer.jsp" />

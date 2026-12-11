@@ -11,7 +11,7 @@
     </div>
 
     <c:if test="${not empty sessionScope.error}">
-        <div class="alert alert-danger alert-dismissible fade show"><c:out value="${sessionScope.error}"/><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        <div class="alert alert-danger alert-dismissible fade show" style="position:relative;padding-right:3rem;"><c:out value="${sessionScope.error}"/><button type="button" class="btn-close" data-bs-dismiss="alert" style="position:absolute;top:.5rem;right:.5rem;bottom:auto;transform:none;"></button></div>
         <c:remove var="error" scope="session"/>
     </c:if>
 
@@ -39,17 +39,19 @@
             <div class="row g-3 mb-4">
                 <div class="col-md-6">
                     <label class="form-label small text-muted">Từ đơn hàng đã đặt</label>
-                    <select name="orderId" class="form-select">
-                        <option value="">-- Không chọn --</option>
-                        <c:forEach var="o" items="${orders}"><option value="${o.id}"><c:out value="${o.label}"/></option></c:forEach>
-                    </select>
+                    <input type="text" id="assemblyOrderSearch" class="form-control" list="assemblyOrderOptions" autocomplete="off" placeholder="Gõ mã đơn hoặc chọn trong danh sách...">
+                    <input type="hidden" name="orderId" id="assemblyOrderId">
+                    <datalist id="assemblyOrderOptions">
+                        <c:forEach var="o" items="${orders}"><option value="${o.label} (#${o.id})"></option></c:forEach>
+                    </datalist>
                 </div>
                 <div class="col-md-6">
                     <label class="form-label small text-muted">Hoặc từ cấu hình PC đã lưu</label>
-                    <select name="buildId" class="form-select">
-                        <option value="">-- Không chọn --</option>
-                        <c:forEach var="b" items="${builds}"><option value="${b.id}"><c:out value="${b.label}"/></option></c:forEach>
-                    </select>
+                    <input type="text" id="assemblyBuildSearch" class="form-control" list="assemblyBuildOptions" autocomplete="off" placeholder="Gõ tên hoặc chọn cấu hình đã lưu...">
+                    <input type="hidden" name="buildId" id="assemblyBuildId">
+                    <datalist id="assemblyBuildOptions">
+                        <c:forEach var="b" items="${builds}"><option value="${b.label} (#${b.id})"></option></c:forEach>
+                    </datalist>
                 </div>
             </div>
 
@@ -69,4 +71,32 @@
     </div></div>
 </div>
 
+<script>
+(function(){
+    function bindSearch(inputId, hiddenId) {
+        var input=document.getElementById(inputId), hidden=document.getElementById(hiddenId);
+        if(!input||!hidden)return;
+        function sync(){
+            var value=input.value.trim(), match=value.match(/\(#?(\d+)\)\s*$|#(\d+)\s*$|^(\d+)$/);
+            hidden.value=match?(match[1]||match[2]||match[3]):'';
+            if(hidden.value){
+                var otherId=hiddenId==='assemblyOrderId'?'assemblyBuildId':'assemblyOrderId';
+                var otherInputId=hiddenId==='assemblyOrderId'?'assemblyBuildSearch':'assemblyOrderSearch';
+                document.getElementById(otherId).value='';
+                document.getElementById(otherInputId).value='';
+            }
+        }
+        input.addEventListener('input',sync); input.addEventListener('change',sync); input.addEventListener('blur',sync); sync();
+    }
+    bindSearch('assemblyOrderSearch','assemblyOrderId');
+    bindSearch('assemblyBuildSearch','assemblyBuildId');
+    document.querySelectorAll('input[name="type"]').forEach(function(r){
+        r.addEventListener('change',function(){
+            var isService=this.value==='PC_CLEANING'||this.value==='THERMAL_PASTE_REPLACEMENT';
+            ['assemblyOrderSearch','assemblyBuildSearch'].forEach(function(id){var el=document.getElementById(id);if(el){el.disabled=isService;if(isService)el.value='';}});
+            ['assemblyOrderId','assemblyBuildId'].forEach(function(id){var el=document.getElementById(id);if(el&&isService)el.value='';});
+        });
+    });
+})();
+</script>
 <jsp:include page="/views/components/footer.jsp" />

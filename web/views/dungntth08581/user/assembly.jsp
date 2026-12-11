@@ -11,15 +11,48 @@
 </div>
 
 <c:if test="${not empty sessionScope.message}">
-    <div class="alert alert-success alert-dismissible fade show"><c:out value='${sessionScope.message}'/>
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    <div class="alert alert-success alert-dismissible fade show assembly-flash" style="position:relative;padding-right:3rem;"><c:out value='${sessionScope.message}'/>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" style="position:absolute;top:.75rem;right:.75rem;"></button></div>
     <c:remove var="message" scope="session"/>
 </c:if>
 <c:if test="${not empty sessionScope.error}">
-    <div class="alert alert-danger alert-dismissible fade show"><c:out value='${sessionScope.error}'/>
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    <div class="alert alert-danger alert-dismissible fade show assembly-flash" style="position:relative;padding-right:3rem;"><c:out value='${sessionScope.error}'/>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" style="position:absolute;top:.75rem;right:.75rem;"></button></div>
     <c:remove var="error" scope="session"/>
 </c:if>
+<div class="card border-0 shadow-sm rounded-4 mb-3">
+    <div class="card-body p-3">
+        <form method="get" action="${pageContext.request.contextPath}/assembly" class="row g-2 align-items-end">
+            <div class="col-12 col-md-4 col-xl-5">
+                <label class="form-label small fw-semibold" for="assemblyKeyword">Tìm kiếm đơn lắp ráp</label>
+                <input id="assemblyKeyword" type="search" name="keyword" class="form-control"
+                       value="${keyword}" placeholder="Nhập mã đơn, loại dịch vụ hoặc trạng thái...">
+            </div>
+            <div class="col-6 col-md-3 col-xl-2">
+                <label class="form-label small fw-semibold" for="assemblyFrom">Từ ngày hẹn</label>
+                <input id="assemblyFrom" type="date" name="from" class="form-control" value="${from}">
+            </div>
+            <div class="col-6 col-md-3 col-xl-2">
+                <label class="form-label small fw-semibold" for="assemblyTo">Đến ngày hẹn</label>
+                <input id="assemblyTo" type="date" name="to" class="form-control" value="${to}">
+            </div>
+            <div class="col-8 col-md-2 col-xl-2">
+                <label class="form-label small fw-semibold" for="assemblyRating">Đánh giá</label>
+                <select id="assemblyRating" name="rating" class="form-select">
+                    <option value="">Tất cả</option>
+                    <option value="unrated" ${rating == 'unrated' ? 'selected' : ''}>Chưa đánh giá</option>
+                    <c:forEach var="star" begin="1" end="5">
+                        <option value="${star}" ${rating == star ? 'selected' : ''}>${star} sao</option>
+                    </c:forEach>
+                </select>
+            </div>
+            <div class="col-4 col-md-12 col-xl-1 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1" title="Lọc"><i class="fas fa-search"></i></button>
+                <a href="${pageContext.request.contextPath}/assembly" class="btn btn-outline-secondary" title="Xóa lọc"><i class="fas fa-rotate-left"></i></a>
+            </div>
+        </form>
+    </div>
+</div>
 
 <c:choose>
     <c:when test="${empty assemblies}">

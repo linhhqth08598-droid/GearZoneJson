@@ -67,8 +67,14 @@
                             <td><jsp:include page="/views/components/order_status_badge.jsp"><jsp:param name="status" value="${o.status}"/></jsp:include></td>
                             <td>
                                 <c:choose>
-                                    <c:when test="${o.refundedAmount > 0}"><span class="badge bg-success">Đã hoàn tiền</span><div class="small text-success">-<fmt:formatNumber value="${o.refundedAmount}" type="number" maxFractionDigits="0"/> ₫</div><div class="small fw-semibold">Thuần: <fmt:formatNumber value="${o.netAmount}" type="number" maxFractionDigits="0"/> ₫</div></c:when>
-                                    <c:when test="${o.returnCount > 0}"><span class="badge bg-warning text-dark">Có yêu cầu đổi trả</span><div class="small text-muted">${o.returnCount} yêu cầu</div></c:when>
+                                    <c:when test="${o.returnCount > 0}">
+                                        <span class="badge ${o.returnStatus == 'Đang xử lý đổi trả' ? 'bg-warning text-dark' : (o.returnStatus == 'Yêu cầu bị từ chối' ? 'bg-danger' : 'bg-success')}"><c:out value="${o.returnStatus}"/></span>
+                                        <c:if test="${o.refundedAmount > 0}">
+                                            <div class="small text-success">Đã hoàn: -<fmt:formatNumber value="${o.refundedAmount}" type="number" maxFractionDigits="0"/> ₫</div>
+                                            <div class="small fw-semibold">Thuần: <fmt:formatNumber value="${o.netAmount}" type="number" maxFractionDigits="0"/> ₫</div>
+                                        </c:if>
+                                        <div class="small text-muted">${o.returnCount} yêu cầu</div>
+                                    </c:when>
                                     <c:otherwise><span class="text-muted">—</span></c:otherwise>
                                 </c:choose>
                             </td>

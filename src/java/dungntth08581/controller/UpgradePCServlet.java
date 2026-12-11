@@ -69,13 +69,11 @@ public class UpgradePCServlet extends HttpServlet {
                     response.sendRedirect(request.getContextPath() + "/upgrade-pc");
                     return;
                 }
-                double histBudget = 0.0;
-                String rawHistBudget = request.getParameter("historyUpgradeBudget");
-                if (rawHistBudget != null && !rawHistBudget.trim().isEmpty()) {
-                    histBudget = Double.parseDouble(rawHistBudget.trim().replaceAll("[\\s.,_₫đĐ]", ""));
-                }
-                if (histBudget < 0 || histBudget > 500_000_000) {
-                    session.setAttribute("error", "Ngân sách nâng cấp phải từ 0 đến 500.000.000 đồng.");
+                UserCurrentPcs existingPc = upgradeService.getActiveCurrentPc(user.getUserId());
+                double histBudget = existingPc != null && existingPc.getUpgradeBudget() != null
+                        ? existingPc.getUpgradeBudget() : 10000000.0;
+                if (histBudget < 0) {
+                    session.setAttribute("error", "Ngân sách nâng cấp không được là số âm.");
                     response.sendRedirect(request.getContextPath() + "/upgrade-pc");
                     return;
                 }
@@ -118,8 +116,8 @@ public class UpgradePCServlet extends HttpServlet {
             if (rawBudget != null && !rawBudget.trim().isEmpty()) {
                 budget = Double.parseDouble(rawBudget.trim().replaceAll("[\\s.,_₫đĐ]", ""));
             }
-            if (budget < 0 || budget > 500_000_000) {
-                session.setAttribute("error", "Ngân sách nâng cấp phải từ 0 đến 500.000.000 đồng.");
+            if (budget < 0) {
+                session.setAttribute("error", "Ngân sách nâng cấp không được là số âm.");
                 response.sendRedirect(request.getContextPath() + "/upgrade-pc");
                 return;
             }

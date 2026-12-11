@@ -159,11 +159,14 @@
                                 <span class="badge ${g.status == 'ACTIVE' ? 'bg-success' : 'bg-secondary'}"><c:out value="${g.status}"/></span>
                             </td>
                             <td class="text-center">
+                                <div class="d-flex flex-column align-items-stretch gap-2">
+                                <button type="button" class="btn btn-sm btn-outline-primary w-100" data-bs-toggle="modal" data-bs-target="#editGame-${g.gameId}">S&#7917;a Game</button>
                                 <form action="${pageContext.request.contextPath}/admin/game" method="POST" class="d-inline">
                                     <input type="hidden" name="action" value="toggleStatus">
                                     <input type="hidden" name="gameId" value="${g.gameId}">
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Đổi trạng thái</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary w-100">Đổi trạng thái</button>
                                 </form>
+                                </div>
                             </td>
                         </tr>
                     </c:forEach>
@@ -203,9 +206,53 @@
                             <td class="text-end fw-bold text-primary"><c:out value="${b['avgFps']}"/> FPS</td>
                             <td class="text-center align-middle" style="width:150px;min-width:150px;">
                                 <div class="d-flex flex-column align-items-stretch gap-2 benchmark-actions">
-                                <details class="text-start">
-                                    <summary class="btn btn-sm btn-outline-primary">Sửa</summary>
-                                    <form action="${pageContext.request.contextPath}/admin/game" method="POST" class="border rounded p-2 mt-2" style="min-width:260px">
+                                <button type="button" class="btn btn-sm btn-outline-primary w-100" data-bs-toggle="modal" data-bs-target="#editBenchmark-${b['benchmarkId']}">S&#7917;a</button>
+                                <form action="${pageContext.request.contextPath}/admin/game" method="POST" class="mt-1">
+                                    <input type="hidden" name="action" value="toggleBenchmarkStatus"><input type="hidden" name="benchmarkId" value="${b['benchmarkId']}">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">${b['status'] == 'ACTIVE' ? 'Ẩn' : 'Hiện'}</button>
+                                </form>
+                                </div>
+                            </td>
+                        </tr>
+                    </c:forEach>
+                    <c:if test="${empty benchmarks}">
+                        <tr><td colspan="7" class="text-center text-muted py-3">Chưa có dữ liệu benchmark.</td></tr>
+                    </c:if>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<c:forEach var="g" items="${games}">
+<div class="modal fade" id="editGame-${g.gameId}" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
+<div class="modal-header"><h5 class="modal-title">S&#7917;a Game #${g.gameId}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><form action="${pageContext.request.contextPath}/admin/game" method="POST" class="border rounded p-2 mt-2 text-start">
+                                        <input type="hidden" name="action" value="saveGame">
+                                        <input type="hidden" name="gameId" value="${g.gameId}">
+                                        <input type="hidden" name="coverUrl" value="<c:out value='${g.coverUrl}'/>">
+                                        <label class="form-label small">Tên Game</label>
+                                        <input type="text" name="gameName" class="form-control form-control-sm mb-2" value="<c:out value='${g.gameName}'/>" required maxlength="150">
+                                        <label class="form-label small">Thể loại</label>
+                                        <input type="text" name="genre" class="form-control form-control-sm mb-2" value="<c:out value='${g.genre}'/>" maxlength="100">
+                                        <div class="row g-2">
+                                            <div class="col-6"><label class="form-label small">RAM tối thiểu</label><input type="number" name="minRamGb" class="form-control form-control-sm" min="1" value="${g.minRamGb}" required></div>
+                                            <div class="col-6"><label class="form-label small">RAM khuyến nghị</label><input type="number" name="recommendedRamGb" class="form-control form-control-sm" min="1" value="${g.recommendedRamGb}" required></div>
+                                            <div class="col-6"><label class="form-label small">CPU tối thiểu</label><input type="number" name="minCpuScore" class="form-control form-control-sm" min="0" value="${g.minCpuScore}"></div>
+                                            <div class="col-6"><label class="form-label small">CPU khuyến nghị</label><input type="number" name="recommendedCpuScore" class="form-control form-control-sm" min="0" value="${g.recommendedCpuScore}"></div>
+                                            <div class="col-6"><label class="form-label small">GPU tối thiểu</label><input type="number" name="minGpuScore" class="form-control form-control-sm" min="0" value="${g.minGpuScore}"></div>
+                                            <div class="col-6"><label class="form-label small">GPU khuyến nghị</label><input type="number" name="recommendedGpuScore" class="form-control form-control-sm" min="0" value="${g.recommendedGpuScore}"></div>
+                                        </div>
+                                        <label class="form-label small mt-2">Trạng thái</label>
+                                        <select name="status" class="form-select form-select-sm mb-2">
+                                            <option value="ACTIVE" ${g.status == 'ACTIVE' ? 'selected' : ''}>ACTIVE</option>
+                                            <option value="INACTIVE" ${g.status == 'INACTIVE' ? 'selected' : ''}>INACTIVE</option>
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-primary w-100">Lưu thay đổi</button>
+                                    </form></div>
+</div></div></div></c:forEach>
+<c:forEach var="b" items="${benchmarks}">
+<div class="modal fade" id="editBenchmark-${b['benchmarkId']}" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
+<div class="modal-header"><h5 class="modal-title">S&#7917;a FPS Benchmark #${b['benchmarkId']}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><form action="${pageContext.request.contextPath}/admin/game" method="POST" class="border rounded p-2 mt-2" style="min-width:260px">
                                         <input type="hidden" name="action" value="updateBenchmark">
                                         <input type="hidden" name="benchmarkId" value="${b['benchmarkId']}">
                                         <label class="form-label small">Game</label>
@@ -237,23 +284,7 @@
                                         </select>
                                         <label class="form-label small">FPS trung bình</label><input name="avgFps" type="number" min="1" class="form-control form-control-sm mb-2" value="${b['avgFps']}" required>
                                         <button type="submit" class="btn btn-sm btn-primary">Lưu thay đổi</button>
-                                    </form>
-                                </details>
-                                <form action="${pageContext.request.contextPath}/admin/game" method="POST" class="mt-1">
-                                    <input type="hidden" name="action" value="toggleBenchmarkStatus"><input type="hidden" name="benchmarkId" value="${b['benchmarkId']}">
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary">${b['status'] == 'ACTIVE' ? 'Ẩn' : 'Hiện'}</button>
-                                </form>
-                                </div>
-                            </td>
-                        </tr>
-                    </c:forEach>
-                    <c:if test="${empty benchmarks}">
-                        <tr><td colspan="7" class="text-center text-muted py-3">Chưa có dữ liệu benchmark.</td></tr>
-                    </c:if>
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
+                                    </form></div>
+</div></div></div></c:forEach>
 
 <jsp:include page="/views/components/footer.jsp" />

@@ -120,11 +120,11 @@
                             <td><c:out value="${item.reservedQuantity}"/></td>
                             <td class="fw-semibold text-success"><c:out value="${avail > 0 ? avail : 0}"/></td>
                             <td class="text-danger"><c:out value="${item.damagedQuantity}"/></td>
-                            <td><c:out value="${item.lowStockThreshold}"/></td>
+                            <td>30</td>
                             <td class="text-center">
                                 <c:choose>
-                                    <c:when test="${item.stockQuantity > item.lowStockThreshold}"><span class="badge bg-success">Ổn định</span></c:when>
-                                    <c:when test="${item.stockQuantity > 0}"><span class="badge bg-warning text-dark">Sắp hết</span></c:when>
+                                    <c:when test="${avail >= 30}"><span class="badge bg-success">Ổn định</span></c:when>
+                                    <c:when test="${avail > 0}"><span class="badge bg-warning text-dark">Sắp hết</span></c:when>
                                     <c:otherwise><span class="badge bg-danger">Hết hàng</span></c:otherwise>
                                 </c:choose>
                             </td>
