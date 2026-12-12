@@ -2,12 +2,14 @@
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
 <%@ taglib uri="jakarta.tags.functions" prefix="fn" %>
+<fmt:setTimeZone value="Asia/Ho_Chi_Minh"/>
 
 <jsp:include page="/views/components/admin_header.jsp" />
 <jsp:include page="/views/components/admin_sidebar.jsp" />
 
 <style>
 .warranty-claims-table{table-layout:fixed;width:100%}.warranty-claims-table th,.warranty-claims-table td{vertical-align:middle}.warranty-fault-summary{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.warranty-claims-table .warranty-actions{width:112px;white-space:nowrap}.warranty-claims-table .warranty-status{width:130px}.warranty-claims-table .warranty-fault{width:22%}.warranty-claims-table .warranty-part{width:23%}.warranty-claims-table .warranty-customer{width:15%}
+.gz-warranty-toast{position:fixed;top:84px;right:24px;z-index:1090;display:flex;align-items:center;gap:12px;max-width:min(440px,calc(100vw - 32px));padding:14px 18px;border-radius:14px;box-shadow:0 12px 34px rgba(15,23,42,.2);background:#fff;border-left:5px solid #198754;transition:opacity .25s ease,transform .25s ease}.gz-warranty-toast.error{border-left-color:#dc3545}.gz-warranty-toast.is-hidden{opacity:0;transform:translateY(-8px);pointer-events:none}.gz-warranty-toast .toast-message{flex:1;overflow-wrap:anywhere}.gz-warranty-toast .toast-close{border:0;background:transparent;font-size:1.2rem;line-height:1;color:#64748b}
 </style>
 <div class="container-fluid">
     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
@@ -15,23 +17,23 @@
         <form method="GET" action="${pageContext.request.contextPath}/admin/warranty" class="d-flex gap-2">
             <select name="status" class="form-select" onchange="this.form.submit()">
                 <option value="">Tất cả trạng thái</option>
-                <option value="PENDING" ${status == 'PENDING' ? 'selected' : ''}>Chờ tiếp nhận (PENDING)</option>
-                <option value="APPROVED" ${status == 'APPROVED' ? 'selected' : ''}>Đã duyệt (APPROVED)</option>
-                <option value="AT_SERVICE_CENTER" ${status == 'AT_SERVICE_CENTER' ? 'selected' : ''}>Đang ở trung tâm BH</option>
-                <option value="REPAIRED" ${status == 'REPAIRED' ? 'selected' : ''}>Đã sửa chữa (REPAIRED)</option>
-                <option value="REPLACED" ${status == 'REPLACED' ? 'selected' : ''}>Đã đổi mới (REPLACED)</option>
-                <option value="COMPLETED" ${status == 'COMPLETED' ? 'selected' : ''}>Hoàn tất (COMPLETED)</option>
-                <option value="REJECTED" ${status == 'REJECTED' ? 'selected' : ''}>Từ chối (REJECTED)</option>
+                <option value="PENDING" ${status == 'PENDING' ? 'selected' : ''}>Chờ tiếp nhận</option>
+                <option value="APPROVED" ${status == 'APPROVED' ? 'selected' : ''}>Đã duyệt tiếp nhận</option>
+                <option value="AT_SERVICE_CENTER" ${status == 'AT_SERVICE_CENTER' ? 'selected' : ''}>Đang gửi bảo hành hãng</option>
+                <option value="REPAIRED" ${status == 'REPAIRED' ? 'selected' : ''}>Đã sửa chữa</option>
+                <option value="REPLACED" ${status == 'REPLACED' ? 'selected' : ''}>Đã đổi mới</option>
+                <option value="COMPLETED" ${status == 'COMPLETED' ? 'selected' : ''}>Hoàn tất</option>
+                <option value="REJECTED" ${status == 'REJECTED' ? 'selected' : ''}>Từ chối bảo hành</option>
             </select>
         </form>
     </div>
 
     <c:if test="${not empty sessionScope.message}">
-        <div class="alert alert-success alert-dismissible fade show"><c:out value="${sessionScope.message}"/><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        <div class="gz-warranty-toast" data-gz-toast role="status"><i class="fas fa-circle-check text-success"></i><span class="toast-message"><c:out value="${sessionScope.message}"/></span><button type="button" class="toast-close" aria-label="Đóng" onclick="this.closest('[data-gz-toast]').remove()">&times;</button></div>
         <c:remove var="message" scope="session"/>
     </c:if>
     <c:if test="${not empty sessionScope.error}">
-        <div class="alert alert-danger alert-dismissible fade show"><c:out value="${sessionScope.error}"/><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        <div class="gz-warranty-toast error" data-gz-toast role="alert"><i class="fas fa-circle-exclamation text-danger"></i><span class="toast-message"><c:out value="${sessionScope.error}"/></span><button type="button" class="toast-close" aria-label="Đóng" onclick="this.closest('[data-gz-toast]').remove()">&times;</button></div>
         <c:remove var="error" scope="session"/>
     </c:if>
 
@@ -108,7 +110,20 @@
                 <div class="col-lg-3 col-md-6"><label class="form-label small fw-semibold">Tìm mã phiếu / Serial / Khách / SĐT</label><input type="search" name="keyword" class="form-control" value="<c:out value='${keyword}'/>" placeholder="Mã phiếu, S/N, tên, số điện thoại"></div>
                 <div class="col-lg-2 col-md-6"><label class="form-label small fw-semibold">Danh mục</label><select name="categoryId" class="form-select"><option value="">Tất cả danh mục</option><c:forEach var="cat" items="${categories}"><option value="${cat.categoryId}" ${categoryFilter == cat.categoryId ? 'selected' : ''}><c:out value="${cat.categoryName}"/></option></c:forEach></select></div>
                 <div class="col-lg-2 col-md-6"><label class="form-label small fw-semibold">Hãng sản xuất</label><select name="brandId" class="form-select"><option value="">Tất cả hãng</option><c:forEach var="brand" items="${brands}"><option value="${brand.brandId}" ${brandFilter == brand.brandId ? 'selected' : ''}><c:out value="${brand.brandName}"/></option></c:forEach></select></div>
-                <div class="col-lg-2 col-md-6"><label class="form-label small fw-semibold">Trạng thái</label><select name="status" class="form-select"><option value="">Tất cả trạng thái</option><c:forEach var="st" items="${['ACTIVE','EXPIRED','PENDING','RECEIVED','APPROVED','REJECTED','IN_PROGRESS','COMPLETED']}"><option value="${st}" ${status == st ? 'selected' : ''}><c:out value="${st}"/></option></c:forEach></select></div>
+                <div class="col-lg-2 col-md-6"><label class="form-label small fw-semibold">Trạng thái</label><select name="status" class="form-select">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="ACTIVE" ${status == 'ACTIVE' ? 'selected' : ''}>Còn hiệu lực</option>
+                    <option value="EXPIRED" ${status == 'EXPIRED' ? 'selected' : ''}>Hết hạn</option>
+                    <option value="RETURNED" ${status == 'RETURNED' ? 'selected' : ''}>Đã hoàn trả</option>
+                    <option value="PENDING" ${status == 'PENDING' ? 'selected' : ''}>Chờ tiếp nhận</option>
+                    <option value="RECEIVED" ${status == 'RECEIVED' ? 'selected' : ''}>Đã tiếp nhận</option>
+                    <option value="APPROVED" ${status == 'APPROVED' ? 'selected' : ''}>Đã duyệt tiếp nhận</option>
+                    <option value="AT_SERVICE_CENTER" ${status == 'AT_SERVICE_CENTER' ? 'selected' : ''}>Đang gửi bảo hành hãng</option>
+                    <option value="REPAIRED" ${status == 'REPAIRED' ? 'selected' : ''}>Đã sửa chữa</option>
+                    <option value="REPLACED" ${status == 'REPLACED' ? 'selected' : ''}>Đã đổi mới</option>
+                    <option value="REJECTED" ${status == 'REJECTED' ? 'selected' : ''}>Từ chối bảo hành</option>
+                    <option value="COMPLETED" ${status == 'COMPLETED' ? 'selected' : ''}>Hoàn tất</option>
+                </select></div>
                 <div class="col-lg-1 col-md-6"><label class="form-label small fw-semibold">Từ ngày</label><input type="date" name="fromDate" class="form-control" value="${fromDate}"></div>
                 <div class="col-lg-1 col-md-6"><label class="form-label small fw-semibold">Đến ngày</label><input type="date" name="toDate" class="form-control" value="${toDate}"></div>
                 <div class="col-lg-1 col-md-12 d-grid"><button class="btn btn-primary" type="submit">Lọc</button></div>
@@ -138,7 +153,7 @@
                                 <td><c:out value="${w.partName}"/><div class="small text-muted">S/N: <c:out value="${w.serialNumber}"/></div></td>
                                 <td><a href="${pageContext.request.contextPath}/admin/order?id=${w.orderId}"><c:out value="${w.orderCode}"/></a></td>
                                 <td class="small"><fmt:formatDate value="${w.startDate}" pattern="dd/MM/yyyy"/> – <fmt:formatDate value="${w.endDate}" pattern="dd/MM/yyyy"/></td>
-                                <td><span class="badge ${w.status == 'ACTIVE' ? 'bg-success' : (w.status == 'RETURNED' ? 'bg-warning text-dark' : 'bg-secondary')}"><c:out value="${w.status}"/></span></td>
+                                <td><span class="badge ${w.status == 'ACTIVE' ? 'bg-success' : (w.status == 'RETURNED' ? 'bg-warning text-dark' : 'bg-secondary')}"><c:choose><c:when test="${w.status == 'ACTIVE'}">Còn hiệu lực</c:when><c:when test="${w.status == 'EXPIRED'}">Hết hạn</c:when><c:when test="${w.status == 'RETURNED'}">Đã hoàn trả</c:when><c:otherwise><c:out value="${w.status}"/></c:otherwise></c:choose></span></td>
                             </tr>
                         </c:forEach>
                         <c:if test="${empty issuedWarranties}">
@@ -177,13 +192,23 @@
                                 </td>
                                 <td>
                                     <div class="fw-semibold"><c:out value="${c.partName}"/></div>
-                                    <div class="small text-muted">S/N: <c:out value="${c.serialNumber}"/></div>
+                                    <div class="small text-muted"><c:choose><c:when test="${not empty c.replacementSerialNumber and c.replacementSerialNumber != c.serialNumber}">Serial tiếp nhận (lỗi): </c:when><c:otherwise>Serial: </c:otherwise></c:choose><c:out value="${c.serialNumber}"/></div>
+                                    <c:if test="${not empty c.replacementSerialNumber and c.replacementSerialNumber != c.serialNumber}"><div class="small text-success fw-semibold">Serial đổi mới: <c:out value="${c.replacementSerialNumber}"/></div></c:if>
                                     <div class="small text-muted">Hạn: <fmt:formatDate value="${c.endDate}" pattern="dd/MM/yyyy"/></div>
                                 </td>
                                 <td><span class="warranty-fault-summary" title="<c:out value='${c.faultDescription}'/>"><c:out value="${c.faultDescription}"/></span></td>
                                 <td>
                                     <span class="badge ${c.status == 'COMPLETED' ? 'bg-success' : (c.status == 'REJECTED' ? 'bg-danger' : 'bg-warning text-dark')}">
-                                        <c:out value="${c.status}"/>
+                                        <c:choose>
+                                            <c:when test="${c.status == 'APPROVED'}">Đã duyệt tiếp nhận</c:when>
+                                            <c:when test="${c.status == 'AT_SERVICE_CENTER'}">Đang gửi bảo hành hãng</c:when>
+                                            <c:when test="${c.status == 'REPLACED'}">Đã đổi mới</c:when>
+                                            <c:when test="${c.status == 'REJECTED'}">Từ chối bảo hành</c:when>
+                                            <c:when test="${c.status == 'PENDING'}">Chờ tiếp nhận</c:when>
+                                            <c:when test="${c.status == 'REPAIRED'}">Đã sửa chữa</c:when>
+                                            <c:when test="${c.status == 'COMPLETED'}">Hoàn tất</c:when>
+                                            <c:otherwise><c:out value="${c.status}"/></c:otherwise>
+                                        </c:choose>
                                     </span>
                                 </td>
                                 <td class="text-center warranty-actions"><button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#warrantyClaimModal-${c.claimId}"><i class="fas fa-eye me-1"></i>Chi tiết</button></td>
@@ -203,10 +228,10 @@
 
 <c:forEach var="c" items="${claims}">
 <div class="modal fade" id="warrantyClaimModal-${c.claimId}" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><div class="modal-content border-0 shadow rounded-4">
-<div class="modal-header"><div><h5 class="modal-title fw-bold">Chi tiết yêu cầu bảo hành #${c.claimId}</h5><div class="small text-muted"><c:out value="${c.customerName}"/> · <c:out value="${c.partName}"/> · S/N: <c:out value="${c.serialNumber}"/></div></div><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+<div class="modal-header"><div><h5 class="modal-title fw-bold">Chi tiết yêu cầu bảo hành #${c.claimId}</h5><div class="small text-muted"><c:out value="${c.customerName}"/> · <c:out value="${c.partName}"/></div><div class="small mt-1">Serial tiếp nhận (lỗi): <strong><c:out value="${c.serialNumber}"/></strong><c:if test="${not empty c.replacementSerialNumber and c.replacementSerialNumber != c.serialNumber}"> · Serial đổi mới: <strong class="text-success"><c:out value="${c.replacementSerialNumber}"/></strong></c:if></div></div><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
 <div class="modal-body"><div class="row g-3 mb-3">
 <div class="col-md-6"><strong>Khách hàng:</strong> <c:out value="${c.customerName}"/><br><strong>Điện thoại:</strong> <c:out value="${c.customerPhone}"/><br><strong>Đơn hàng gốc:</strong> <a href="${pageContext.request.contextPath}/admin/order?id=${c.orderId}"><c:out value="${c.orderCode}"/></a><br><strong>Ngày mua:</strong> <fmt:formatDate value="${c.purchaseDate}" pattern="dd/MM/yyyy HH:mm"/></div>
-<div class="col-md-6"><strong>Linh kiện:</strong> <c:out value="${c.partName}"/><br><strong>Serial:</strong> <c:out value="${c.serialNumber}"/><br><strong>Hãng:</strong> <c:out value="${c.brandName}"/><br><strong>Hạn bảo hành:</strong> <fmt:formatDate value="${c.endDate}" pattern="dd/MM/yyyy"/></div>
+<div class="col-md-6"><strong>Linh kiện:</strong> <c:out value="${c.partName}"/><br><strong>Serial tiếp nhận (lỗi):</strong> <c:out value="${c.serialNumber}"/><c:if test="${not empty c.replacementSerialNumber and c.replacementSerialNumber != c.serialNumber}"><br><strong>Serial đổi mới:</strong> <span class="text-success fw-semibold"><c:out value="${c.replacementSerialNumber}"/></span></c:if><br><strong>Hãng:</strong> <c:out value="${c.brandName}"/><br><strong>Hạn bảo hành:</strong> <fmt:formatDate value="${c.endDate}" pattern="dd/MM/yyyy"/></div>
 <div class="col-md-6"><strong>Lịch hẹn khách:</strong> <c:out value="${c.appointmentDate}"/> · <c:out value="${c.appointmentSlot}"/></div>
 <div class="col-md-6"><strong>Hình thức:</strong> <c:choose><c:when test="${c.appointmentMethod == 'STORE'}">Mang trực tiếp</c:when><c:when test="${c.appointmentMethod == 'COURIER'}">Chuyển phát nhanh</c:when><c:otherwise>Chưa có</c:otherwise></c:choose></div>
 <div class="col-12"><strong>Tiêu chuẩn hãng:</strong> <c:out value="${c.warrantyPolicy}"/><br><strong>Điều kiện loại trừ:</strong> <c:out value="${c.warrantyExclusions}"/></div>
@@ -215,15 +240,33 @@
 <c:if test="${not empty c.serviceCenterName}"><div class="col-12"><strong>Trung tâm bảo hành:</strong> <c:out value="${c.serviceCenterName}"/></div></c:if>
 <c:if test="${not empty c.resolutionNote}"><div class="col-12"><strong>Kết quả:</strong> <c:out value="${c.resolutionNote}"/></div></c:if>
 <c:if test="${not empty c.rejectionReason}"><div class="col-12 text-danger"><strong>Lý do từ chối:</strong> <c:out value="${c.rejectionReason}"/></div></c:if>
-<div class="col-12"><strong>Trạng thái:</strong> <span class="badge bg-secondary"><c:out value="${c.status}"/></span></div></div><hr><h6 class="fw-bold">Lịch sử xử lý</h6><div class="border rounded p-3 mb-3"><c:choose><c:when test="${not empty c.logs}"><ol class="mb-0 ps-3"><c:forEach var="log" items="${c.logs}"><li class="mb-2"><strong><c:out value="${log.status}"/></strong> · <c:out value="${log.updaterName}"/><div><c:out value="${log.note}"/></div><small class="text-muted"><fmt:formatDate value="${log.createdAt}" pattern="dd/MM/yyyy HH:mm"/></small></li></c:forEach></ol></c:when><c:otherwise><span class="text-muted">Chưa có lịch sử xử lý.</span></c:otherwise></c:choose></div><h6 class="fw-bold">Thao tác xử lý</h6>
+<div class="col-12"><strong>Trạng thái:</strong> <span class="badge bg-secondary">
+<c:choose><c:when test="${c.status == 'APPROVED'}">Đã duyệt tiếp nhận</c:when><c:when test="${c.status == 'AT_SERVICE_CENTER'}">Đang gửi bảo hành hãng</c:when><c:when test="${c.status == 'REPLACED'}">Đã đổi mới</c:when><c:when test="${c.status == 'REJECTED'}">Từ chối bảo hành</c:when><c:when test="${c.status == 'PENDING'}">Chờ tiếp nhận</c:when><c:when test="${c.status == 'REPAIRED'}">Đã sửa chữa</c:when><c:when test="${c.status == 'COMPLETED'}">Hoàn tất</c:when><c:otherwise><c:out value="${c.status}"/></c:otherwise></c:choose>
+</span></div></div><hr><h6 class="fw-bold">Lịch sử xử lý</h6><div class="border rounded p-3 mb-3"><c:choose><c:when test="${not empty c.logs}"><ol class="mb-0 ps-3"><c:forEach var="log" items="${c.logs}"><li class="mb-2"><strong><c:choose><c:when test="${log.status == 'APPROVED'}">Đã duyệt tiếp nhận</c:when><c:when test="${log.status == 'AT_SERVICE_CENTER'}">Đang gửi bảo hành hãng</c:when><c:when test="${log.status == 'REPLACED'}">Đã đổi mới</c:when><c:when test="${log.status == 'REJECTED'}">Từ chối bảo hành</c:when><c:when test="${log.status == 'PENDING'}">Chờ tiếp nhận</c:when><c:when test="${log.status == 'REPAIRED'}">Đã sửa chữa</c:when><c:when test="${log.status == 'COMPLETED'}">Hoàn tất</c:when><c:otherwise><c:out value="${log.status}"/></c:otherwise></c:choose></strong> · <c:out value="${log.updaterName}"/><div><c:out value="${log.note}"/></div><small class="text-muted"><fmt:formatDate value="${log.createdAt}" pattern="dd/MM/yyyy HH:mm"/></small></li></c:forEach></ol></c:when><c:otherwise><span class="text-muted">Chưa có lịch sử xử lý.</span></c:otherwise></c:choose></div><h6 class="fw-bold">Thao tác xử lý</h6>
 <c:if test="${c.status == 'PENDING'}"><form method="POST" action="${pageContext.request.contextPath}/admin/warranty" class="border rounded p-3"><input type="hidden" name="action" value="inspect"><input type="hidden" name="claimId" value="${c.claimId}"><input type="hidden" name="statusFilter" value="${status}"><div class="row g-3 mb-3">
 <div class="col-md-6"><label class="form-label fw-semibold">Tình trạng ngoại quan tiếp nhận</label><select name="receivedCondition" class="form-select" required><option value="">-- Chọn tình trạng --</option><option>Nguyên vẹn - Đủ tem</option><option>Trầy xước nhẹ</option><option>Rách/Mất tem niêm phong</option><option>Móp méo/Biến dạng vật lý</option><option>Cháy nổ/Vào nước</option></select></div>
 <div class="col-md-6"><label class="form-label fw-semibold">Phân loại nguyên nhân lỗi</label><select name="faultCause" class="form-select" required><option value="">-- Chọn nguyên nhân --</option><option>Lỗi kỹ thuật từ Nhà sản xuất (Đủ ĐK bảo hành)</option><option>Lỗi từ phía Người sử dụng (Từ chối / Hỗ trợ sửa dịch vụ)</option><option>Lỗi do quá trình vận chuyển của Shop</option></select></div>
 <div class="col-12"><label class="form-label fw-semibold">Lý do từ chối (bắt buộc nếu từ chối)</label><input type="text" name="rejectionReason" class="form-control" placeholder="Nhập lý do cụ thể nếu từ chối"></div>
 </div><div class="d-flex flex-wrap gap-2"><button type="submit" name="eligible" value="true" class="btn btn-primary"><i class="fas fa-check me-1"></i>Duyệt bảo hành</button><button type="submit" name="eligible" value="false" class="btn btn-danger"><i class="fas fa-ban me-1"></i>Từ chối</button></div></form></c:if>
-<c:if test="${c.status == 'APPROVED'}"><form method="POST" action="${pageContext.request.contextPath}/admin/warranty" class="border rounded p-3 mb-2"><input type="hidden" name="action" value="sendCenter"><input type="hidden" name="claimId" value="${c.claimId}"><input type="hidden" name="statusFilter" value="${status}"><label class="form-label">Tên trung tâm bảo hành / hãng</label><div class="input-group"><input type="text" name="serviceCenterName" class="form-control" required><button class="btn btn-info text-white">Chuyển TTBH</button></div></form></c:if>
-<c:if test="${c.status == 'APPROVED' || c.status == 'AT_SERVICE_CENTER'}"><form method="POST" action="${pageContext.request.contextPath}/admin/warranty" class="border rounded p-3 mb-2"><input type="hidden" name="action" value="resolve"><input type="hidden" name="claimId" value="${c.claimId}"><input type="hidden" name="statusFilter" value="${status}"><label class="form-label">Kết quả xử lý</label><div class="row g-2 mb-2"><div class="col-md-4"><select name="resolutionType" class="form-select"><option value="REPAIRED">Sửa chữa</option><option value="REPLACED">Đổi mới</option></select></div><div class="col-md-8"><input type="text" name="replacementSerial" class="form-control" placeholder="Serial mới (nếu đổi)"></div></div><div class="input-group"><input type="text" name="resolutionNote" class="form-control" placeholder="Ghi chú kết quả..." required><button class="btn btn-warning">Lưu kết quả</button></div></form></c:if>
-<c:if test="${c.status == 'REPAIRED' || c.status == 'REPLACED'}"><form method="POST" action="${pageContext.request.contextPath}/admin/warranty" class="border rounded p-3"><input type="hidden" name="action" value="complete"><input type="hidden" name="claimId" value="${c.claimId}"><input type="hidden" name="statusFilter" value="${status}"><label class="form-label">Ghi chú bàn giao</label><div class="input-group"><input type="text" name="finalNote" class="form-control"><button class="btn btn-success">Hoàn tất & bàn giao</button></div></form></c:if>
+<c:if test="${c.status == 'APPROVED'}"><form method="POST" action="${pageContext.request.contextPath}/admin/warranty" class="border rounded p-3 mb-2"><input type="hidden" name="action" value="sendCenter"><input type="hidden" name="claimId" value="${c.claimId}"><input type="hidden" name="statusFilter" value="${status}"><label class="form-label fw-semibold">Hình thức xử lý bảo hành</label><div class="input-group"><select name="serviceCenterMode" class="form-select" required><option value="STORE">Bảo hành tại cửa hàng (GearZone)</option><option value="BRAND">Gửi bảo hành Hãng — <c:out value="${c.brandName}"/></option></select><button class="btn btn-info text-white">Xác nhận chuyển</button></div><div class="form-text">Khi gửi hãng, hệ thống tự lấy thương hiệu của linh kiện: <strong><c:out value="${c.brandName}"/></strong>.</div></form></c:if>
+<c:if test="${c.status == 'APPROVED' || c.status == 'AT_SERVICE_CENTER'}">
+<form method="POST" action="${pageContext.request.contextPath}/admin/warranty" class="border rounded p-3 mb-2 warranty-resolution-form" data-claim-id="${c.claimId}">
+    <input type="hidden" name="action" value="resolve"><input type="hidden" name="claimId" value="${c.claimId}"><input type="hidden" name="statusFilter" value="${status}">
+    <label class="form-label fw-semibold">Kết quả xử lý</label>
+    <div class="row g-2 mb-2">
+        <div class="col-md-4"><select name="resolutionType" class="form-select warranty-resolution-type"><option value="REPAIRED">Sửa chữa</option><option value="REPLACED">Đổi mới</option></select></div>
+        <div class="col-md-8 warranty-replacement-field" hidden>
+            <label class="form-label mb-1">Serial mới <span class="text-danger fw-bold">*</span></label>
+            <input type="search" class="form-control warranty-replacement-search" list="replacementSerialList-${c.claimId}" placeholder="Chọn hoặc gõ để tìm Serial IN_STOCK..." autocomplete="off" disabled>
+            <input type="hidden" name="replacementSerial" class="warranty-replacement-value">
+            <datalist id="replacementSerialList-${c.claimId}"></datalist>
+            <div class="form-text warranty-serial-hint">Khi chọn Đổi mới, hệ thống tự gợi ý Serial IN_STOCK đầu tiên.</div>
+        </div>
+    </div>
+    <div class="input-group"><input type="text" name="resolutionNote" class="form-control" placeholder="Ghi chú kết quả..." required><button class="btn btn-warning">Lưu kết quả</button></div>
+</form>
+</c:if>
+<c:if test="${c.status == 'REPAIRED' || c.status == 'REPLACED'}"><form method="POST" action="${pageContext.request.contextPath}/admin/warranty" class="border rounded p-3 w-100"><input type="hidden" name="action" value="complete"><input type="hidden" name="claimId" value="${c.claimId}"><input type="hidden" name="statusFilter" value="${status}"><label class="form-label">Ghi chú bàn giao</label><div class="input-group"><input type="text" name="finalNote" class="form-control"><button class="btn btn-success">Hoàn tất & bàn giao</button></div></form></c:if>
 <c:if test="${c.status == 'COMPLETED' || c.status == 'REJECTED'}"><div class="alert alert-light mb-0">Yêu cầu đã kết thúc, hiện không còn thao tác xử lý.</div></c:if>
 </div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button></div></div></div></div>
 </c:forEach>
@@ -264,4 +307,70 @@
     var restore=parseInt("${restoreScrollY == null ? '0' : restoreScrollY}",10);
     if(restore>0) requestAnimationFrame(function(){window.scrollTo(0,restore);});
 })();
-</script><jsp:include page="/views/components/footer.jsp" />
+</script>
+<script>
+(function(){
+    var contextPath='<%= request.getContextPath() %>';
+    document.querySelectorAll('.warranty-resolution-form').forEach(function(form){
+        var type=form.querySelector('.warranty-resolution-type');
+        var field=form.querySelector('.warranty-replacement-field');
+        var search=form.querySelector('.warranty-replacement-search');
+        var hidden=form.querySelector('.warranty-replacement-value');
+        var list=form.querySelector('datalist');
+        var hint=form.querySelector('.warranty-serial-hint');
+        var serials=[];
+        var loaded=false;
+        function resolve(){
+            var value=(search.value||'').trim();
+            var match=serials.find(function(sn){return sn.toLowerCase()===value.toLowerCase();});
+            hidden.value=match||'';
+            search.setCustomValidity(match?'':(value?'Chọn một Serial trong danh sách IN_STOCK.':'Vui lòng chọn Serial mới.'));
+        }
+        async function loadSerials(){
+            if(loaded)return;
+            hint.textContent='Đang tải Serial IN_STOCK khả dụng...';
+            try{
+                var response=await fetch(contextPath+'/admin/warranty?action=listReplacementSerials&claimId='+encodeURIComponent(form.dataset.claimId),{credentials:'same-origin',headers:{Accept:'application/json'}});
+                if(!response.ok)throw new Error('HTTP '+response.status);
+                var result=await response.json();
+                if(!result.success)throw new Error(result.message||'Không tải được Serial.');
+                serials=Array.isArray(result.serials)?result.serials:[];
+                list.replaceChildren();
+                serials.forEach(function(sn){var option=document.createElement('option');option.value=sn;list.appendChild(option);});
+                loaded=true;
+                if(serials.length){search.value=serials[0];resolve();hint.textContent='Đã gợi ý Serial IN_STOCK đầu tiên. Có thể gõ để tìm và chọn Serial khác.';}
+                else{search.value='';hidden.value='';hint.textContent='Không còn Serial IN_STOCK khả dụng cho linh kiện này.';}
+            }catch(error){hint.textContent='Không tải được Serial: '+error.message;search.setCustomValidity(error.message);}
+        }
+        function syncMode(){
+            var replacement=type.value==='REPLACED';
+            field.hidden=!replacement;
+            search.disabled=!replacement;
+            search.required=replacement;
+            if(replacement)loadSerials();
+            else{search.value='';hidden.value='';search.setCustomValidity('');}
+        }
+        type.addEventListener('change',syncMode);
+        search.addEventListener('input',resolve);
+        search.addEventListener('change',resolve);
+        search.addEventListener('blur',resolve);
+        form.addEventListener('submit',function(event){
+            if(type.value==='REPLACED'){
+                resolve();
+                if(!hidden.value){event.preventDefault();search.reportValidity();}
+            }
+        });
+        syncMode();
+    });
+})();
+</script>
+<script>
+(function(){
+    document.querySelectorAll('[data-gz-toast]').forEach(function(toast){
+        var openModal=document.querySelector('.modal.show');
+        if(openModal&&window.bootstrap)window.bootstrap.Modal.getOrCreateInstance(openModal).hide();
+        window.setTimeout(function(){toast.classList.add('is-hidden');window.setTimeout(function(){toast.remove();},300);},4500);
+    });
+})();
+</script>
+<jsp:include page="/views/components/footer.jsp" />

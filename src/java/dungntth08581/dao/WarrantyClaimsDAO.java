@@ -197,6 +197,31 @@ public class WarrantyClaimsDAO {
                     row.put("policyConfirmed", Boolean.TRUE.equals(raw.has("policy_confirmed") ? raw.get("policy_confirmed").getAsBoolean() : Boolean.FALSE));
                     break;
                 }
+                String originalSerial = null;
+                for (JsonElement rawElement : JsonTableAccess.rows("warranty_claims")) {
+                    if (!rawElement.isJsonObject()) continue;
+                    JsonObject raw = rawElement.getAsJsonObject();
+                    if (Objects.equals(intValue(raw, "claim_id"), claim.getClaimId())) {
+                        originalSerial = stringValue(raw, "original_serial_number");
+                        break;
+                    }
+                }
+                if ((originalSerial == null || originalSerial.isBlank())
+                        && claim.getReplacementSerialNumber() != null && !claim.getReplacementSerialNumber().isBlank()) {
+                    java.util.regex.Pattern oldSerialPattern = java.util.regex.Pattern.compile("Thu hồi Serial lỗi (.+?) [(]DAMAGED[)]");
+                    for (JsonElement txElement : JsonTableAccess.rows("inventory_transactions")) {
+                        if (!txElement.isJsonObject()) continue;
+                        JsonObject tx = txElement.getAsJsonObject();
+                        if (!"WARRANTY".equalsIgnoreCase(stringValue(tx, "reference_type"))
+                                || !Objects.equals(intValue(tx, "reference_id"), claim.getClaimId())) continue;
+                        java.util.regex.Matcher matcher = oldSerialPattern.matcher(String.valueOf(stringValue(tx, "reason")));
+                        if (matcher.find()) { originalSerial = matcher.group(1).trim(); break; }
+                    }
+                }
+                if (originalSerial != null && !originalSerial.isBlank()) {
+                    row.put("originalSerialNumber", originalSerial);
+                    row.put("serialNumber", originalSerial);
+                }
                 result.add(row);
             } catch (Exception rowError) {
                 System.err.println("[WarrantyClaimsDAO.findWithDetails] Claim #"

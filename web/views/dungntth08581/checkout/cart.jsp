@@ -93,7 +93,7 @@
                                     </td>
                                     <td class="text-end text-nowrap fw-semibold line-total"><fmt:formatNumber value="${l.lineTotal}" type="number" maxFractionDigits="0"/> ₫</td>
                                     <td class="text-end text-nowrap">
-                                        <form action="${pageContext.request.contextPath}/cart" method="POST" class="m-0" onsubmit="return confirm('Bạn có chắc chắn muốn bỏ sản phẩm này khỏi giỏ hàng?');">
+                                        <form action="${pageContext.request.contextPath}/cart" method="POST" class="m-0" data-gz-confirm="Bạn có chắc chắn muốn bỏ sản phẩm này khỏi giỏ hàng?">
                                             <input type="hidden" name="action" value="remove">
                                             <c:choose>
                                                 <c:when test="${empty sessionScope.loggedUser}"><input type="hidden" name="partId" value="${l.partId}"></c:when>
@@ -191,7 +191,8 @@
                 row.classList.add('table-light', 'text-muted');
             }
         });
-        document.getElementById('cartTotal').textContent = fmt(t);
+        const totalNode = document.getElementById('cartTotal');
+        if (totalNode) totalNode.textContent = fmt(t);
         if (lblSelectedCount) lblSelectedCount.textContent = checkedCount;
         if (btnSelectedCount) btnSelectedCount.textContent = checkedCount;
         if (btnCheckout) btnCheckout.disabled = checkedCount === 0;
@@ -215,7 +216,8 @@
                 .then(r => r.json())
                 .then(d => {
                     if (d && d.success) {
-                        document.getElementById('cartTotal').textContent = fmt(d.total);
+                        const totalNode = document.getElementById('cartTotal');
+                        if (totalNode) totalNode.textContent = fmt(d.total);
                         renderCompatAlerts(d.errors, d.warnings);
                     }
                 })
@@ -286,23 +288,13 @@
             }
         }
         function removeRowNow() {
-            if (!confirm('Bạn có chắc chắn muốn bỏ sản phẩm này khỏi giỏ hàng?')) {
-                input.value = last;
-                row.querySelector('.line-total').textContent = fmt(price * last);
-                renderStockWarn(null, last);
-                recalcTotal();
-                return;
-            }
+            input.value = last;
+            row.querySelector('.line-total').textContent = fmt(price * last);
+            renderStockWarn(null, last);
+            recalcTotal();
             clearTimeout(timer);
-            const body = new URLSearchParams({action: 'remove', [idParam]: itemId});
-            fetch(url, {method: 'POST', body}).then(() => {
-                row.remove();
-                recalcTotal();
-                syncSelectionToServer();
-                if (document.querySelectorAll('.cart-qty').length === 0) {
-                    location.reload();
-                }
-            });
+            const removeForm = row.querySelector('form[data-gz-confirm]');
+            if (removeForm) removeForm.requestSubmit();
         }
         function commitTypedValue() {
             const rawStr = input.value.trim();
@@ -338,7 +330,8 @@
                     if (!d.success) { input.value = last; commitTypedValue(); return; }
                     last = q;
                     row.querySelector('.line-total').textContent = fmt(d.lineTotal);
-                    document.getElementById('cartTotal').textContent = fmt(d.total);
+                    const totalNode = document.getElementById('cartTotal');
+                        if (totalNode) totalNode.textContent = fmt(d.total);
                     renderStockWarn(d.available, q);
                 })
                 .catch(() => { input.value = last; commitTypedValue(); });
@@ -374,7 +367,8 @@
                         if (!d.success) { input.value = last; apply(); return; }
                         last = q;
                         row.querySelector('.line-total').textContent = fmt(d.lineTotal);
-                        document.getElementById('cartTotal').textContent = fmt(d.total);
+                        const totalNode = document.getElementById('cartTotal');
+                        if (totalNode) totalNode.textContent = fmt(d.total);
                         renderStockWarn(d.available, q);
                     })
                     .catch(() => { input.value = last; apply(); });

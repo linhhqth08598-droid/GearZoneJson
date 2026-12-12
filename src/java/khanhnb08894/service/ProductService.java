@@ -177,7 +177,7 @@ public class ProductService {
             JsonObject r=e.getAsJsonObject();
             if (!"ACTIVE".equalsIgnoreCase(text(r,"status"))) continue;
             int id=integer(r,"part_id");
-            int available=Math.max(0,integer(r,"stock_quantity")-integer(r,"reserved_quantity"));
+            int available=Math.max(0,integer(r,"stock_quantity")-integer(r,"reserved_quantity")-integer(r,"damaged_quantity"));
             if(id>0) out.merge(id,available,Integer::sum);
         }
         return out;

@@ -73,7 +73,7 @@ public class CartService {
     private static int available(JsonArray inventory, int partId) {
         JsonObject i = row(inventory, "part_id", partId);
         if (i == null) return 0;
-        int inventoryAvailable = Math.max(0, intOr0(i, "stock_quantity") - intOr0(i, "reserved_quantity"));
+        int inventoryAvailable = Math.max(0, intOr0(i, "stock_quantity") - intOr0(i, "reserved_quantity") - intOr0(i, "damaged_quantity"));
         try {
             int serialAvailable = 0;
             for (JsonElement element : JsonTableAccess.rows("part_serials")) {

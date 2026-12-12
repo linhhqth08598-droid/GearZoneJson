@@ -66,7 +66,7 @@ public class BuildPartsDAO {
                     && "ACTIVE".equalsIgnoreCase(str(p, "status"))
                     && "ACTIVE".equalsIgnoreCase(str(c, "status"))
                     && "ACTIVE".equalsIgnoreCase(str(inv, "status"))
-                    && val(inv, "stock_quantity") - val(inv, "reserved_quantity") > 0
+                    && val(inv, "stock_quantity") - val(inv, "reserved_quantity") - val(inv, "damaged_quantity") > 0
                     && serialAvailable.getOrDefault(id, 0) > 0;
         }
 
@@ -230,7 +230,7 @@ public class BuildPartsDAO {
             x.setPartId(partId); x.setCategoryId(val(p,"category_id")); x.setPartName(str(p,"part_name"));
             x.setQuantity(val(o,"quantity"));
             x.setUnitPrice(o.has("unit_price")&&!o.get("unit_price").isJsonNull()?o.get("unit_price").getAsDouble():0);
-            x.setAvailableQuantity(Math.max(0,val(inv,"stock_quantity")-val(inv,"reserved_quantity")));
+            x.setAvailableQuantity(Math.max(0,val(inv,"stock_quantity")-val(inv,"reserved_quantity")-val(inv,"damaged_quantity")));
             out.add(x);
         }
         out.sort(Comparator.comparingInt(BuildPartItem::getCategoryId)

@@ -24,6 +24,40 @@ public class PartSerialsDAO {
         return e == null || e.isJsonNull() ? null : e.getAsString();
     }
 
+    /** So sánh mã Serial theo từng cụm số tự nhiên: ...0005 đứng trước ...0006. */
+    public static int compareSerialNumbers(String left, String right) {
+        if (left == null) return right == null ? 0 : 1;
+        if (right == null) return -1;
+        int i = 0, j = 0;
+        while (i < left.length() && j < right.length()) {
+            char a = left.charAt(i), b = right.charAt(j);
+            if (Character.isDigit(a) && Character.isDigit(b)) {
+                int ai = i, bj = j;
+                while (i < left.length() && Character.isDigit(left.charAt(i))) i++;
+                while (j < right.length() && Character.isDigit(right.charAt(j))) j++;
+                String an = left.substring(ai, i), bn = right.substring(bj, j);
+                String av = an.replaceFirst("^0+(?!$)", ""), bv = bn.replaceFirst("^0+(?!$)", "");
+                int cmp = Integer.compare(av.length(), bv.length());
+                if (cmp == 0) cmp = av.compareTo(bv);
+                if (cmp != 0) return cmp;
+                cmp = Integer.compare(an.length(), bn.length());
+                if (cmp != 0) return cmp;
+            } else {
+                int cmp = Character.compare(Character.toLowerCase(a), Character.toLowerCase(b));
+                if (cmp != 0) return cmp;
+                i++; j++;
+            }
+        }
+        return Integer.compare(left.length() - i, right.length() - j);
+    }
+
+    private static int compareImportedAt(JsonObject a, JsonObject b) {
+        String left = str(a, "imported_at"), right = str(b, "imported_at");
+        if (left == null) return right == null ? 0 : 1;
+        if (right == null) return -1;
+        return left.compareTo(right);
+    }
+
     private static JsonObject findBySerial(JsonArray rows, String sn) {
         if (sn == null) return null;
         for (JsonElement e : rows) {
@@ -128,8 +162,13 @@ public class PartSerialsDAO {
             JsonObject o = e.getAsJsonObject();
             if (o.get("part_id").getAsInt() == partId && "IN_STOCK".equalsIgnoreCase(str(o, "status"))) candidates.add(o);
         }
-        candidates.sort(Comparator.comparing((JsonObject o) -> str(o, "imported_at"), Comparator.nullsLast(Comparator.naturalOrder()))
-                .thenComparingInt(o -> o.get("serial_id").getAsInt()));
+        candidates.sort((a, b) -> {
+            int cmp = compareSerialNumbers(str(a, "serial_number"), str(b, "serial_number"));
+            if (cmp != 0) return cmp;
+            cmp = compareImportedAt(a, b);
+            if (cmp != 0) return cmp;
+            return Integer.compare(a.get("serial_id").getAsInt(), b.get("serial_id").getAsInt());
+        });
         List<String> out = new ArrayList<>();
         for (int i = 0; i < Math.min(Math.max(qty, 0), candidates.size()); i++) {
             JsonObject o = candidates.get(i);
@@ -162,8 +201,13 @@ public class PartSerialsDAO {
             JsonObject o = e.getAsJsonObject();
             if (o.get("part_id").getAsInt() == partId && "IN_STOCK".equalsIgnoreCase(str(o, "status"))) candidates.add(o);
         }
-        candidates.sort(Comparator.comparing((JsonObject o) -> str(o, "imported_at"), Comparator.nullsLast(Comparator.naturalOrder()))
-                .thenComparingInt(o -> o.get("serial_id").getAsInt()));
+        candidates.sort((a, b) -> {
+            int cmp = compareSerialNumbers(str(a, "serial_number"), str(b, "serial_number"));
+            if (cmp != 0) return cmp;
+            cmp = compareImportedAt(a, b);
+            if (cmp != 0) return cmp;
+            return Integer.compare(a.get("serial_id").getAsInt(), b.get("serial_id").getAsInt());
+        });
         List<String> out = new ArrayList<>();
         for (int i = 0; i < Math.min(Math.max(qty, 0), candidates.size()); i++) {
             JsonObject o = candidates.get(i);

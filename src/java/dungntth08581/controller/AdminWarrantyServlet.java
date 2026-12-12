@@ -1,5 +1,6 @@
 package dungntth08581.controller;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dungntth08581.service.WarrantyService;
@@ -24,6 +25,45 @@ public class AdminWarrantyServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        if ("listReplacementSerials".equals(req.getParameter("action"))) {
+            resp.setContentType("application/json;charset=UTF-8");
+            java.util.Map<String,Object> payload = new java.util.LinkedHashMap<>();
+            try {
+                int claimId = Integer.parseInt(req.getParameter("claimId"));
+                JsonObject claim = findJsonRow(JsonTableAccess.rows("warranty_claims"), "claim_id", claimId);
+                JsonObject warranty = claim == null ? null : findJsonRow(JsonTableAccess.rows("e_warranties"),
+                        "warranty_id", claim.get("warranty_id").getAsInt());
+                if (warranty == null) throw new IllegalArgumentException("Không tìm thấy phiếu bảo hành của yêu cầu.");
+                int partId = warranty.get("part_id").getAsInt();
+                List<JsonObject> candidates = new ArrayList<>();
+                for (JsonElement element : JsonTableAccess.rows("part_serials")) {
+                    JsonObject serial = element.getAsJsonObject();
+                    if (serial.get("part_id").getAsInt() == partId
+                            && "IN_STOCK".equalsIgnoreCase(serial.get("status").getAsString())) candidates.add(serial);
+                }
+                candidates.sort((left, right) -> {
+                    int cmp = khanhnb08894.dao.PartSerialsDAO.compareSerialNumbers(
+                            left.get("serial_number").getAsString(), right.get("serial_number").getAsString());
+                    if (cmp != 0) return cmp;
+                    String leftDate = left.has("imported_at") && !left.get("imported_at").isJsonNull() ? left.get("imported_at").getAsString() : null;
+                    String rightDate = right.has("imported_at") && !right.get("imported_at").isJsonNull() ? right.get("imported_at").getAsString() : null;
+                    if (leftDate == null) return rightDate == null ? 0 : 1;
+                    if (rightDate == null) return -1;
+                    cmp = leftDate.compareTo(rightDate);
+                    return cmp != 0 ? cmp : Integer.compare(left.get("serial_id").getAsInt(), right.get("serial_id").getAsInt());
+                });
+                List<String> available = new ArrayList<>();
+                for (JsonObject serial : candidates) available.add(serial.get("serial_number").getAsString());
+                payload.put("partId", partId);
+                payload.put("serials", available);
+                payload.put("success", true);
+            } catch (Exception ex) {
+                payload.put("success", false);
+                payload.put("message", ex.getMessage() == null ? "Không tải được Serial khả dụng." : ex.getMessage());
+            }
+            resp.getWriter().write(new com.google.gson.Gson().toJson(payload));
+            return;
+        }
         String status = req.getParameter("status");
         // Tự đối soát và phát hành bổ sung cho đơn đã giao/thanh toán còn thiếu phiếu hợp lệ.
         try {
@@ -145,8 +185,10 @@ public class AdminWarrantyServlet extends HttpServlet {
                 err=warrantyService.receiveAndInspectClaim(id,staff.getUserId(),condition + " | Nguyên nhân: " + cause,eligible,req.getParameter("rejectionReason"));
                 if(err==null) msg=eligible?"Đã duyệt yêu cầu bảo hành #"+id:"Đã từ chối yêu cầu bảo hành #"+id;
             } else if ("sendCenter".equals(action)) {
-                int id=Integer.parseInt(req.getParameter("claimId")); err=warrantyService.sendToServiceCenter(id,staff.getUserId(),req.getParameter("serviceCenterName"),req.getParameter("note"));
-                if(err==null) msg="Đã chuyển yêu cầu #"+id+" đến trung tâm bảo hành.";
+                int id=Integer.parseInt(req.getParameter("claimId"));
+                String center=resolveServiceCenter(id,req.getParameter("serviceCenterMode"));
+                err=warrantyService.sendToServiceCenter(id,staff.getUserId(),center,req.getParameter("note"));
+                if(err==null) msg="Đã chuyển yêu cầu #"+id+" đến "+center+".";
             } else if ("progress".equals(action)) {
                 int id=Integer.parseInt(req.getParameter("claimId")); err=warrantyService.updateProgress(id,staff.getUserId(),req.getParameter("newStatus"),req.getParameter("note"));
                 if(err==null) msg="Đã cập nhật tiến độ yêu cầu #"+id+".";
@@ -176,6 +218,31 @@ public class AdminWarrantyServlet extends HttpServlet {
 
     private static java.time.LocalDate parseLocalDate(String raw) {
         try { return raw==null||raw.isBlank()?null:java.time.LocalDate.parse(raw); } catch(Exception ex) { return null; }
+    }
+
+    private static JsonObject findJsonRow(JsonArray rows, String idColumn, int id) {
+        for (JsonElement element : rows) {
+            if (!element.isJsonObject()) continue;
+            JsonObject row = element.getAsJsonObject();
+            if (row.has(idColumn) && !row.get(idColumn).isJsonNull() && row.get(idColumn).getAsInt() == id) return row;
+        }
+        return null;
+    }
+
+    private String resolveServiceCenter(int claimId, String mode) throws Exception {
+        if ("STORE".equalsIgnoreCase(mode)) return "Bảo hành tại cửa hàng (GearZone)";
+        if (!"BRAND".equalsIgnoreCase(mode)) throw new IllegalArgumentException("Vui lòng chọn hình thức xử lý bảo hành.");
+        JsonObject claim = findJsonRow(JsonTableAccess.rows("warranty_claims"), "claim_id", claimId);
+        JsonObject warranty = claim == null ? null : findJsonRow(JsonTableAccess.rows("e_warranties"),
+                "warranty_id", claim.get("warranty_id").getAsInt());
+        JsonObject part = warranty == null ? null : findJsonRow(JsonTableAccess.rows("parts"),
+                "part_id", warranty.get("part_id").getAsInt());
+        JsonObject brand = part == null ? null : findJsonRow(JsonTableAccess.rows("brands"),
+                "brand_id", part.get("brand_id").getAsInt());
+        if (brand == null || !brand.has("brand_name") || brand.get("brand_name").isJsonNull()
+                || brand.get("brand_name").getAsString().isBlank())
+            throw new IllegalArgumentException("Không xác định được thương hiệu của linh kiện này.");
+        return brand.get("brand_name").getAsString().trim();
     }
 
     private static boolean matchesWarrantyFilters(HashMap<String,Object> row,String keyword,Integer categoryId,

@@ -53,15 +53,17 @@ public class AdminReturnServlet extends HttpServlet {
             String ok;
 
             if ("receive".equals(action)) {
-                boolean restock = "1".equals(request.getParameter("restock"));
                 String preset = request.getParameter("conditionPreset");
                 String custom = request.getParameter("conditionCustom");
                 String condition = custom == null || custom.trim().isEmpty()
                         ? preset : ("OTHER".equals(preset) ? custom.trim() : preset + " — " + custom.trim());
                 if ("OTHER".equals(preset) && (custom == null || custom.trim().isEmpty()))
                     throw new IllegalArgumentException("Vui lòng nhập tình trạng hàng khi chọn Khác.");
+                boolean restock = linhhqth08598.dao.ProductReturnsDAO.isSealedIntactCondition(condition);
                 error = returnService.receiveReturnedItem(returnId, condition, restock, adminUser);
-                ok = "Đã ghi nhận hàng hoàn trả" + (restock ? " và nhập lại kho!" : " (hàng lỗi, không nhập kho)!");
+                ok = restock
+                        ? "Đã ghi nhận hàng còn nguyên seal và tự động đưa Serial về IN_STOCK."
+                        : "Đã ghi nhận hàng không còn nguyên trạng; Serial chuyển sang Hỏng/Lỗi (DAMAGED).";
             } else if ("exchange".equals(action)) {
                 error = returnService.processExchange(returnId, adminUser);
                 ok = "Đã xuất linh kiện thay thế cùng mã hàng thành công!";

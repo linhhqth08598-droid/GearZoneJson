@@ -862,3 +862,30 @@ main > .container:not(.auth-container) {
 /* GEARZONE ALERT CLOSE ALIGNMENT */
 .alert.alert-dismissible { position: relative !important; padding-right: 3.25rem !important; }
 .alert.alert-dismissible > .btn-close { position: absolute !important; top: 0.25rem !important; right: 0.35rem !important; width: 1.25rem !important; height: 1.25rem !important; padding: 0.35rem !important; margin: 0 !important; transform: none !important; float: none !important; z-index: 2; }
+
+/* GearZone: đồng nhất chiều cao hàng trên toàn bộ bảng dữ liệu */
+table tbody > tr {
+    height: 56px;
+    max-height: 56px;
+}
+table tbody > tr > td {
+    box-sizing: border-box;
+    height: 56px;
+    max-height: 56px;
+    overflow: hidden;
+    vertical-align: middle;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+table tbody > tr > td > * {
+    max-width: 100%;
+    max-height: 40px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+table tbody > tr > td .btn,
+table tbody > tr > td button {
+    max-height: 36px;
+    vertical-align: middle;
+}

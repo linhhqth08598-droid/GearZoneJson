@@ -54,7 +54,7 @@
                         <c:choose>
                             <c:when test="${serialInfo[1] == 'IN_STOCK'}"><span class="badge bg-secondary">Serial hợp lệ - hàng còn trong kho, chưa bán</span></c:when>
                             <c:when test="${serialInfo[1] == 'SOLD'}"><span class="badge bg-warning text-dark">Đã bán - đang chờ phiếu bảo hành điện tử</span></c:when>
-                            <c:otherwise><span class="badge bg-dark"><c:out value="${serialInfo[1]}"/></span></c:otherwise>
+                            <c:otherwise><span class="badge bg-dark"><c:choose><c:when test="${serialInfo[1] == 'RESERVED'}">Đang được giữ</c:when><c:when test="${serialInfo[1] == 'DAMAGED'}">Hàng hỏng / không đủ điều kiện</c:when><c:when test="${serialInfo[1] == 'LOST'}">Thất lạc</c:when><c:otherwise>Không xác định trạng thái</c:otherwise></c:choose></span></c:otherwise>
                         </c:choose>
                         <p class="small text-muted mt-2 mb-0">Nếu đơn hàng chưa giao, phiếu sẽ được phát hành khi cửa hàng xác nhận giao thành công. Nếu đơn đã giao mà vẫn chưa có phiếu, hãy tra cứu lại hoặc liên hệ cửa hàng để được kiểm tra.</p>
                     </div>

@@ -291,9 +291,9 @@
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Trạng thái mới</label>
                         <select name="status" id="editPoStatus" class="form-select">
-                            <option value="CONFIRMED">Đã chốt (CONFIRMED)</option>
-                            <option value="RECEIVED">Đã nhập kho (RECEIVED)</option>
-                            <option value="CANCELLED">Đã hủy (CANCELLED)</option>
+                            <option value="CONFIRMED">Đã chốt</option>
+                            <option value="RECEIVED">Đã nhập kho</option>
+                            <option value="CANCELLED">Đã hủy</option>
                         </select>
                         <div class="form-text" id="statusHint"></div>
                     </div>

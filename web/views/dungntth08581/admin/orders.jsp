@@ -20,7 +20,7 @@
                     <option value="PENDING" ${status == 'PENDING' ? 'selected' : ''}>Chờ xử lý</option>
                     <option value="PENDING_PAYMENT" ${status == 'PENDING_PAYMENT' ? 'selected' : ''}>Chờ thanh toán</option>
                     <option value="PENDING_OTP" ${status == 'PENDING_OTP' ? 'selected' : ''}>Chờ xác nhận OTP</option>
-                    <option value="CONFIRMED" ${status == 'CONFIRMED' ? 'selected' : ''}>Đã xác nhận</option>
+                    <option value="CONFIRMED" ${status == 'CONFIRMED' ? 'selected' : ''}>Chờ xác nhận</option>
                     <option value="ASSEMBLING" ${status == 'ASSEMBLING' ? 'selected' : ''}>Đang chuẩn bị hàng</option>
                     <option value="SHIPPING" ${status == 'SHIPPING' ? 'selected' : ''}>Đang giao</option>
                     <option value="DELIVERED" ${status == 'DELIVERED' ? 'selected' : ''}>Đã giao - chờ khách xác nhận</option>

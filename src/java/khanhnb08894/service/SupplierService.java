@@ -143,7 +143,7 @@ public class SupplierService {
         if("DAMAGED".equalsIgnoreCase(defect)){deduct=Math.min(qty,Math.min(damaged,Math.max(0,before-reserved)));if(deduct<=0)throw new IllegalStateException("Không đủ hàng hỏng khả dụng để trả NCC.");damaged-=deduct;}
         else{deduct=Math.min(qty,Math.max(0,before-reserved-damaged));if(deduct<=0)throw new IllegalStateException("Không đủ tồn kho khả dụng để trả NCC.");}
         inv.addProperty("stock_quantity",before-deduct);inv.addProperty("damaged_quantity",damaged);inv.addProperty("updated_at",java.time.Instant.now().toString());
-        String next=("DEFECTIVE".equalsIgnoreCase(defect)||"DAMAGED".equalsIgnoreCase(defect))?"DEFECTIVE":"RETURNED";
+        String next="RETURNED";
         String sourceStatus="DAMAGED".equalsIgnoreCase(defect)?"DAMAGED":"IN_STOCK";
         int serialCount=0;
         for(JsonElement e:u.table("part_serials")){JsonObject sn=e.getAsJsonObject();if(serialCount<deduct&&n(sn,"part_id")==part&&sourceStatus.equalsIgnoreCase(s(sn,"status"))){sn.addProperty("status",next);sn.addProperty("updated_at",java.time.Instant.now().toString());serialCount++;}}

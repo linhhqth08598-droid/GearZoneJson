@@ -29,33 +29,52 @@ public class ProductReturnsDAO{
   a.add(o);JsonTableAccess.save("product_returns",a,"Create product return request");return true;
  }catch(Exception e){e.printStackTrace();return false;}}
  public boolean updateReturnStatus(int id,String status,String reason,int staff){try{JsonArray a=JsonTableAccess.rows("product_returns");JsonObject o=find(a,"return_id",id);if(o==null||!"PENDING".equalsIgnoreCase(s(o,"status")))return false;o.addProperty("status",status);nullable(o,"rejection_reason","REJECTED".equals(status)?reason:null);o.addProperty("processed_by",staff);JsonTableAccess.save("product_returns",a,"Update product return status");return true;}catch(Exception e){return false;}}
+ public static boolean isSealedIntactCondition(String condition){
+  String normalized=condition==null?"":condition.toLowerCase(Locale.ROOT);
+  return normalized.contains("nguyên seal")&&normalized.contains("đầy đủ phụ kiện")
+      &&!normalized.contains("trầy")&&!normalized.contains("hỏng")
+      &&!normalized.contains("bóc seal")&&!normalized.contains("móp")
+      &&!normalized.contains("thiếu phụ kiện")&&!normalized.contains("vào nước");
+ }
+
  public String receiveReturn(int id,String condition,boolean restock,int staff){
-  try{
-   JsonArray a=JsonTableAccess.rows("product_returns"),inv=JsonTableAccess.rows("inventory"),tx=JsonTableAccess.rows("inventory_transactions");
-   JsonArray serialRows=JsonTableAccess.rows("part_serials"),warrantyRows=JsonTableAccess.rows("e_warranties");
+  try(JsonUnitOfWork uow=JsonUnitOfWork.begin()){
+   JsonArray a=uow.table("product_returns"),inv=uow.table("inventory"),tx=uow.table("inventory_transactions");
+   JsonArray serialRows=uow.table("part_serials"),warrantyRows=uow.table("e_warranties");
    JsonObject r=find(a,"return_id",id);
    if(r==null||!"APPROVED".equalsIgnoreCase(s(r,"status")))return "Chỉ nhận hàng cho yêu cầu đã được duyệt!";
    int pid=r.get("part_id").getAsInt(),qty=r.get("quantity").getAsInt();
+   if(qty<=0)return "Số lượng hàng hoàn trả không hợp lệ!";
+   restock=isSealedIntactCondition(condition);
    JsonObject stock=find(inv,"part_id",pid);if(stock==null)return "Linh kiện chưa có bản ghi tồn kho!";
-   int before=stock.get("stock_quantity").getAsInt(),change=restock?qty:0;
-   stock.addProperty(restock?"stock_quantity":"damaged_quantity",(restock?before:n(stock,"damaged_quantity"))+qty);
-   stock.addProperty("updated_at",java.time.LocalDateTime.now().toString());
+   int before=(int)n(stock,"stock_quantity"),damagedBefore=(int)n(stock,"damaged_quantity");
    String serialCsv=s(r,"serial_number");
-   if(serialCsv==null||serialCsv.isBlank()){serialCsv=resolveReturnSerials(a,r);if(serialCsv!=null)r.addProperty("serial_number",serialCsv);}
-   if(serialCsv!=null)for(String raw:serialCsv.split(",")){
-    String sn=raw.trim();if(sn.isEmpty())continue;
+   if(serialCsv==null||serialCsv.isBlank())serialCsv=resolveReturnSerials(a,r);
+   if(serialCsv==null||serialCsv.isBlank())return "Không xác định được Serial đã bán để ghi nhận hàng hoàn trả.";
+   List<String> returnSerials=khanhnb08894.dao.PartSerialsDAO.splitSerials(serialCsv);
+   if(returnSerials.size()!=qty)return "Số Serial hoàn trả không khớp số lượng yêu cầu ("+returnSerials.size()+"/"+qty+").";
+   Set<String> uniqueReturnSerials=new HashSet<>();
+   for(String sn:returnSerials){
+    if(!uniqueReturnSerials.add(sn.toUpperCase(Locale.ROOT)))return "Danh sách Serial hoàn trả có mã trùng.";
+    boolean found=false;
+    for(JsonElement se:serialRows){JsonObject sr=se.getAsJsonObject();if(sn.equalsIgnoreCase(s(sr,"serial_number"))&&pid==sr.get("part_id").getAsInt()&&"SOLD".equalsIgnoreCase(s(sr,"status"))){found=true;break;}}
+    if(!found)return "Serial "+sn+" không thuộc linh kiện hoặc không còn ở trạng thái SOLD.";
+   }
+   // Chỉ cập nhật kho sau khi đã xác minh đầy đủ Serial SOLD của đơn hàng.
+   stock.addProperty("stock_quantity",before+qty);
+   if(!restock)stock.addProperty("damaged_quantity",damagedBefore+qty);
+   stock.addProperty("updated_at",java.time.LocalDateTime.now().toString());
+   if(s(r,"serial_number")==null||s(r,"serial_number").isBlank())r.addProperty("serial_number",serialCsv);
+   for(String sn:returnSerials){
     for(JsonElement se:serialRows){JsonObject sr=se.getAsJsonObject();if(sn.equalsIgnoreCase(s(sr,"serial_number"))&&pid==sr.get("part_id").getAsInt()&&"SOLD".equalsIgnoreCase(s(sr,"status")))sr.addProperty("status",restock?"IN_STOCK":"DAMAGED");}
     for(JsonElement we:warrantyRows){JsonObject w=we.getAsJsonObject();if(sn.equalsIgnoreCase(s(w,"serial_number"))&&r.get("order_id").getAsInt()==n(w,"order_id")&&"ACTIVE".equalsIgnoreCase(s(w,"status")))w.addProperty("status","RETURNED");}
    }
-   JsonObject t=new JsonObject();t.addProperty("transaction_id",JsonTableAccess.nextId(tx,"transaction_id"));t.addProperty("part_id",pid);
-   t.addProperty("transaction_type","CUSTOMER_RETURN");t.addProperty("quantity_change",change);t.addProperty("quantity_before",before);t.addProperty("quantity_after",before+change);
-   t.addProperty("reference_type","RETURN");t.addProperty("reference_id",id);t.addProperty("reason",(restock?"Nhập lại kho: ":"Hàng lỗi: ")+condition);
-   t.addProperty("created_by",staff);t.addProperty("created_at",java.time.LocalDateTime.now().toString());t.addProperty("status","ACTIVE");tx.add(t);
+   JsonObject t=new JsonObject();t.addProperty("part_id",pid);
+   t.addProperty("transaction_type","CUSTOMER_RETURN");t.addProperty("quantity_change",qty);t.addProperty("quantity_before",before);t.addProperty("quantity_after",before+qty);
+   t.addProperty("reference_type","RETURN");t.addProperty("reference_id",id);t.addProperty("reason",(restock?"Nhập lại kho nguyên seal: ":"Tiếp nhận hàng lỗi: ")+condition);
+   t.addProperty("created_by",staff);t.addProperty("created_at",java.time.LocalDateTime.now().toString());t.addProperty("status","ACTIVE");uow.insert("inventory_transactions","transaction_id",t);
    r.addProperty("status","RECEIVED");r.addProperty("received_at",java.time.LocalDateTime.now().toString());r.addProperty("returned_condition",condition);r.addProperty("processed_by",staff);
-   JsonTableAccess.save("inventory",inv,"Receive customer return");
-   JsonTableAccess.save("inventory_transactions",tx,"Log customer return");
-   if(serialCsv!=null){JsonTableAccess.save("part_serials",serialRows,"Update returned serial status");JsonTableAccess.save("e_warranties",warrantyRows,"Revoke returned item warranty");}
-   JsonTableAccess.save("product_returns",a,"Update received return");
+   uow.commit("Receive customer return #"+id+" and restore returned Serial state");
    return null;
   }catch(Exception e){e.printStackTrace();return "Lỗi hệ thống khi ghi nhận hàng hoàn trả!";}
  }
@@ -68,20 +87,28 @@ public class ProductReturnsDAO{
    int partId=(int)n(r,"part_id"),qty=(int)n(r,"quantity");
    JsonObject stock=find(inventory,"part_id",partId);
    if(stock==null)return "Không tìm thấy tồn kho của linh kiện cần đổi!";
-   int before=(int)n(stock,"stock_quantity"),reserved=(int)n(stock,"reserved_quantity");
-   if(before-reserved<qty)return "Không đủ hàng khả dụng để đổi mới "+qty+" sản phẩm!";
+   int before=(int)n(stock,"stock_quantity"),reserved=(int)n(stock,"reserved_quantity"),damaged=(int)n(stock,"damaged_quantity");
+   int availableBefore=Math.max(0,before-reserved-damaged);
+   if(availableBefore<qty)return "Không đủ hàng khả dụng để đổi mới "+qty+" sản phẩm!";
    Set<String> returnedSerials=new HashSet<>();
    String returnedCsv=s(r,"serial_number");
    if(returnedCsv!=null)for(String sn:returnedCsv.split(","))if(!sn.isBlank())returnedSerials.add(sn.trim().toUpperCase(Locale.ROOT));
    List<JsonObject> candidates=new ArrayList<>();boolean serialTracked=false;
    for(JsonElement e:serialRows){if(!e.isJsonObject())continue;JsonObject sr=e.getAsJsonObject();if((int)n(sr,"part_id")!=partId)continue;serialTracked=true;String sn=s(sr,"serial_number");if("IN_STOCK".equalsIgnoreCase(s(sr,"status"))&&sn!=null&&!returnedSerials.contains(sn.toUpperCase(Locale.ROOT)))candidates.add(sr);}
-   candidates.sort(Comparator.comparing((JsonObject x)->s(x,"imported_at"),Comparator.nullsLast(Comparator.naturalOrder())).thenComparingInt(x->(int)n(x,"serial_id")));
+   candidates.sort((left,right)->{
+    int cmp=khanhnb08894.dao.PartSerialsDAO.compareSerialNumbers(s(left,"serial_number"),s(right,"serial_number"));
+    if(cmp!=0)return cmp;
+    String lt=s(left,"imported_at"),rt=s(right,"imported_at");
+    if(lt==null&&rt!=null)return 1;if(lt!=null&&rt==null)return -1;
+    if(lt!=null&&(cmp=lt.compareTo(rt))!=0)return cmp;
+    return Integer.compare((int)n(left,"serial_id"),(int)n(right,"serial_id"));
+   });
    if(serialTracked&&candidates.size()<qty)return "Không đủ serial IN_STOCK khác serial hàng khách vừa trả để cấp đổi!";
    List<String> issued=new ArrayList<>();
    for(int x=0;x<Math.min(qty,candidates.size());x++){JsonObject sr=candidates.get(x);sr.addProperty("status","SOLD");issued.add(s(sr,"serial_number"));}
    stock.addProperty("stock_quantity",before-qty);stock.addProperty("updated_at",java.time.LocalDateTime.now().toString());
    JsonObject tx=new JsonObject();tx.addProperty("transaction_id",JsonTableAccess.nextId(transactions,"transaction_id"));tx.addProperty("part_id",partId);
-   tx.addProperty("transaction_type","CUSTOMER_EXCHANGE");tx.addProperty("quantity_change",-qty);tx.addProperty("quantity_before",before);tx.addProperty("quantity_after",before-qty);
+   tx.addProperty("transaction_type","CUSTOMER_EXCHANGE");tx.addProperty("quantity_change",-qty);tx.addProperty("quantity_before",availableBefore);tx.addProperty("quantity_after",availableBefore-qty);
    tx.addProperty("reference_type","RETURN");tx.addProperty("reference_id",id);tx.addProperty("reason","Xuất "+qty+" linh kiện thay thế cho yêu cầu đổi trả #"+id);
    tx.addProperty("created_by",staff);tx.addProperty("created_at",java.time.LocalDateTime.now().toString());tx.addProperty("status","ACTIVE");transactions.add(tx);
    r.addProperty("status","EXCHANGED");r.addProperty("exchange_serial_number",issued.isEmpty()?null:String.join(",",issued));r.addProperty("exchanged_at",java.time.LocalDateTime.now().toString());r.addProperty("exchange_processed_by",staff);

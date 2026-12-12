@@ -14,7 +14,7 @@
             <c:remove var="error" scope="session"/>
         </c:if>
 
-    <form id="checkoutOrderForm" action="${pageContext.request.contextPath}/checkout${buyNowMode ? '?buyNow=1' : (not empty selectedPartIdsParam ? '?selectedPartIds=' += selectedPartIdsParam : '')}" method="POST" onsubmit="return confirmOrderSummary(this);">
+    <form id="checkoutOrderForm" action="${pageContext.request.contextPath}/checkout${buyNowMode ? '?buyNow=1' : (not empty selectedPartIdsParam ? '?selectedPartIds=' += selectedPartIdsParam : '')}" method="POST" data-gz-checkout-confirm="true">
         <c:if test="${not buyNowMode and not empty selectedPartIdsParam}">
             <input type="hidden" name="selectedPartIds" value="<c:out value='${selectedPartIdsParam}'/>">
         </c:if>
@@ -204,35 +204,7 @@
     </form>
 </div>
 
-<script>
-function confirmOrderSummary(form) {
-    var name = '', phone = '', address = '';
-    var guestName = form.querySelector('[name="guestName"]');
-    var guestPhone = form.querySelector('[name="guestPhone"]');
-    var guestAddress = form.querySelector('[name="guestAddress"]');
-    if (guestName) {
-        name = guestName.value.trim(); phone = guestPhone ? guestPhone.value.trim() : '';
-        address = guestAddress ? guestAddress.value.trim() : '';
-    } else {
-        var selected = form.querySelector('[name="addressId"]:checked');
-        if (selected) {
-            var label = selected.closest('label');
-            var lines = label ? label.innerText.split('\n').map(function(x){return x.trim();}).filter(Boolean) : [];
-            name = lines[0] || ''; address = lines.slice(1).join(' ');
-            var phoneMatch = name.match(/-\s*([0-9+ ]+)$/);
-            if (phoneMatch) { phone = phoneMatch[1].trim(); name = name.replace(phoneMatch[0], '').trim(); }
-        }
-    }
-    var payment = form.querySelector('[name="paymentMethod"]:checked');
-    var totalNode = document.getElementById('sumTotal') || document.getElementById('cartTotal');
-    var total = totalNode ? totalNode.textContent.trim() : 'Đang tính';
-    var method = payment && payment.value === 'PAYOS' ? 'Thanh toán online PayOS' : 'Thanh toán khi nhận hàng (COD)';
-    return confirm('Vui lòng xác nhận thông tin đặt hàng:\n\nNgười nhận: ' + name
-        + '\nSố điện thoại: ' + phone + '\nĐịa chỉ: ' + address
-        + '\nTổng tiền: ' + total + '\nThanh toán: ' + method
-        + '\n\nXác nhận đặt hàng?');
-}
-</script>
+
 
 <div class="modal fade" id="checkoutAddAddressModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">

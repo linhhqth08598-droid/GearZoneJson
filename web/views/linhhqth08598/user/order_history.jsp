@@ -35,7 +35,7 @@
                     <option value="PENDING" ${statusFilter == 'PENDING' ? 'selected' : ''}>Chờ xử lý</option>
                     <option value="PENDING_PAYMENT" ${statusFilter == 'PENDING_PAYMENT' ? 'selected' : ''}>Chờ thanh toán</option>
                     <option value="PENDING_OTP" ${statusFilter == 'PENDING_OTP' ? 'selected' : ''}>Chờ xác nhận OTP</option>
-                    <option value="CONFIRMED" ${statusFilter == 'CONFIRMED' ? 'selected' : ''}>Đã xác nhận</option>
+                    <option value="CONFIRMED" ${statusFilter == 'CONFIRMED' ? 'selected' : ''}>Chờ xác nhận</option>
                     <option value="PROCESSING" ${statusFilter == 'PROCESSING' ? 'selected' : ''}>Đang xử lý</option>
                     <option value="SHIPPING" ${statusFilter == 'SHIPPING' ? 'selected' : ''}>Đang giao</option>
                     <option value="DELIVERED" ${statusFilter == 'DELIVERED' ? 'selected' : ''}>Đã giao - chờ xác nhận</option>

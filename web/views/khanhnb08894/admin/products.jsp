@@ -166,7 +166,7 @@
                                         <c:choose>
                                             <c:when test="${p.status == 'ACTIVE'}">
                                                 <input type="hidden" name="action" value="deleteProduct">
-                                                <button type="submit" class="btn btn-sm btn-outline-warning" onclick="return confirm('Bạn có chắc muốn ẩn linh kiện này?');" title="Ẩn linh kiện">
+                                                <button type="submit" class="btn btn-sm btn-outline-warning" data-gz-confirm="Bạn có chắc muốn ẩn linh kiện này?" title="Ẩn linh kiện">
                                                     <i class="fas fa-eye-slash"></i> Ẩn
                                                 </button>
                                             </c:when>
@@ -183,7 +183,7 @@
                                     <form action="${pageContext.request.contextPath}/admin/products" method="POST" class="m-0">
                                         <input type="hidden" name="partId" value="${p.partId}">
                                         <input type="hidden" name="action" value="hardDeleteProduct">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('CẢNH BÁO: Thao tác này sẽ xóa vĩnh viễn linh kiện và không thể khôi phục. Bạn có chắc chắn muốn xóa?');" title="Xóa vĩnh viễn">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" data-gz-confirm="CẢNH BÁO: Thao tác này sẽ xóa vĩnh viễn linh kiện và không thể khôi phục. Bạn có chắc chắn muốn xóa?" title="Xóa vĩnh viễn">
                                             <i class="fas fa-trash-alt"></i> Xóa
                                         </button>
                                     </form>

@@ -94,13 +94,13 @@ public class InventoryService {
     /** Tồn khả dụng = tồn kho - đang giữ (0 nếu chưa có dòng tồn kho). */
     public int getAvailable(JsonUnitOfWork uow, int partId) throws Exception {
         JsonObject row = inventoryRow(uow.table("inventory"), partId);
-        return row == null ? 0 : Math.max(num(row, "stock_quantity") - num(row, "reserved_quantity"), 0);
+        return row == null ? 0 : Math.max(num(row, "stock_quantity") - num(row, "reserved_quantity") - num(row, "damaged_quantity"), 0);
     }
 
     public int getAvailable(int partId) {
         try {
             JsonObject row = inventoryRow(JsonTableAccess.rows("inventory"), partId);
-            return row == null ? 0 : Math.max(num(row, "stock_quantity") - num(row, "reserved_quantity"), 0);
+            return row == null ? 0 : Math.max(num(row, "stock_quantity") - num(row, "reserved_quantity") - num(row, "damaged_quantity"), 0);
         } catch (Exception e) {
             e.printStackTrace();
             return 0;
@@ -112,7 +112,7 @@ public class InventoryService {
     public boolean reserve(JsonUnitOfWork uow, int partId, int qty, int orderId) throws Exception {
         if (qty <= 0) return false;
         JsonObject row = inventoryRow(uow.table("inventory"), partId);
-        if (row == null || num(row, "stock_quantity") - num(row, "reserved_quantity") < qty) return false;
+        if (row == null || num(row, "stock_quantity") - num(row, "reserved_quantity") - num(row, "damaged_quantity") < qty) return false;
         row.addProperty("reserved_quantity", num(row, "reserved_quantity") + qty);
         row.addProperty("updated_at", now());
         log(uow, partId, "RESERVE", qty, orderId, "ORDER", "Giữ hàng cho đơn #" + orderId);
@@ -178,34 +178,165 @@ public class InventoryService {
         uow.insert("inventory_transactions", "transaction_id", tx);
     }
 
-    /** Báo cáo đối soát số lượng kho với Serial để admin xử lý dữ liệu lịch sử trước khi điều chỉnh. */
+    /** Đối soát tồn vật lý = IN_STOCK + RESERVED + DAMAGED; khả dụng = stock - reserved - damaged. */
     public List<Map<String,Object>> getSerialMismatchReport() {
-        List<Map<String,Object>> report=new ArrayList<>();
+        List<Map<String,Object>> report = new ArrayList<>();
         try {
-            Map<Integer,int[]> serialCounts=new HashMap<>();
-            for(JsonElement element:JsonTableAccess.rows("part_serials")){
-                if(!element.isJsonObject())continue;
-                JsonObject serial=element.getAsJsonObject();
-                int partId=num(serial,"part_id");
-                int[] counts=serialCounts.computeIfAbsent(partId,k->new int[2]);
-                if("IN_STOCK".equalsIgnoreCase(str(serial,"status")))counts[0]++;
-                if("RESERVED".equalsIgnoreCase(str(serial,"status")))counts[1]++;
+            Map<Integer,int[]> serialCounts = new HashMap<>();
+            for (JsonElement element : JsonTableAccess.rows("part_serials")) {
+                if (!element.isJsonObject()) continue;
+                JsonObject serial = element.getAsJsonObject();
+                int partId = num(serial, "part_id");
+                int[] counts = serialCounts.computeIfAbsent(partId, k -> new int[3]);
+                String state = str(serial, "status");
+                if ("IN_STOCK".equalsIgnoreCase(state)) counts[0]++;
+                else if ("RESERVED".equalsIgnoreCase(state)) counts[1]++;
+                else if ("DAMAGED".equalsIgnoreCase(state) || "DEFECTIVE".equalsIgnoreCase(state)) counts[2]++;
             }
-            for(JsonElement element:JsonTableAccess.rows("inventory")){
-                if(!element.isJsonObject())continue;
-                JsonObject inventory=element.getAsJsonObject();
-                int partId=num(inventory,"part_id"),stock=num(inventory,"stock_quantity"),reserved=num(inventory,"reserved_quantity");
-                int[] counts=serialCounts.getOrDefault(partId,new int[2]);
-                if(stock!=counts[0]+counts[1]||reserved!=counts[1]){
-                    Map<String,Object> row=new HashMap<>();
-                    row.put("partId",partId);row.put("stockQuantity",stock);row.put("reservedQuantity",reserved);
-                    row.put("serialInStock",counts[0]);row.put("serialReserved",counts[1]);
-                    row.put("difference",stock-counts[0]-counts[1]);
+            for (JsonElement element : JsonTableAccess.rows("inventory")) {
+                if (!element.isJsonObject()) continue;
+                JsonObject inventory = element.getAsJsonObject();
+                int partId = num(inventory, "part_id");
+                int stock = num(inventory, "stock_quantity");
+                int reserved = num(inventory, "reserved_quantity");
+                int damaged = num(inventory, "damaged_quantity");
+                int[] counts = serialCounts.getOrDefault(partId, new int[3]);
+                int serialTotal = counts[0] + counts[1] + counts[2];
+                if (stock != serialTotal || reserved != counts[1] || damaged != counts[2]) {
+                    Map<String,Object> row = new HashMap<>();
+                    row.put("partId", partId);
+                    row.put("stockQuantity", stock);
+                    row.put("reservedQuantity", reserved);
+                    row.put("damagedQuantity", damaged);
+                    row.put("availableQuantity", Math.max(0, stock - reserved - damaged));
+                    row.put("serialInStock", counts[0]);
+                    row.put("serialReserved", counts[1]);
+                    row.put("serialDamaged", counts[2]);
+                    row.put("difference", stock - serialTotal);
                     report.add(row);
                 }
             }
-        } catch(Exception ex){System.err.println("[InventoryService] Không tạo được báo cáo Serial mismatch: "+ex.getMessage());}
+        } catch (Exception ex) {
+            System.err.println("[InventoryService] Không tạo được báo cáo Serial mismatch: " + ex.getMessage());
+        }
         return report;
+    }
+
+    /** Danh sách Serial đang IN_STOCK để quản trị viên chọn khi giảm tồn, ghi nhận hỏng hoặc thất thoát. */
+    public List<String> getAvailableSerials(int partId) {
+        List<String> result = new ArrayList<>();
+        if (partId <= 0) return result;
+        try {
+            for (JsonElement element : JsonTableAccess.rows("part_serials")) {
+                if (!element.isJsonObject()) continue;
+                JsonObject serial = element.getAsJsonObject();
+                String number = str(serial, "serial_number");
+                if (num(serial, "part_id") == partId
+                        && "IN_STOCK".equalsIgnoreCase(str(serial, "status"))
+                        && number != null && !number.isBlank()) result.add(number);
+            }
+            result.sort(String.CASE_INSENSITIVE_ORDER);
+        } catch (Exception ex) {
+            System.err.println("[InventoryService] Không tải được Serial khả dụng: " + ex.getMessage());
+        }
+        return result;
+    }
+
+    /** Đồng bộ số tồn vật lý, số đang giữ và số hỏng theo trạng thái Serial hiện có. */
+    public int syncInventoryToSerials() throws SQLException {
+        try (JsonUnitOfWork uow = JsonUnitOfWork.begin()) {
+            JsonArray inventoryRows = uow.table("inventory");
+            JsonArray serialRows = uow.table("part_serials");
+            Map<Integer,int[]> counts = new HashMap<>();
+            for (JsonElement element : serialRows) {
+                if (!element.isJsonObject()) continue;
+                JsonObject serial = element.getAsJsonObject();
+                String state = str(serial, "status");
+                if ("DEFECTIVE".equalsIgnoreCase(state)) {
+                    serial.addProperty("status", "DAMAGED");
+                    state = "DAMAGED";
+                }
+                int[] c = counts.computeIfAbsent(num(serial, "part_id"), k -> new int[3]);
+                if ("IN_STOCK".equalsIgnoreCase(state)) c[0]++;
+                else if ("RESERVED".equalsIgnoreCase(state)) c[1]++;
+                else if ("DAMAGED".equalsIgnoreCase(state)) c[2]++;
+            }
+            int changed = 0;
+            for (JsonElement element : inventoryRows) {
+                if (!element.isJsonObject()) continue;
+                JsonObject row = element.getAsJsonObject();
+                int[] c = counts.getOrDefault(num(row, "part_id"), new int[3]);
+                int stock = c[0] + c[1] + c[2];
+                if (num(row, "stock_quantity") != stock
+                        || num(row, "reserved_quantity") != c[1]
+                        || num(row, "damaged_quantity") != c[2]) changed++;
+                row.addProperty("stock_quantity", stock);
+                row.addProperty("reserved_quantity", c[1]);
+                row.addProperty("damaged_quantity", c[2]);
+                row.addProperty("updated_at", now());
+            }
+            uow.commit("Reconcile inventory with part serial states");
+            return changed;
+        } catch (Exception ex) {
+            throw new SQLException("Không đồng bộ được tồn kho theo Serial: " + ex.getMessage(), ex);
+        }
+    }
+
+    /** Bổ sung Serial IN_STOCK cho phần tồn khả dụng chưa có mã; không tăng số tồn kho. */
+    public int fillMissingSerials(int partId) throws SQLException {
+        if (partId <= 0) throw new IllegalArgumentException("Linh kiện không hợp lệ.");
+        try (JsonUnitOfWork uow = JsonUnitOfWork.begin()) {
+            JsonObject inventory = inventoryRow(uow.table("inventory"), partId);
+            if (inventory == null) throw new IllegalArgumentException("Linh kiện chưa có dòng tồn kho.");
+            JsonArray serialRows = uow.table("part_serials");
+            JsonArray parts = uow.table("parts");
+            JsonObject part = null;
+            for (JsonElement element : parts) {
+                if (element.isJsonObject() && num(element.getAsJsonObject(), "part_id") == partId) {
+                    part = element.getAsJsonObject();
+                    break;
+                }
+            }
+            if (part == null) throw new IllegalArgumentException("Không tìm thấy thông tin linh kiện.");
+            int target = Math.max(0, num(inventory, "stock_quantity")
+                    - num(inventory, "reserved_quantity") - num(inventory, "damaged_quantity"));
+            int inStock = 0, reserved = 0, damaged = 0, nextId = JsonTableAccess.nextId(serialRows, "serial_id");
+            Set<String> existing = new HashSet<>();
+            for (JsonElement element : serialRows) {
+                if (!element.isJsonObject()) continue;
+                JsonObject serial = element.getAsJsonObject();
+                String number = str(serial, "serial_number");
+                if (number != null) existing.add(number.toUpperCase(java.util.Locale.ROOT));
+                if (num(serial, "part_id") != partId) continue;
+                String state = str(serial, "status");
+                if ("IN_STOCK".equalsIgnoreCase(state)) inStock++;
+                else if ("RESERVED".equalsIgnoreCase(state)) reserved++;
+                else if ("DAMAGED".equalsIgnoreCase(state) || "DEFECTIVE".equalsIgnoreCase(state)) damaged++;
+            }
+            if (reserved != num(inventory, "reserved_quantity") || damaged != num(inventory, "damaged_quantity"))
+                throw new IllegalStateException("Số Serial đang giữ hoặc hỏng chưa khớp. Hãy đồng bộ tồn kho trước.");
+            int missing = target - inStock;
+            if (missing <= 0) return 0;
+            String code = str(part, "product_code");
+            code = code == null ? "P" + partId : code.toUpperCase(java.util.Locale.ROOT).replaceAll("[^A-Z0-9]+", "-");
+            for (int i = 0; i < missing; i++) {
+                String serialNo = "SN-GZ-" + code + "-AUTO-" + nextId;
+                while (!existing.add(serialNo.toUpperCase(java.util.Locale.ROOT))) serialNo = "SN-GZ-" + code + "-AUTO-" + (++nextId);
+                JsonObject added = new JsonObject();
+                added.addProperty("serial_id", nextId++);
+                added.addProperty("part_id", partId);
+                added.addProperty("serial_number", serialNo);
+                added.addProperty("status", "IN_STOCK");
+                added.addProperty("imported_at", now());
+                serialRows.add(added);
+            }
+            uow.commit("Fill missing in-stock serials for part " + partId);
+            return missing;
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new SQLException("Không bổ sung được Serial: " + ex.getMessage(), ex);
+        }
     }
 
     /** Điều chỉnh kho đồng thời cập nhật đúng từng Serial; không cho phép số lượng tồn lệch Serial. */
@@ -244,7 +375,7 @@ public class InventoryService {
             int reserved = num(row, "reserved_quantity");
             int damagedBefore = num(row, "damaged_quantity");
             JsonArray serialRows = uow.table("part_serials");
-            int inStockCount = 0, reservedCount = 0;
+            int inStockCount = 0, reservedCount = 0, damagedCount = 0;
             Map<String, JsonObject> selected = new HashMap<>();
             Set<String> allSerialNumbers = new HashSet<>();
             for (JsonElement element : serialRows) {
@@ -256,12 +387,13 @@ public class InventoryService {
                 String state = str(serial, "status");
                 if ("IN_STOCK".equalsIgnoreCase(state)) inStockCount++;
                 if ("RESERVED".equalsIgnoreCase(state)) reservedCount++;
+                if ("DAMAGED".equalsIgnoreCase(state) || "DEFECTIVE".equalsIgnoreCase(state)) damagedCount++;
                 if (serialNo != null) selected.put(serialNo.toUpperCase(java.util.Locale.ROOT), serial);
             }
-            if (inStockCount + reservedCount != before || reservedCount != reserved)
+            if (inStockCount + reservedCount + damagedCount != before || reservedCount != reserved || damagedCount != damagedBefore)
                 throw new IllegalStateException("Tồn kho và Serial hiện tại đang lệch nhau (Tồn=" + before
                         + ", IN_STOCK=" + inStockCount + ", RESERVED=" + reservedCount
-                        + "). Cần đối soát dữ liệu trước khi điều chỉnh.");
+                        + ", DAMAGED=" + damagedCount + "). Cần đối soát dữ liệu trước khi điều chỉnh.");
 
             int change;
             int after;
@@ -271,6 +403,7 @@ public class InventoryService {
                     if (allSerialNumbers.contains(serial.toUpperCase(java.util.Locale.ROOT)))
                         throw new IllegalArgumentException("Serial đã tồn tại trong hệ thống: " + serial);
                     JsonObject added = new JsonObject();
+                    added.addProperty("serial_id", JsonTableAccess.nextId(serialRows, "serial_id"));
                     added.addProperty("part_id", partId);
                     added.addProperty("serial_number", serial);
                     added.addProperty("status", "IN_STOCK");
@@ -294,7 +427,7 @@ public class InventoryService {
                     serial.addProperty("condition_note", reason == null ? "" : reason.trim());
                 }
                 change = -expectedSerials;
-                after = before + change;
+                after = "DAMAGED".equals(normalized) ? before : before + change;
                 if ("DAMAGED".equals(normalized)) damagedAfter += expectedSerials;
             }
             row.addProperty("stock_quantity", after);
@@ -343,7 +476,8 @@ public class InventoryService {
                 if (p == null || "DISCONTINUED".equals(str(p, "status"))) continue;
                 int stock = num(i, "stock_quantity");
                 int reserved = num(i, "reserved_quantity");
-                int avail = Math.max(0, stock - reserved);
+                int damaged = num(i, "damaged_quantity");
+                int avail = Math.max(0, stock - reserved - damaged);
                 if (avail >= 30) continue;
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("inventoryId", num(i, "inventory_id"));
@@ -352,11 +486,12 @@ public class InventoryService {
                 m.put("partName", str(p, "part_name"));
                 m.put("stockQuantity", stock);
                 m.put("reservedQuantity", reserved);
+                m.put("damagedQuantity", damaged);
                 m.put("availableStock", avail);
                 m.put("lowStockThreshold", 30);
                 m.put("alertType", avail == 0 ? "OUT_OF_STOCK" : "LOW_STOCK");
                 m.put("updatedAt", ts(str(i, "updated_at")));
-                m.put("_raw", stock - reserved);
+                m.put("_raw", stock - reserved - damaged);
                 tmp.add(m);
             }
             tmp.sort(Comparator.<Map<String, Object>>comparingInt(m -> (Integer) m.get("_raw"))
@@ -392,7 +527,8 @@ public class InventoryService {
                 JsonObject i = e.getAsJsonObject();
                 int partId = num(i, "part_id");
                 JsonObject p = parts.get(partId);
-                if (p == null || !"ACTIVE".equals(str(i, "status")) || num(i, "stock_quantity") <= 0) continue;
+                if (p == null || !"ACTIVE".equals(str(i, "status"))
+                        || num(i, "stock_quantity") - num(i, "reserved_quantity") - num(i, "damaged_quantity") <= 0) continue;
                 if (!seen.add(partId)) continue;
                 LocalDateTime last = lastTx.get(partId);
                 LocalDateTime basis = last != null ? last : parseTime(str(i, "updated_at"));
@@ -451,7 +587,7 @@ public class InventoryService {
                 m.put("partCount", ps.size());
                 m.put("totalStock", stock);
                 m.put("totalReserved", reserved);
-                m.put("availableStock", Math.max(0, stock - reserved));
+                m.put("availableStock", Math.max(0, stock - reserved - damaged));
                 m.put("totalDamaged", damaged);
                 rows.add(m);
             }

@@ -19,7 +19,7 @@
     <div class="col-md-6" data-wizard-step="1"><label class="form-label fw-semibold">Ngân sách (₫) *</label><input class="form-control" type="text" inputmode="numeric" data-money id="budgetInput" name="budget" value="${param.budget}" placeholder="VD: 20.000.000" required><div class="form-text">Từ 3.000.000 đến 500.000.000 đồng.</div>
         <div class="small mt-2 ${budgetRange.available ? 'text-success' : 'text-warning'}" aria-live="polite">
             <c:choose>
-                <c:when test="${budgetRange.available}">Ngân sách khả dụng hiện tại từ <strong><fmt:formatNumber value="${budgetRange.min}" type="number" groupingUsed="true"/> ₫</strong> đến <strong><fmt:formatNumber value="${budgetRange.max}" type="number" groupingUsed="true"/> ₫</strong> (giá gốc, đủ 8 nhóm, còn Serial và tương thích).</c:when>
+                <c:when test="${budgetRange.available}">Ngân sách khả dụng từ <strong><fmt:formatNumber value="${budgetRange.min}" type="number" groupingUsed="true"/> đ</strong> đến <strong><fmt:formatNumber value="${budgetRange.max}" type="number" groupingUsed="true"/> đ</strong> (giá gốc, đủ 8 nhóm, còn Serial và tương thích).</c:when>
                 <c:otherwise><c:out value="${budgetRange.message}"/></c:otherwise>
             </c:choose>
         </div>

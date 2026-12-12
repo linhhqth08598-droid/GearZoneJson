@@ -143,7 +143,9 @@ public class AdminProductServlet extends HttpServlet {
                             ? inventory.get("reserved_quantity").getAsInt() : 0;
                     int threshold = inventory.has("low_stock_threshold") && !inventory.get("low_stock_threshold").isJsonNull()
                             ? inventory.get("low_stock_threshold").getAsInt() : 0;
-                    int inventoryAvailable = Math.max(0, stock - reserved);
+                    int damaged = inventory.has("damaged_quantity") && !inventory.get("damaged_quantity").isJsonNull()
+                            ? inventory.get("damaged_quantity").getAsInt() : 0;
+                    int inventoryAvailable = Math.max(0, stock - reserved - damaged);
                     int serialAvailable = serialAvailableByPart.getOrDefault(partId, 0);
                     availableStockByPart.put(partId, Math.min(inventoryAvailable, serialAvailable));
                     lowStockThresholdByPart.put(partId, Math.max(0, threshold));

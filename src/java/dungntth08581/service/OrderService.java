@@ -286,6 +286,34 @@ public class OrderService {
         order.add("status_history", history);
     }
 
+    private static String vietnameseStatusText(String value) {
+        if (value == null || value.isEmpty()) return value;
+        String[][] labels = {
+            {"ORDER_OTP_VERIFIED", "Đã xác thực OTP"},
+            {"ORDER_STATUS_CHANGED", "Cập nhật trạng thái đơn hàng"},
+            {"ORDER_CREATED", "Đã tạo đơn hàng"},
+            {"ORDER_CONFIRMED", "Cửa hàng đã tiếp nhận đơn"},
+            {"ORDER_ASSEMBLING", "Đang chuẩn bị hàng"},
+            {"ORDER_SHIPPING", "Đang giao hàng"},
+            {"ORDER_DELIVERED", "Đã giao hàng"},
+            {"ORDER_COMPLETED", "Đã hoàn tất đơn hàng"},
+            {"ORDER_CANCELLED", "Đơn hàng đã hủy"},
+            {"PENDING_OTP", "Chờ xác thực OTP"},
+            {"PENDING_PAYMENT", "Chờ thanh toán"},
+            {"DELIVERY_FAILED", "Giao thất bại / Hoàn hàng"},
+            {"ASSEMBLING", "Đang chuẩn bị hàng"},
+            {"CONFIRMED", "Chờ xác nhận"},
+            {"SHIPPING", "Đang giao hàng"},
+            {"DELIVERED", "Đã giao hàng"},
+            {"COMPLETED", "Hoàn tất"},
+            {"CANCELLED", "Đã hủy"},
+            {"PENDING", "Chờ xử lý"}
+        };
+        String result = value;
+        for (String[] label : labels) result = result.replace(label[0], label[1]);
+        return result;
+    }
+
     public List<Map<String, String>> getOrderTimeline(int orderId) {
         List<Map<String, String>> result = new ArrayList<>();
         try {
@@ -298,9 +326,9 @@ public class OrderService {
                 LocalDateTime eventTime = time(str(event, "created_at"));
                 row.put("createdAt", eventTime == null ? "" : eventTime.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm - dd/MM/yyyy")));
                 row.put("createdAtRaw", str(event, "created_at"));
-                row.put("event", str(event, "event"));
-                row.put("actor", str(event, "actor"));
-                row.put("note", str(event, "note"));
+                row.put("event", vietnameseStatusText(str(event, "event")));
+                row.put("actor", vietnameseStatusText(str(event, "actor")));
+                row.put("note", vietnameseStatusText(str(event, "note")));
                 result.add(row);
             }
             result.sort((a, b) -> String.valueOf(b.get("createdAtRaw")).compareTo(String.valueOf(a.get("createdAtRaw"))));

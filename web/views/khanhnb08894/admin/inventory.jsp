@@ -35,57 +35,103 @@
 <c:if test="${not empty serialMismatchReport}">
     <div class="alert alert-warning border shadow-sm mb-4">
         <div class="fw-bold mb-1"><i class="fas fa-triangle-exclamation me-2"></i>Phát hiện ${serialMismatchReport.size()} linh kiện lệch giữa tồn kho và Serial</div>
-        <div class="small mb-2">Hệ thống đang áp dụng chế độ an toàn: không cho bán vượt số Serial IN_STOCK và không cho điều chỉnh tổng tồn nếu chưa chọn đúng Serial. Không tự sinh Serial giả để bù số lượng.</div>
-        <details>
-            <summary class="small fw-semibold">Xem danh sách chênh lệch (tối đa 20 dòng đầu)</summary>
+        <div class="small mb-2">Đối soát theo tồn vật lý = IN_STOCK + RESERVED + DAMAGED; khả dụng = tồn kho - đang giữ - hỏng/lỗi. Hãy kiểm tra dữ liệu trước khi tiếp tục bán hàng.</div>
+        <form action="${pageContext.request.contextPath}/admin/inventory" method="POST" class="d-inline">
+            <input type="hidden" name="action" value="syncInventoryToSerials">
+            <button type="submit" class="btn btn-sm btn-warning" data-gz-confirm="Đồng bộ số tồn vật lý theo trạng thái Serial hiện có? Thao tác này sẽ cập nhật các số tổng tồn/đang giữ/hỏng, không tạo Serial mới.">
+                <i class="fas fa-rotate me-1"></i>Đồng bộ tồn kho theo Serial
+            </button>
+        </form>
+        <details class="mt-2">
+            <summary class="small fw-semibold">Xem danh sách chênh lệch</summary>
             <div class="table-responsive mt-2"><table class="table table-sm table-bordered bg-white mb-0">
-                <thead><tr><th>Part ID</th><th>Tồn kho JSON</th><th>Serial IN_STOCK</th><th>Serial RESERVED</th><th>Chênh lệch</th></tr></thead>
-                <tbody><c:forEach var="mismatch" items="${serialMismatchReport}" begin="0" end="19">
-                    <tr><td>#${mismatch.partId}</td><td>${mismatch.stockQuantity}</td><td>${mismatch.serialInStock}</td><td>${mismatch.serialReserved}</td><td class="text-danger fw-semibold">${mismatch.difference}</td></tr>
+                <thead><tr><th>Part ID</th><th>Tồn vật lý</th><th>Đang giữ</th><th>Hỏng/lỗi</th><th>Serial khả dụng</th><th>Serial giữ</th><th>Serial hỏng</th><th>Chênh lệch tổng</th></tr></thead>
+                <tbody><c:forEach var="mismatch" items="${serialMismatchReport}" begin="0" end="49">
+                    <tr><td>#${mismatch.partId}</td><td>${mismatch.stockQuantity}</td><td>${mismatch.reservedQuantity}</td><td>${mismatch.damagedQuantity}</td><td>${mismatch.serialInStock}</td><td>${mismatch.serialReserved}</td><td>${mismatch.serialDamaged}</td><td class="text-danger fw-semibold">${mismatch.difference}</td></tr>
                 </c:forEach></tbody>
             </table></div>
         </details>
     </div>
 </c:if>
+<c:if test="${empty serialMismatchReport}">
+    <div class="alert alert-success border shadow-sm mb-4">
+        <i class="fas fa-check-circle me-2"></i><strong>Đối soát Serial: 0 linh kiện lệch Serial.</strong>
+        <span class="small ms-1">Số tồn vật lý, số đang giữ và số hỏng/lỗi khớp với trạng thái Serial.</span>
+    </div>
+</c:if>
+
+<datalist id="inventoryPartSuggestions">
+    <c:forEach var="p" items="${partsList}">
+        <option value="<c:out value='${p.productCode}'/> — <c:out value='${p.partName}'/> (#${p.partId})" data-part-id="${p.partId}"></option>
+    </c:forEach>
+</datalist>
 
 <div class="card shadow-sm border-0 rounded-4 mb-4">
     <div class="card-body p-4">
         <h5 class="card-title fw-bold text-primary mb-3"><i class="fas fa-sliders-h me-2"></i>Điều chỉnh tồn kho / Kiểm kê / Hỏng & thất thoát</h5>
-        <form action="${pageContext.request.contextPath}/admin/inventory" method="POST" class="row g-3 align-items-end">
+        <form id="inventoryAdjustForm" action="${pageContext.request.contextPath}/admin/inventory" method="POST" class="row g-3 align-items-end">
             <input type="hidden" name="action" value="adjustStock">
-            <div class="col-md-4">
-                <label class="form-label fw-semibold">Linh kiện *</label>
-                <select name="partId" class="form-select" required>
-                    <option value="">-- Chọn linh kiện --</option>
-                    <c:forEach var="p" items="${partsList}">
-                        <option value="${p.partId}"><c:out value="${p.productCode}"/> - <c:out value="${p.partName}"/></option>
-                    </c:forEach>
+            <div class="col-lg-4">
+                <label class="form-label fw-semibold">Linh kiện</label>
+                <input type="search" id="inventoryPartSearch" class="form-control" list="inventoryPartSuggestions"
+                       data-hidden-target="inventoryPartId" placeholder="Gõ tên linh kiện hoặc mã SKU để tìm..." autocomplete="off" required>
+                <input type="hidden" name="partId" id="inventoryPartId">
+            </div>
+            <div class="col-lg-3">
+                <label class="form-label fw-semibold">Loại điều chỉnh</label>
+                <select name="txType" id="inventoryTxType" class="form-select" required>
+                    <option value="ADJUSTMENT_INCREASE">Kiểm kê tăng (+) / nhập bổ sung</option>
+                    <option value="DAMAGED">Kiểm kê giảm (-) / Ghi nhận hỏng &amp; thất thoát</option>
                 </select>
             </div>
-            <div class="col-md-3">
-                <label class="form-label fw-semibold">Loại điều chỉnh *</label>
-                <select name="txType" class="form-select" required>
-                    <option value="ADJUSTMENT">Kiểm kê / Điều chỉnh (+/-)</option>
-                    <option value="DAMAGED">Ghi nhận lỗi / hư hỏng (-)</option>
-                    <option value="LOST">Ghi nhận thất thoát (-)</option>
-                </select>
+            <div class="col-lg-2">
+                <label class="form-label fw-semibold">Số lượng</label>
+                <input type="number" name="deltaQty" id="inventoryDeltaQty" class="form-control" min="1" step="1" value="1" required>
             </div>
-            <div class="col-md-2">
-                <label class="form-label fw-semibold">Số lượng *</label>
-                <input type="number" name="deltaQty" class="form-control" required placeholder="VD: 5 hoặc -2">
-            </div>
-            <div class="col-md-3">
-                <label class="form-label fw-semibold">Lý do *</label>
+            <div class="col-lg-3">
+                <label class="form-label fw-semibold">Lý do</label>
                 <input type="text" name="reason" class="form-control" maxlength="500" placeholder="Kiểm kê định kỳ, rơi vỡ..." required>
             </div>
-            <div class="col-12">
-                <label class="form-label fw-semibold">Danh sách Serial (mỗi dòng một Serial, bắt buộc đúng bằng số lượng điều chỉnh) *</label>
-                <textarea name="serialNumbers" class="form-control font-monospace" rows="3" required
-                          placeholder="VD:\nSN000001\nSN000002"></textarea>
-                <div class="form-text">Tăng tồn: nhập Serial mới chưa tồn tại. Giảm tồn / hỏng / thất thoát: nhập đúng Serial đang IN_STOCK. Serial đang được giữ cho đơn hàng không thể điều chỉnh.</div>
+            <div class="col-12" id="newSerialEntry">
+                <label class="form-label fw-semibold">Serial mới (mỗi dòng một mã)</label>
+                <textarea name="serialNumbers" id="newSerialNumbers" class="form-control font-monospace" rows="3" required
+                          placeholder="Nhập đúng số lượng Serial mới tương ứng với số lượng tăng."></textarea>
+                <div class="form-text">Chỉ dùng cho tăng tồn. Hệ thống từ chối Serial trùng đã có trong kho.</div>
+            </div>
+            <div class="col-12" id="existingSerialPicker" hidden>
+                <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                    <label class="form-label fw-semibold mb-1">Chọn Serial IN_STOCK cần giảm / ghi nhận hỏng / thất thoát</label>
+                    <span class="badge bg-primary" id="selectedSerialCount">Đã chọn 0 Serial</span>
+                </div>
+                <input type="search" id="serialSearch" class="form-control form-control-sm mb-2" placeholder="Tìm theo mã Serial...">
+                <div id="serialSelectionList" class="border rounded-3 p-2 bg-light" style="max-height:240px;overflow-y:auto;">
+                    <div class="small text-muted">Chọn linh kiện để tải danh sách Serial khả dụng.</div>
+                </div>
+                <div id="serialSelectionHint" class="form-text">Số lượng sẽ tự cập nhật theo số Serial được tích chọn. Serial đang giữ cho đơn hàng không xuất hiện trong danh sách.</div>
             </div>
             <div class="col-12">
                 <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i> Cập nhật tồn kho</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0 rounded-4 mb-4">
+    <div class="card-body p-4">
+        <h6 class="fw-bold mb-2"><i class="fas fa-barcode text-primary me-2"></i>Bổ sung Serial cho tồn kho cũ</h6>
+        <p class="small text-muted mb-3">Tạo Serial IN_STOCK còn thiếu theo số tồn khả dụng đã ghi nhận (tồn kho - đang giữ - hỏng/lỗi). Số tồn kho không bị tăng thêm.</p>
+        <form action="${pageContext.request.contextPath}/admin/inventory" method="POST" class="row g-2 align-items-end">
+            <input type="hidden" name="action" value="fillMissingSerials">
+            <div class="col-md-8">
+                <label class="form-label fw-semibold">Linh kiện cần đối soát</label>
+                <input type="search" id="missingSerialPartSearch" class="form-control" list="inventoryPartSuggestions"
+                       data-hidden-target="missingSerialPartId" placeholder="Gõ tên linh kiện hoặc mã SKU để tìm..." autocomplete="off" required>
+                <input type="hidden" name="partId" id="missingSerialPartId">
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-outline-primary w-100" data-gz-confirm="Bổ sung đúng số Serial IN_STOCK còn thiếu cho linh kiện này? Số tồn kho hiện tại sẽ được giữ nguyên.">
+                    <i class="fas fa-plus-circle me-1"></i>Bổ sung Serial thiếu
+                </button>
             </div>
         </form>
     </div>
@@ -98,13 +144,34 @@
                 <h5 class="fw-bold mb-1">Danh sách tồn kho chi tiết</h5>
                 <small class="text-muted">Thứ tự mặc định: ID linh kiện mới nhất → cũ nhất (ID giảm dần).</small>
             </div>
-            <c:url var="inventoryExportUrl" value="/admin/export-report"><c:param name="type" value="inventory"/><c:param name="keyword" value="${paramKeyword}"/></c:url>
-            <form action="${pageContext.request.contextPath}/admin/inventory" method="GET" class="d-flex gap-2">
-                <input type="text" name="keyword" value="<c:out value='${paramKeyword}'/>"
-                       class="form-control form-control-sm" placeholder="Tìm theo tên hoặc mã SKU..." style="min-width:260px">
-                <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-search me-1"></i>Tìm</button>
-                <a href="${pageContext.request.contextPath}/admin/inventory" class="btn btn-sm btn-outline-secondary">Xóa lọc</a>
-                <a href="${inventoryExportUrl}" class="btn btn-sm btn-success"><i class="fas fa-file-excel me-1"></i>Xuất XLSX</a>
+            <c:url var="inventoryExportUrl" value="/admin/export-report">
+                <c:param name="type" value="inventory"/><c:param name="keyword" value="${paramKeyword}"/>
+                <c:param name="categoryId" value="${categoryFilter}"/><c:param name="brandId" value="${brandFilter}"/>
+                <c:param name="stockStatus" value="${stockFilter}"/>
+            </c:url>
+            <form action="${pageContext.request.contextPath}/admin/inventory" method="GET" class="row g-2 align-items-end">
+                <div class="col-xl-3 col-md-6"><label class="form-label small mb-1">Từ khóa</label>
+                    <input type="search" name="keyword" value="<c:out value='${paramKeyword}'/>" class="form-control form-control-sm" placeholder="Tên linh kiện hoặc mã SKU..."></div>
+                <div class="col-xl-2 col-md-6"><label class="form-label small mb-1">Danh mục linh kiện</label>
+                    <select name="categoryId" class="form-select form-select-sm"><option value="">Tất cả danh mục</option>
+                        <c:forEach var="cat" items="${inventoryCategories}"><option value="${cat.id}" ${categoryFilter == cat.id ? 'selected' : ''}><c:out value="${cat.name}"/></option></c:forEach>
+                    </select></div>
+                <div class="col-xl-2 col-md-6"><label class="form-label small mb-1">Hãng sản xuất</label>
+                    <select name="brandId" class="form-select form-select-sm"><option value="">Tất cả thương hiệu</option>
+                        <c:forEach var="brand" items="${inventoryBrands}"><option value="${brand.id}" ${brandFilter == brand.id ? 'selected' : ''}><c:out value="${brand.name}"/></option></c:forEach>
+                    </select></div>
+                <div class="col-xl-2 col-md-6"><label class="form-label small mb-1">Tình trạng tồn</label>
+                    <select name="stockStatus" class="form-select form-select-sm">
+                        <option value="ALL" ${stockFilter == 'ALL' ? 'selected' : ''}>Tất cả</option>
+                        <option value="STABLE" ${stockFilter == 'STABLE' ? 'selected' : ''}>Ổn định</option>
+                        <option value="LOW" ${stockFilter == 'LOW' ? 'selected' : ''}>Sắp hết</option>
+                        <option value="OUT" ${stockFilter == 'OUT' ? 'selected' : ''}>Hết hàng</option>
+                    </select></div>
+                <div class="col-xl-3 col-md-12 d-flex gap-2">
+                    <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-filter me-1"></i>Lọc</button>
+                    <a href="${pageContext.request.contextPath}/admin/inventory" class="btn btn-sm btn-outline-secondary">Xóa lọc</a>
+                    <a href="${inventoryExportUrl}" class="btn btn-sm btn-success"><i class="fas fa-file-excel me-1"></i>Xuất XLSX</a>
+                </div>
             </form>
         </div>
         <div class="table-responsive">
@@ -125,7 +192,7 @@
                 </thead>
                 <tbody>
                     <c:forEach var="item" items="${inventoryList}">
-                        <c:set var="avail" value="${item.stockQuantity - item.reservedQuantity}"/>
+                        <c:set var="avail" value="${item.stockQuantity - item.reservedQuantity - item.damagedQuantity}"/>
                         <tr>
                             <td>#${item.inventoryId}</td>
                             <td>
@@ -152,21 +219,22 @@
                             </td>
                             <td class="text-center text-nowrap">
                                 <c:choose>
-                                    <c:when test="${item.status == 'ACTIVE'}"><span class="badge bg-success">ACTIVE</span></c:when>
-                                    <c:otherwise><span class="badge bg-secondary"><c:out value="${item.status}"/></span></c:otherwise>
+                                    <c:when test="${item.status == 'ACTIVE'}"><span class="badge bg-success">Đang hoạt động</span></c:when>
+                                    <c:otherwise><span class="badge bg-secondary">Ngừng hoạt động</span></c:otherwise>
                                 </c:choose>
                                 <form action="${pageContext.request.contextPath}/admin/inventory" method="POST" class="mt-1">
                                     <input type="hidden" name="action" value="updateAvailabilityStatus">
                                     <input type="hidden" name="partId" value="${item.partId}">
-                                    <button type="submit" class="btn btn-sm btn-outline-primary" ${item.stockQuantity <= 0 ? 'disabled' : ''}>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary" ${avail <= 0 ? 'disabled' : ''}>
                                         <i class="fas fa-sync-alt me-1"></i>Cập nhật còn hàng
                                     </button>
                                 </form>
                             </td>
                             <td class="text-center text-nowrap">
-                                <a class="btn btn-sm btn-outline-dark" href="${pageContext.request.contextPath}/admin/part-serials?partId=${item.partId}">
+                                <button type="button" class="btn btn-sm btn-outline-dark js-open-serial-modal"
+                                        data-serial-part-id="${item.partId}" data-serial-part-name="<c:out value='${matchedName}'/>">
                                     <i class="fas fa-barcode"></i> Xem Serial
-                                </a>
+                                </button>
                             </td>
                         </tr>
                     </c:forEach>
@@ -188,7 +256,7 @@
             <div class="card shadow-sm border-0 rounded-4 h-100">
                 <div class="card-body p-4">
                     <h5 class="fw-bold text-danger mb-3">
-                        <i class="fas fa-exclamation-triangle me-2"></i>Cảnh báo sắp hết / hết hàng (<c:out value="${lowStockItems.size()}"/>)
+                        <i class="fas fa-exclamation-triangle me-2"></i>Cảnh báo sắp hết / hết hàng (<c:out value="${lowStockPagination.totalItems}"/>)
                     </h5>
                     <div class="table-responsive">
                         <table class="table table-sm table-hover align-middle mb-0">
@@ -227,6 +295,11 @@
                             </tbody>
                         </table>
                     </div>
+                    <c:set var="pagination" value="${lowStockPagination}" scope="request"/>
+                    <jsp:include page="/views/components/pagination.jsp">
+                        <jsp:param name="url" value="${lowStockPaginationUrl}"/>
+                        <jsp:param name="pageParam" value="alertPage"/>
+                    </jsp:include>
                 </div>
             </div>
         </div>
@@ -307,5 +380,378 @@
         </div>
     </div>
 </c:if>
+
+<div class="modal fade" id="inventorySerialModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title fw-bold mb-1" id="inventorySerialModalTitle">Danh sách Serial</h5>
+                    <div class="small text-muted">Lọc trạng thái, tìm mã và cập nhật nhiều Serial cùng lúc.</div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2 align-items-end mb-3">
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold" for="inventorySerialStatusFilter">Trạng thái</label>
+                        <select id="inventorySerialStatusFilter" class="form-select form-select-sm">
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="IN_STOCK">Sẵn sàng bán</option>
+                            <option value="RESERVED">Đang giữ đơn</option>
+                            <option value="DAMAGED">Hỏng / lỗi</option>
+                            <option value="SOLD">Đã bán</option>
+                            <option value="RETURNED">Khách trả</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold" for="inventorySerialSearch">Tìm Serial</label>
+                        <input type="search" id="inventorySerialSearch" class="form-control form-control-sm" placeholder="Nhập mã Serial...">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold" for="inventorySerialTarget">Thao tác nhanh</label>
+                        <select id="inventorySerialTarget" class="form-select form-select-sm">
+                            <option value="DAMAGED">Báo hỏng / lỗi (giảm khả dụng)</option>
+                            <option value="IN_STOCK">Phục hồi về sẵn sàng bán</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="button" id="inventorySerialApply" class="btn btn-sm btn-primary w-100" disabled>Áp dụng</button>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small text-muted" id="inventorySerialSummary">Đang tải Serial...</span>
+                    <span class="badge bg-primary" id="inventorySerialSelectedCount">Đã chọn 0 Serial</span>
+                </div>
+                <div id="inventorySerialMessage" class="alert d-none py-2 small" role="alert"></div>
+                <div class="table-responsive border rounded-3">
+                    <table class="table table-hover table-sm align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-center"><input type="checkbox" class="form-check-input" id="inventorySerialSelectAll" aria-label="Chọn tất cả Serial có thể điều chỉnh"></th>
+                                <th>Mã Serial</th>
+                                <th>Trạng thái</th>
+                                <th>Ngày nhập</th>
+                                <th>Đơn hàng</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventorySerialRows">
+                            <tr><td colspan="5" class="text-center text-muted py-4">Đang tải Serial...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="form-text mt-2">Chỉ Serial IN_STOCK mới có thể chuyển sang Hỏng/Lỗi; chỉ Serial DAMAGED mới có thể phục hồi. Serial RESERVED, SOLD và RETURNED được khóa để bảo toàn lịch sử đơn hàng.</div>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <a href="#" id="inventorySerialFullPage" class="btn btn-sm btn-outline-secondary">Mở trang Serial đầy đủ</a>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    var datalist = document.getElementById('inventoryPartSuggestions');
+    if (!datalist) return;
+    var options = Array.from(datalist.options);
+    document.querySelectorAll('[data-hidden-target]').forEach(function (searchInput) {
+        var hidden = document.getElementById(searchInput.dataset.hiddenTarget);
+        if (!hidden) return;
+        function resolve() {
+            var value = (searchInput.value || '').trim().toLocaleLowerCase();
+            var match = options.find(function (option) {
+                return option.value.trim().toLocaleLowerCase() === value;
+            });
+            hidden.value = match ? (match.dataset.partId || '') : '';
+            searchInput.setCustomValidity(match ? '' : 'Chọn linh kiện từ danh sách gợi ý theo tên hoặc SKU.');
+            if (hidden.id === 'inventoryPartId') hidden.dispatchEvent(new Event('change', {bubbles:true}));
+        }
+        searchInput.addEventListener('input', resolve);
+        searchInput.addEventListener('change', resolve);
+        searchInput.addEventListener('blur', resolve);
+        searchInput.form.addEventListener('submit', function (event) {
+            resolve();
+            if (!hidden.value) { event.preventDefault(); searchInput.reportValidity(); }
+        });
+    });
+})();
+</script>
+<script>
+(function () {
+    var form = document.getElementById('inventoryAdjustForm');
+    if (!form) return;
+    var part = document.getElementById('inventoryPartId');
+    var type = document.getElementById('inventoryTxType');
+    var qty = document.getElementById('inventoryDeltaQty');
+    var entry = document.getElementById('newSerialEntry');
+    var newSerials = document.getElementById('newSerialNumbers');
+    var picker = document.getElementById('existingSerialPicker');
+    var list = document.getElementById('serialSelectionList');
+    var countBadge = document.getElementById('selectedSerialCount');
+    var search = document.getElementById('serialSearch');
+    var requestId = 0;
+    function selectedCount() { return list ? list.querySelectorAll('input[name="selectedSerialNumbers"]:checked').length : 0; }
+    function refreshCount() {
+        var count = selectedCount();
+        qty.value = count;
+        if (countBadge) countBadge.textContent = 'Đã chọn ' + count + ' Serial';
+    }
+    function filterSerials() {
+        var q = (search.value || '').trim().toLowerCase();
+        list.querySelectorAll('label[data-serial]').forEach(function (label) { label.hidden = !!q && !label.dataset.serial.includes(q); });
+    }
+    function renderSerials(serials) {
+        list.replaceChildren();
+        if (!serials.length) {
+            var empty = document.createElement('div');
+            empty.className = 'small text-muted py-2';
+            empty.textContent = 'Linh kiện này hiện không có Serial IN_STOCK để chọn.';
+            list.appendChild(empty);
+            refreshCount();
+            return;
+        }
+        serials.forEach(function (serial) {
+            var label = document.createElement('label');
+            label.className = 'd-flex align-items-center gap-2 py-1 border-bottom small';
+            label.dataset.serial = String(serial).toLowerCase();
+            var checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.name = 'selectedSerialNumbers';
+            checkbox.value = serial;
+            checkbox.className = 'form-check-input mt-0';
+            checkbox.addEventListener('change', refreshCount);
+            var value = document.createElement('span');
+            value.className = 'font-monospace';
+            value.textContent = serial;
+            label.appendChild(checkbox);
+            label.appendChild(value);
+            list.appendChild(label);
+        });
+        refreshCount();
+        filterSerials();
+    }
+    async function loadSerials() {
+        var id = ++requestId;
+        if (!part.value) { list.textContent = 'Chọn linh kiện để tải danh sách Serial khả dụng.'; refreshCount(); return; }
+        list.textContent = 'Đang tải Serial IN_STOCK...';
+        try {
+            var url = '${pageContext.request.contextPath}/admin/inventory?action=listAvailableSerials&partId=' + encodeURIComponent(part.value);
+            var response = await fetch(url, {headers: {'Accept': 'application/json'}, credentials: 'same-origin'});
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            var serials = await response.json();
+            if (id !== requestId) return;
+            renderSerials(Array.isArray(serials) ? serials : []);
+        } catch (error) {
+            if (id !== requestId) return;
+            list.textContent = 'Không tải được danh sách Serial. Vui lòng tải lại trang và thử lại.';
+        }
+    }
+    function refreshMode() {
+        var increase = type.value === 'ADJUSTMENT_INCREASE';
+        entry.hidden = !increase;
+        picker.hidden = increase;
+        newSerials.required = increase;
+        qty.readOnly = !increase;
+        if (increase) qty.value = Math.max(1, parseInt(qty.value, 10) || 1);
+        else { refreshCount(); loadSerials(); }
+    }
+    type.addEventListener('change', refreshMode);
+    part.addEventListener('change', function () { if (type.value !== 'ADJUSTMENT_INCREASE') loadSerials(); });
+    search.addEventListener('input', filterSerials);
+    form.addEventListener('submit', function (event) {
+        if (type.value === 'ADJUSTMENT_INCREASE') {
+            var entered = newSerials.value.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+            if (entered.length !== Number(qty.value)) { event.preventDefault(); window.alert('Số Serial mới phải đúng bằng số lượng tăng.'); }
+        } else if (selectedCount() !== Number(qty.value) || selectedCount() === 0) {
+            event.preventDefault();
+            window.alert('Vui lòng tích chọn đúng số lượng Serial IN_STOCK cần điều chỉnh.');
+        }
+    });
+    refreshMode();
+})();
+
+
+(function () {
+    function initializeSerialModal() {
+        var modalElement = document.getElementById('inventorySerialModal');
+        if (!modalElement || typeof bootstrap === 'undefined') return;
+        var modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+        var title = document.getElementById('inventorySerialModalTitle');
+        var statusFilter = document.getElementById('inventorySerialStatusFilter');
+        var search = document.getElementById('inventorySerialSearch');
+        var target = document.getElementById('inventorySerialTarget');
+        var applyButton = document.getElementById('inventorySerialApply');
+        var selectAll = document.getElementById('inventorySerialSelectAll');
+        var selectedCount = document.getElementById('inventorySerialSelectedCount');
+        var summary = document.getElementById('inventorySerialSummary');
+        var tbody = document.getElementById('inventorySerialRows');
+        var message = document.getElementById('inventorySerialMessage');
+        var fullPage = document.getElementById('inventorySerialFullPage');
+        var contextPath = '<%= request.getContextPath() %>';
+        var currentPartId = null;
+        var serials = [];
+
+        function showMessage(text, isError) {
+            message.textContent = text;
+            message.className = 'alert py-2 small ' + (isError ? 'alert-danger' : 'alert-success');
+        }
+        function statusLabel(state) {
+            var labels = {IN_STOCK:'Sẵn sàng bán', RESERVED:'Đang giữ đơn', DAMAGED:'Hỏng / lỗi',
+                DEFECTIVE:'Hỏng / lỗi', SOLD:'Đã bán', RETURNED:'Khách trả'};
+            return labels[state] || state || 'Không rõ';
+        }
+        function statusClass(state) {
+            if (state === 'IN_STOCK') return 'bg-success';
+            if (state === 'RESERVED') return 'bg-warning text-dark';
+            if (state === 'DAMAGED' || state === 'DEFECTIVE') return 'bg-danger';
+            if (state === 'SOLD') return 'bg-primary';
+            return 'bg-secondary';
+        }
+        function isSelectable(state) {
+            return target.value === 'DAMAGED' ? state === 'IN_STOCK'
+                : (state === 'DAMAGED' || state === 'DEFECTIVE');
+        }
+        function updateSelection() {
+            var boxes = Array.from(tbody.querySelectorAll('.serial-row-check:not(:disabled)'));
+            var checked = boxes.filter(function (box) { return box.checked; }).length;
+            selectedCount.textContent = 'Đã chọn ' + checked + ' Serial';
+            applyButton.disabled = checked === 0;
+            selectAll.checked = boxes.length > 0 && checked === boxes.length;
+            selectAll.indeterminate = checked > 0 && checked < boxes.length;
+        }
+        function render() {
+            var wantedStatus = statusFilter.value;
+            var query = (search.value || '').trim().toLowerCase();
+            var visible = serials.filter(function (item) {
+                var state = String(item.status || '').toUpperCase();
+                var statusOk = !wantedStatus || (wantedStatus === 'DAMAGED'
+                    ? state === 'DAMAGED' || state === 'DEFECTIVE' : state === wantedStatus);
+                var searchOk = !query || String(item.serialNumber || '').toLowerCase().includes(query);
+                return statusOk && searchOk;
+            });
+            tbody.replaceChildren();
+            summary.textContent = 'Hiển thị ' + visible.length + ' / ' + serials.length + ' Serial';
+            if (!visible.length) {
+                var empty = document.createElement('tr');
+                var cell = document.createElement('td');
+                cell.colSpan = 5;
+                cell.className = 'text-center text-muted py-4';
+                cell.textContent = 'Không có Serial phù hợp bộ lọc.';
+                empty.appendChild(cell);
+                tbody.appendChild(empty);
+                updateSelection();
+                return;
+            }
+            visible.forEach(function (item) {
+                var state = String(item.status || '').toUpperCase();
+                var row = document.createElement('tr');
+                var checkCell = document.createElement('td');
+                checkCell.className = 'text-center';
+                var check = document.createElement('input');
+                check.type = 'checkbox';
+                check.className = 'form-check-input serial-row-check';
+                check.value = item.serialId;
+                check.disabled = !isSelectable(state) || !item.serialId;
+                check.addEventListener('change', updateSelection);
+                checkCell.appendChild(check);
+                row.appendChild(checkCell);
+
+                var serialCell = document.createElement('td');
+                var serialCode = document.createElement('code');
+                serialCode.textContent = item.serialNumber || '';
+                serialCell.appendChild(serialCode);
+                row.appendChild(serialCell);
+
+                var statusCell = document.createElement('td');
+                var badge = document.createElement('span');
+                badge.className = 'badge ' + statusClass(state);
+                badge.textContent = statusLabel(state);
+                statusCell.appendChild(badge);
+                row.appendChild(statusCell);
+
+                var dateCell = document.createElement('td');
+                dateCell.className = 'small text-muted';
+                if (item.importedAt) {
+                    var date = new Date(item.importedAt);
+                    dateCell.textContent = isNaN(date.getTime()) ? String(item.importedAt).replace('T', ' ')
+                        : date.toLocaleString('vi-VN');
+                } else dateCell.textContent = '—';
+                row.appendChild(dateCell);
+
+                var orderCell = document.createElement('td');
+                orderCell.className = 'small';
+                orderCell.textContent = item.orderCode || '—';
+                row.appendChild(orderCell);
+                tbody.appendChild(row);
+            });
+            updateSelection();
+        }
+        async function loadSerials() {
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Đang tải Serial...</td></tr>';
+            summary.textContent = 'Đang tải Serial...';
+            try {
+                var response = await fetch(contextPath + '/admin/part-serials?partId='
+                    + encodeURIComponent(currentPartId) + '&format=json',
+                    {headers:{'Accept':'application/json'}, credentials:'same-origin'});
+                if (!response.ok) throw new Error('Không tải được danh sách Serial (HTTP ' + response.status + ').');
+                serials = await response.json();
+                render();
+            } catch (error) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-4"></td></tr>';
+                tbody.querySelector('td').textContent = error.message;
+                summary.textContent = 'Không tải được dữ liệu.';
+            }
+        }
+        document.querySelectorAll('.js-open-serial-modal').forEach(function (button) {
+            button.addEventListener('click', function () {
+                currentPartId = button.dataset.serialPartId;
+                title.textContent = 'Serial: ' + (button.dataset.serialPartName || ('Linh kiện #' + currentPartId));
+                fullPage.href = contextPath + '/admin/part-serials?partId=' + encodeURIComponent(currentPartId);
+                statusFilter.value = '';
+                search.value = '';
+                target.value = 'DAMAGED';
+                message.className = 'alert d-none py-2 small';
+                serials = [];
+                modal.show();
+                loadSerials();
+            });
+        });
+        statusFilter.addEventListener('change', render);
+        search.addEventListener('input', render);
+        target.addEventListener('change', render);
+        selectAll.addEventListener('change', function () {
+            tbody.querySelectorAll('.serial-row-check:not(:disabled)').forEach(function (box) { box.checked = selectAll.checked; });
+            updateSelection();
+        });
+        applyButton.addEventListener('click', async function () {
+            var selected = Array.from(tbody.querySelectorAll('.serial-row-check:checked'));
+            if (!selected.length || !currentPartId) return;
+            var actionLabel = target.value === 'DAMAGED' ? 'chuyển sang Hỏng/Lỗi' : 'phục hồi về Sẵn sàng bán';
+            if (!window.confirm('Bạn có chắc chắn muốn ' + actionLabel + ' ' + selected.length + ' Serial đã chọn?')) return;
+            var data = new FormData();
+            data.append('action', 'bulkUpdateStatus');
+            data.append('partId', currentPartId);
+            data.append('targetStatus', target.value);
+            data.append('ajax', 'true');
+            selected.forEach(function (box) { data.append('serialIds', box.value); });
+            applyButton.disabled = true;
+            try {
+                var response = await fetch(contextPath + '/admin/part-serials', {method:'POST', body:data, credentials:'same-origin'});
+                var result = await response.json();
+                if (!response.ok || !result.success) throw new Error(result.message || 'Không thể cập nhật Serial.');
+                showMessage(result.message, false);
+                await loadSerials();
+                window.setTimeout(function () { window.location.reload(); }, 900);
+            } catch (error) {
+                showMessage(error.message, true);
+                updateSelection();
+            }
+        });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initializeSerialModal, {once:true});
+    else initializeSerialModal();
+})();
+</script>
 
 <jsp:include page="/views/components/footer.jsp" />

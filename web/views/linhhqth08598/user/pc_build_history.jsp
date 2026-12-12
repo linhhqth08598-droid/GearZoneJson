@@ -30,7 +30,7 @@
 
     <c:if test="${not empty buildHistoryList and not guestMode}">
         <form id="bulkDeleteForm" method="POST" action="${pageContext.request.contextPath}/user/pc-build-history"
-              class="card card-body border-0 shadow-sm mb-3" onsubmit="return confirm('Bạn có chắc chắn muốn xóa tất cả cấu hình đã chọn? Link chia sẻ của các cấu hình này cũng sẽ bị thu hồi.');">
+              class="card card-body border-0 shadow-sm mb-3" data-gz-confirm="Bạn có chắc chắn muốn xóa tất cả cấu hình đã chọn? Link chia sẻ của các cấu hình này cũng sẽ bị thu hồi.">
             <input type="hidden" name="action" value="bulkDelete">
             <div class="d-flex flex-wrap align-items-center gap-3">
                 <button type="button" class="btn btn-outline-secondary btn-sm" id="selectAllBuilds">Chọn tất cả</button>

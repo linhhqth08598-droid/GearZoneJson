@@ -286,8 +286,19 @@ public class WarrantyService {
 
     public String createClaim(int userId,int warrantyId,String faultCategory,String faultDescription,
             String appointmentMethod,String appointmentDate,String appointmentSlot){
-        if(faultCategory==null||!Set.of("Không lên nguồn / Mất kết nối","Lỗi hiển thị / Màn hình xanh",
-                "Quá nhiệt / Quạt kêu to","Lỗi phím bấm / Cảm biến","Lỗi khác").contains(faultCategory))
+        if(faultCategory==null||!Set.of(
+                "Không lên nguồn / Mất kết nối","Lỗi hiển thị / Màn hình xanh","Quá nhiệt / Quạt kêu to","Lỗi phím bấm / Cảm biến","Lỗi khác",
+                "Không nhận CPU/không boot","Quá nhiệt/sập nguồn","Lỗi chân tiếp xúc/nhân xử lý",
+                "Không POST/không nhận linh kiện","Lỗi cổng/khe kết nối","Lỗi nguồn/VRM",
+                "Không nhận RAM/không boot","Lỗi bộ nhớ/BSOD","Không chạy đúng xung/XMP",
+                "Không lên hình/không nhận VGA","Lỗi đồ họa/artefact","Quá nhiệt/quạt VGA",
+                "Không nhận ổ/không truy cập","Lỗi đọc ghi/SMART","Tốc độ lưu trữ bất thường",
+                "Nguồn không ổn định/tiếng ồn","Mùi khét/quá nhiệt",
+                "Lỗi nút nguồn/cổng kết nối","Lỗi quạt/đèn RGB","Móp méo/khung vỏ",
+                "Quá nhiệt/không tản nhiệt","Lỗi bơm/quạt","Rò rỉ nước",
+                "Không lên hình/mất tín hiệu","Sọc/điểm chết/nhấp nháy","Lỗi màu/độ sáng",
+                "Không nhận phím/liệt phím","Double typing/loạn phím","Không nhận chuột/cảm biến",
+                "Lỗi nút/cuộn/scroll","Lỗi âm thanh/micro","Lỗi đèn/cổng kết nối").contains(faultCategory))
             return "Vui lòng chọn nhóm lỗi hợp lệ.";
         if(isWeakWarrantyDescription(faultDescription))
             return "Ghi chú chi tiết phải có ít nhất 15 ký tự và mô tả rõ tình trạng lỗi.";
@@ -350,15 +361,101 @@ public class WarrantyService {
         if(Set.of("COMPLETED","REJECTED").contains(c.getStatus()))return "Yêu cầu bảo hành đã đóng.";
         if(resolutionNote==null||resolutionNote.trim().isEmpty())return "Vui lòng nhập ghi chú kết quả sửa chữa / đổi mới.";
         if(isReplacement&&(replacementSerial==null||replacementSerial.trim().isEmpty()))return "Vui lòng nhập số Serial linh kiện đổi mới.";
-        c.setHandledBy(staffId);c.setResolutionNote(resolutionNote.trim());c.setStatus(isReplacement?"REPLACED":"REPAIRED");
-        if(isReplacement)c.setReplacementSerialNumber(replacementSerial.trim());
+        if(isReplacement)return recordReplacementResolution(c,staffId,replacementSerial.trim(),resolutionNote.trim());
+        c.setHandledBy(staffId);c.setResolutionNote(resolutionNote.trim());c.setStatus("REPAIRED");
         try{if(!claimsDAO.update(c))return "Không cập nhật được yêu cầu bảo hành.";
-            if(isReplacement)eWarrantiesDAO.updateSerialNumber(c.getWarrantyId(),replacementSerial.trim());
-            String note=(isReplacement?"Đổi mới linh kiện (Serial mới: "+replacementSerial.trim()+"). ":"Đã sửa chữa xong. ")+resolutionNote.trim();
+            String note="Đã sửa chữa xong. "+resolutionNote.trim();
             addClaimLog(claimId,c.getStatus(),note,staffId);sendNotification(c.getUserId(),"WARRANTY","Có kết quả bảo hành #"+claimId,note,"WARRANTY_CLAIM",claimId);
             logStaffAudit(staffId,"WARRANTY_RESOLUTION","warranty_claims",claimId,note);return null;
         }catch(Exception e){e.printStackTrace();return "Lỗi khi cập nhật kết quả bảo hành: "+e.getMessage();}
     }
+    private String recordReplacementResolution(WarrantyClaims claim, int staffId, String replacementSerial, String resolutionNote) {
+        int claimId = claim.getClaimId();
+        String note = "Đổi mới linh kiện (Serial mới: " + replacementSerial + "). " + resolutionNote;
+        try (JsonUnitOfWork uow = JsonUnitOfWork.begin()) {
+            JsonObject claimRow = uow.find("warranty_claims", "claim_id", claimId);
+            if (claimRow == null) return "Không tìm thấy yêu cầu bảo hành.";
+            String currentStatus = s(claimRow, "status");
+            if (!"APPROVED".equalsIgnoreCase(currentStatus) && !"AT_SERVICE_CENTER".equalsIgnoreCase(currentStatus))
+                return "Yêu cầu không ở trạng thái được phép đổi mới.";
+            JsonObject warranty = uow.find("e_warranties", "warranty_id", n(claimRow, "warranty_id"));
+            if (warranty == null) return "Không tìm thấy phiếu bảo hành điện tử.";
+            int partId = n(warranty, "part_id");
+            String oldSerialNumber = s(warranty, "serial_number");
+            if (oldSerialNumber == null || oldSerialNumber.isBlank()) return "Phiếu bảo hành chưa gắn Serial cũ.";
+            JsonObject oldSerial = null, newSerial = null;
+            for (JsonElement element : uow.table("part_serials")) {
+                if (!element.isJsonObject()) continue;
+                JsonObject serial = element.getAsJsonObject();
+                if (n(serial, "part_id") != partId) continue;
+                String serialNo = s(serial, "serial_number");
+                if (serialNo == null) continue;
+                if (serialNo.equalsIgnoreCase(oldSerialNumber)) oldSerial = serial;
+                if (serialNo.equalsIgnoreCase(replacementSerial)) newSerial = serial;
+            }
+            if (oldSerial == null || !"SOLD".equalsIgnoreCase(s(oldSerial, "status")))
+                return "Serial cũ không còn ở trạng thái Đã bán; không thể ghi nhận đổi bảo hành.";
+            if (newSerial == null || !"IN_STOCK".equalsIgnoreCase(s(newSerial, "status")))
+                return "Serial mới không thuộc linh kiện này hoặc không còn ở trạng thái IN_STOCK.";
+            if (replacementSerial.equalsIgnoreCase(oldSerialNumber))
+                return "Serial mới phải khác Serial cũ.";
+
+            JsonObject inventory = uow.find("inventory", "part_id", partId);
+            if (inventory == null) return "Không tìm thấy tồn kho của linh kiện đổi mới.";
+            int stock = n(inventory, "stock_quantity");
+            int reserved = n(inventory, "reserved_quantity");
+            int damaged = n(inventory, "damaged_quantity");
+            if (stock - reserved - damaged <= 0) return "Không còn tồn kho khả dụng để đổi mới.";
+
+            // Hàng lỗi khách trả về trở thành tồn vật lý DAMAGED; Serial mới được xuất bán.
+            oldSerial.addProperty("status", "DAMAGED");
+            oldSerial.addProperty("updated_at", java.time.LocalDateTime.now().toString());
+            oldSerial.addProperty("condition_note", "Thu hồi linh kiện lỗi trong quy trình đổi bảo hành.");
+            newSerial.addProperty("status", "SOLD");
+            newSerial.addProperty("updated_at", java.time.LocalDateTime.now().toString());
+            inventory.addProperty("damaged_quantity", damaged + 1);
+            inventory.addProperty("updated_at", java.time.LocalDateTime.now().toString());
+            if (!claimRow.has("original_serial_number") || claimRow.get("original_serial_number").isJsonNull()
+                    || s(claimRow, "original_serial_number") == null || s(claimRow, "original_serial_number").isBlank()) {
+                claimRow.addProperty("original_serial_number", oldSerialNumber);
+            }
+            warranty.addProperty("serial_number", replacementSerial);
+            claimRow.addProperty("status", "REPLACED");
+            claimRow.addProperty("handled_by", staffId);
+            claimRow.addProperty("resolution_note", resolutionNote);
+            claimRow.addProperty("replacement_serial_number", replacementSerial);
+
+            JsonObject tx = new JsonObject();
+            tx.addProperty("part_id", partId);
+            tx.addProperty("transaction_type", "WARRANTY_EXCHANGE");
+            tx.addProperty("quantity_change", 0);
+            tx.addProperty("quantity_before", stock);
+            tx.addProperty("quantity_after", stock);
+            tx.addProperty("reference_type", "WARRANTY");
+            tx.addProperty("reference_id", claimId);
+            tx.addProperty("reason", "Thu hồi Serial lỗi " + oldSerialNumber + " (DAMAGED), cấp Serial mới " + replacementSerial + ".");
+            tx.addProperty("created_by", staffId);
+            tx.addProperty("created_at", java.time.LocalDateTime.now().toString());
+            tx.addProperty("status", "ACTIVE");
+            uow.insert("inventory_transactions", "transaction_id", tx);
+
+            JsonObject log = new JsonObject();
+            log.addProperty("claim_id", claimId);
+            log.addProperty("status", "REPLACED");
+            log.addProperty("note", note);
+            log.addProperty("updated_by", staffId);
+            log.addProperty("created_at", java.time.LocalDateTime.now().toString());
+            uow.insert("warranty_claim_logs", "log_id", log);
+            uow.commit("Warranty exchange claim " + claimId + " with serial " + replacementSerial);
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            return "Không thể ghi nhận đổi bảo hành: " + ex.getMessage();
+        }
+        sendNotification(claim.getUserId(), "WARRANTY", "Có kết quả bảo hành #" + claimId, note, "WARRANTY_CLAIM", claimId);
+        logStaffAudit(staffId, "WARRANTY_RESOLUTION", "warranty_claims", claimId, note);
+        return null;
+    }
+
     public String completeClaim(int claimId,int staffId,String finalNote){
         WarrantyClaims c=claimsDAO.findById(claimId);if(c==null)return "Không tìm thấy yêu cầu bảo hành #"+claimId;
         if(!"REPAIRED".equalsIgnoreCase(c.getStatus())&&!"REPLACED".equalsIgnoreCase(c.getStatus()))return "Cần ghi nhận kết quả sửa chữa hoặc đổi mới trước khi hoàn tất.";

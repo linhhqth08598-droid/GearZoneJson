@@ -169,7 +169,7 @@ public class ReportService {
                 for(var e:agg.entrySet()){JsonObject b=brandBy.get(e.getKey());put(out,b==null?"":s(b,"brand_name"),(int)e.getValue()[0],e.getValue()[1]);}break;
             }
             case "in_stock": case "out_of_stock": case "inventory_all":
-                for(JsonObject x:inventory){JsonObject p=partBy.get(i(x,"part_id"));if(p==null)continue;int stock=i(x,"stock_quantity"),reserved=i(x,"reserved_quantity"),available=stock-reserved;
+                for(JsonObject x:inventory){JsonObject p=partBy.get(i(x,"part_id"));if(p==null)continue;int stock=i(x,"stock_quantity"),reserved=i(x,"reserved_quantity"),damaged=i(x,"damaged_quantity"),available=Math.max(0,stock-reserved-damaged);
                     if("in_stock".equals(key)&&available<=0)continue;if("out_of_stock".equals(key)&&available>0)continue;
                     if("inventory_all".equals(key))put(out,s(p,"part_name"),stock,reserved,i(x,"damaged_quantity"),available);
                     else if("out_of_stock".equals(key))put(out,s(p,"part_name"),stock,reserved,i(x,"low_stock_threshold"));

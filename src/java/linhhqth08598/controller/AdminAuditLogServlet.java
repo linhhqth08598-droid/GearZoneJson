@@ -27,11 +27,22 @@ public class AdminAuditLogServlet extends HttpServlet {
         String toDate = request.getParameter("toDate");
 
         int total = auditLogService.countLogs(keyword, fromDate, toDate);
-        PaginationUtil page = new PaginationUtil(request.getParameter("page"), Constants.ADMIN_PAGE_SIZE, total);
-        List<StaffAuditLogs> logs = auditLogService.searchLogsPaged(keyword, fromDate, toDate, page.getOffset(), page.getPageSize());
+        int pageSize = Constants.ADMIN_PAGE_SIZE;
+        int trailingItems = total % pageSize;
+        // Gộp trang cuối nếu chỉ còn tối đa 5 bản ghi; vẫn lấy đủ toàn bộ dữ liệu.
+        int paginationTotal = (total > pageSize && trailingItems > 0 && trailingItems <= 5)
+                ? total - trailingItems : total;
+        PaginationUtil page = new PaginationUtil(request.getParameter("page"), pageSize, paginationTotal);
+        int pageLimit = page.getPageSize();
+        if (page.getCurrentPage() == page.getTotalPages()) {
+            pageLimit = Math.max(pageLimit, total - page.getOffset());
+        }
+        List<StaffAuditLogs> logs = auditLogService.searchLogsPaged(
+                keyword, fromDate, toDate, page.getOffset(), pageLimit);
 
         request.setAttribute("auditLogs", logs);
         request.setAttribute("pagination", page);
+        request.setAttribute("totalLogCount", total);
         request.getRequestDispatcher("/views/linhhqth08598/admin/audit_logs.jsp").forward(request, response);
     }
 }

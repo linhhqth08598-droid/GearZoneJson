@@ -21,32 +21,32 @@
             </c:if>
             <c:choose>
                 <c:when test="${order.status == 'CONFIRMED'}">
-                    <form method="POST" action="${pageContext.request.contextPath}/admin/order" class="d-inline" onsubmit="return confirm('Duyệt đơn và chuyển sang chuẩn bị hàng?');">
+                    <form method="POST" action="${pageContext.request.contextPath}/admin/order" class="d-inline" data-gz-confirm="Duyệt đơn và chuyển sang chuẩn bị hàng?">
                         <input type="hidden" name="id" value="${order.orderId}"><input type="hidden" name="next" value="ASSEMBLING">
                         <button class="btn btn-primary me-1" type="submit">Duyệt đơn hàng</button>
                     </form>
-                    <form method="POST" action="${pageContext.request.contextPath}/admin/order" class="d-inline" onsubmit="return confirm('Xác nhận hủy đơn hàng?');">
+                    <form method="POST" action="${pageContext.request.contextPath}/admin/order" class="d-inline" data-gz-confirm="Bạn có chắc chắn muốn hủy đơn hàng này?">
                         <input type="hidden" name="id" value="${order.orderId}"><input type="hidden" name="next" value="CANCELLED">
                         <button class="btn btn-outline-danger me-1" type="submit">Hủy đơn</button>
                     </form>
                 </c:when>
                 <c:when test="${order.status == 'ASSEMBLING'}">
-                    <form method="POST" action="${pageContext.request.contextPath}/admin/order" class="d-inline-flex gap-1 align-items-center me-1">
+                    <form method="POST" action="${pageContext.request.contextPath}/admin/order" class="d-inline-flex gap-1 align-items-center me-1" data-gz-confirm="Bàn giao đơn hàng cho đơn vị vận chuyển và lưu mã vận đơn?">
                         <input type="hidden" name="id" value="${order.orderId}"><input type="hidden" name="next" value="SHIPPING">
                         <input class="form-control" style="width:180px" name="extra" placeholder="Mã vận đơn (bắt buộc)" required maxlength="100">
                         <button class="btn btn-primary" type="submit">Bàn giao vận chuyển</button>
                     </form>
-                    <form method="POST" action="${pageContext.request.contextPath}/admin/order" class="d-inline" onsubmit="return confirm('Xác nhận hủy đơn hàng?');">
+                    <form method="POST" action="${pageContext.request.contextPath}/admin/order" class="d-inline" data-gz-confirm="Bạn có chắc chắn muốn hủy đơn hàng này?">
                         <input type="hidden" name="id" value="${order.orderId}"><input type="hidden" name="next" value="CANCELLED">
                         <button class="btn btn-outline-danger" type="submit">Hủy đơn</button>
                     </form>
                 </c:when>
                 <c:when test="${order.status == 'SHIPPING'}">
-                    <form method="POST" action="${pageContext.request.contextPath}/admin/order" class="d-inline" onsubmit="return confirm('Xác nhận đơn vị vận chuyển đã giao hàng thành công?');">
+                    <form method="POST" action="${pageContext.request.contextPath}/admin/order" class="d-inline" data-gz-confirm="Xác nhận đơn vị vận chuyển đã giao hàng thành công?">
                         <input type="hidden" name="id" value="${order.orderId}"><input type="hidden" name="next" value="DELIVERED">
                         <button class="btn btn-success" type="submit">Xác nhận đã giao tới khách</button>
                     </form>
-                    <form method="POST" action="${pageContext.request.contextPath}/admin/order" class="d-inline" onsubmit="return confirm('Xác nhận giao thất bại và hàng đã hoàn về kho? Serial sẽ được trả lại trạng thái sẵn sàng bán.');">
+                    <form method="POST" action="${pageContext.request.contextPath}/admin/order" class="d-inline" data-gz-confirm="Xác nhận giao thất bại và hàng đã hoàn về kho? Serial sẽ được trả lại trạng thái sẵn sàng bán.">
                         <input type="hidden" name="id" value="${order.orderId}"><input type="hidden" name="next" value="DELIVERY_FAILED">
                         <input type="hidden" name="extra" value="Đơn vị vận chuyển giao thất bại; hàng đã hoàn về kho.">
                         <button class="btn btn-outline-danger" type="submit">Giao thất bại / Hoàn hàng</button>
@@ -172,7 +172,7 @@
                             <c:if test="${order.status == 'CONFIRMED' || order.status == 'ASSEMBLING' || order.status == 'SHIPPING'}">
                                 <a class="ms-2 small" data-bs-toggle="collapse" href="#editSn${l.orderItemId}" role="button"><i class="fas fa-pen"></i> Sửa</a>
                                 <div class="collapse mt-2" id="editSn${l.orderItemId}">
-                                    <form action="${pageContext.request.contextPath}/admin/order" method="POST" class="m-0">
+                                    <form action="${pageContext.request.contextPath}/admin/order" method="POST" class="m-0" data-gz-confirm="Xác nhận cập nhật Serial cho dòng linh kiện này?">
                                         <input type="hidden" name="id" value="${order.orderId}">
                                         <input type="hidden" name="action" value="editSerial">
                                         <input type="hidden" name="orderItemId" value="${l.orderItemId}">
@@ -180,7 +180,7 @@
                                                   placeholder="Nhập đúng ${l.quantity} mã, cách nhau bằng dấu phẩy hoặc xuống dòng"><c:out value="${l.serialNumber}"/></textarea>
                                         <div class="small text-muted my-1">Chỉ nhận serial còn trong kho (IN_STOCK) của đúng linh kiện này.
                                             <a href="${pageContext.request.contextPath}/admin/part-serials?partId=${l.partId}" target="_blank">Xem Serial trong kho</a></div>
-                                        <button type="submit" class="btn btn-sm btn-primary" onclick="return confirm('Đổi serial của dòng này?');">Lưu serial</button>
+                                        <button type="submit" class="btn btn-sm btn-primary">Lưu serial</button>
                                     </form>
                                 </div>
                             </c:if></td>

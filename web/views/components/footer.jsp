@@ -45,6 +45,7 @@
     <c:remove var="cartToastType" scope="session"/>
 </c:if>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="${pageContext.request.contextPath}/views/components/script/ui-enhancements.js?v=1"></script>
 <script src="${pageContext.request.contextPath}/views/components/script/script.js?v=6"></script>
 <script>
     (function () {

@@ -5,7 +5,7 @@
     <c:when test="${param.status == 'PENDING_PAYMENT'}"><span class="badge bg-warning text-dark">Chờ thanh toán</span></c:when>
     <c:when test="${param.status == 'PENDING_OTP'}"><span class="badge bg-warning text-dark">Chờ xác nhận OTP</span></c:when>
     <c:when test="${param.status == 'PENDING'}"><span class="badge bg-warning text-dark">Chờ xử lý</span></c:when>
-    <c:when test="${param.status == 'CONFIRMED'}"><span class="badge bg-info text-dark">Đã xác nhận</span></c:when>
+    <c:when test="${param.status == 'CONFIRMED'}"><span class="badge bg-warning text-dark">Chờ xác nhận</span></c:when>
     <c:when test="${param.status == 'ASSEMBLING'}"><span class="badge bg-secondary">Đang chuẩn bị hàng</span></c:when>
     <c:when test="${param.status == 'SHIPPING'}"><span class="badge bg-primary">Đang giao</span></c:when>
     <c:when test="${param.status == 'DELIVERED'}"><span class="badge bg-warning text-dark">Đã giao - chờ xác nhận nhận hàng</span></c:when>

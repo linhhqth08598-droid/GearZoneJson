@@ -173,11 +173,9 @@
                     <textarea name="conditionCustom" class="form-control return-condition-custom" rows="2" maxlength="450"
                               placeholder="Nhập mô tả chi tiết nếu cần..."></textarea>
                     <div class="form-text">Có thể chọn tình trạng có sẵn và bổ sung ghi chú; nếu chọn “Khác” cần nhập mô tả.</div>
-                    <div class="form-check mt-3">
-                        <input class="form-check-input" type="checkbox" name="restock" value="1" id="restock-${r.returnId}" checked>
-                        <label class="form-check-label" for="restock-${r.returnId}">Hàng còn dùng được - nhập lại kho</label>
+                    <div class="alert alert-info small mt-3 mb-0">
+                        Chỉ hàng còn nguyên seal, đầy đủ phụ kiện mới tự động được đưa Serial về IN_STOCK. Hàng đã bóc seal, trầy xước, thiếu phụ kiện hoặc hỏng lỗi sẽ chuyển Serial sang DAMAGED, không được bán như hàng mới.
                     </div>
-                    <small class="text-muted">Bỏ chọn nếu hàng lỗi: số lượng được tính vào hàng hư hỏng, không cộng tồn kho.</small>
                 </div>
                 <div class="modal-footer"><button type="submit" class="btn btn-primary">Xác nhận đã nhận hàng</button></div>
             </form>

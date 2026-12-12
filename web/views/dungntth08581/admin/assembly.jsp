@@ -52,7 +52,7 @@
                             <td><fmt:formatDate value="${r.scheduledDate}" pattern="dd/MM/yyyy HH:mm"/></td>
                             <td><c:out value="${empty r.technicianName ? '—' : r.technicianName}"/></td>
                             <td><c:choose><c:when test="${not empty r.customerRating}"><span class="text-warning fw-bold">${r.customerRating}/5 <i class="fas fa-star"></i></span></c:when><c:otherwise><span class="text-muted small">Ch&#432;a &#273;&#225;nh gi&#225;</span></c:otherwise></c:choose></td>
-                            <td><span class="badge ${r.status == 'SCHEDULED' ? 'bg-warning text-dark' : (r.status == 'CANCELLED' ? 'bg-danger' : 'bg-info text-dark')}"><c:out value="${r.status}"/></span></td>
+                            <td><span class="badge ${r.status == 'SCHEDULED' ? 'bg-warning text-dark' : (r.status == 'CANCELLED' ? 'bg-danger' : 'bg-info text-dark')}"><c:choose><c:when test="${r.status == 'SCHEDULED'}">Chờ xác nhận lịch</c:when><c:when test="${r.status == 'CONFIRMED'}">Đã xác nhận lịch</c:when><c:when test="${r.status == 'IN_PROGRESS'}">Đang thực hiện</c:when><c:when test="${r.status == 'TESTING'}">Đang kiểm tra</c:when><c:when test="${r.status == 'COMPLETED'}">Hoàn tất</c:when><c:when test="${r.status == 'HANDED_OVER'}">Đã bàn giao</c:when><c:when test="${r.status == 'CANCELLED'}">Đã hủy</c:when><c:otherwise>Khác</c:otherwise></c:choose></span></td>
                             <td class="text-center">
 <a class="btn btn-sm btn-outline-primary" href="${pageContext.request.contextPath}/admin/assembly?id=${r.assemblyId}"><i class="fas fa-eye me-1"></i>Chi ti&#7871;t</a>
 </td>

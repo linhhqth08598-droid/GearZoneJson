@@ -1,6 +1,7 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
+<fmt:setTimeZone value="Asia/Ho_Chi_Minh"/>
 
 <jsp:include page="/views/components/header.jsp" />
 <jsp:include page="/views/components/sidebar.jsp" />
@@ -40,7 +41,7 @@
                                 <option value="">-- Chọn phiếu bảo hành còn hạn --</option>
                                 <c:forEach var="w" items="${warranties}">
                                     <c:if test="${w.status == 'ACTIVE'}">
-                                        <option value="${w.warrantyId}" data-brand="<c:out value='${w.brandName}'/>"
+                                        <option value="${w.warrantyId}" data-category-id="${w.categoryId}" data-brand="<c:out value='${w.brandName}'/>"
                                                 data-policy="<c:out value='${w.warrantyPolicy}'/>"
                                                 data-exclusions="<c:out value='${w.warrantyExclusions}'/>"
                                                 data-center="<c:out value='${w.warrantyServiceCenter}'/>"
@@ -53,13 +54,8 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">Nhóm lỗi <span class="text-danger">*</span></label>
-                            <select name="faultCategory" class="form-select" required>
-                                <option value="">-- Chọn nhóm lỗi --</option>
-                                <option>Không lên nguồn / Mất kết nối</option>
-                                <option>Lỗi hiển thị / Màn hình xanh</option>
-                                <option>Quá nhiệt / Quạt kêu to</option>
-                                <option>Lỗi phím bấm / Cảm biến</option>
-                                <option>Lỗi khác</option>
+                            <select name="faultCategory" id="warrantyFaultCategory" class="form-select" required>
+                                <option value="">-- Chọn linh kiện trước --</option>
                             </select>
                         </div>
                         <div class="col-md-6">
@@ -112,11 +108,34 @@
                             var check = document.getElementById('policyConfirmed');
                             var submit = document.getElementById('submitWarrantyClaim');
                             var warrantySelect = form ? form.querySelector('[name="warrantyId"]') : null;
+                            var faultSelect = form ? form.querySelector('[name="faultCategory"]') : null;
                             var brandName = document.getElementById('brandPolicyName');
                             var policyText = document.getElementById('brandPolicyText');
                             var exclusionsText = document.getElementById('brandExclusionsText');
                             var centerText = document.getElementById('brandServiceCenterText');
                             if (!form || !check || !submit) return;
+                            var faultOptionsByCategory = {
+                                1: ['Không nhận CPU/không boot', 'Quá nhiệt/sập nguồn', 'Lỗi chân tiếp xúc/nhân xử lý', 'Lỗi khác'],
+                                2: ['Không POST/không nhận linh kiện', 'Lỗi cổng/khe kết nối', 'Lỗi nguồn/VRM', 'Lỗi khác'],
+                                3: ['Không nhận RAM/không boot', 'Lỗi bộ nhớ/BSOD', 'Không chạy đúng xung/XMP', 'Lỗi khác'],
+                                4: ['Không lên hình/không nhận VGA', 'Lỗi đồ họa/artefact', 'Quá nhiệt/quạt VGA', 'Lỗi khác'],
+                                5: ['Không nhận ổ/không truy cập', 'Lỗi đọc ghi/SMART', 'Tốc độ lưu trữ bất thường', 'Lỗi khác'],
+                                6: ['Không nhận ổ/không truy cập', 'Lỗi đọc ghi/SMART', 'Tốc độ lưu trữ bất thường', 'Lỗi khác'],
+                                7: ['Không lên nguồn / Mất kết nối', 'Nguồn không ổn định/tiếng ồn', 'Mùi khét/quá nhiệt', 'Lỗi khác'],
+                                8: ['Lỗi nút nguồn/cổng kết nối', 'Lỗi quạt/đèn RGB', 'Móp méo/khung vỏ', 'Lỗi khác'],
+                                9: ['Quá nhiệt/không tản nhiệt', 'Lỗi bơm/quạt', 'Rò rỉ nước', 'Lỗi khác'],
+                                10: ['Không lên hình/mất tín hiệu', 'Sọc/điểm chết/nhấp nháy', 'Lỗi màu/độ sáng', 'Lỗi khác'],
+                                11: ['Không nhận phím/liệt phím', 'Double typing/loạn phím', 'Không nhận chuột/cảm biến', 'Lỗi nút/cuộn/scroll', 'Lỗi âm thanh/micro', 'Lỗi đèn/cổng kết nối', 'Lỗi khác']
+                            };
+                            var generalFaultOptions = ['Không lên nguồn / Mất kết nối', 'Lỗi hiển thị / Màn hình xanh', 'Quá nhiệt / Quạt kêu to', 'Lỗi phím bấm / Cảm biến', 'Lỗi khác'];
+                            function updateFaultOptions(option) {
+                                if (!faultSelect) return;
+                                var categoryId = option && option.value ? parseInt(option.dataset.categoryId || '0', 10) : 0;
+                                var choices = faultOptionsByCategory[categoryId] || generalFaultOptions;
+                                faultSelect.replaceChildren(new Option('-- Chọn nhóm lỗi --', ''));
+                                choices.forEach(function (label) { faultSelect.add(new Option(label, label)); });
+                                faultSelect.disabled = !categoryId;
+                            }
                             function updateBrandPolicy() {
                                 var option = warrantySelect && warrantySelect.selectedOptions.length ? warrantySelect.selectedOptions[0] : null;
                                 if (!option || !option.value) {
@@ -130,6 +149,7 @@
                                     exclusionsText.textContent = option.dataset.exclusions ? 'Điều kiện loại trừ: ' + option.dataset.exclusions : '';
                                     centerText.textContent = option.dataset.center ? 'Trung tâm tiếp nhận: ' + option.dataset.center : '';
                                 }
+                                updateFaultOptions(option);
                             }
                             if (warrantySelect) warrantySelect.addEventListener('change', updateBrandPolicy);
                             updateBrandPolicy();
@@ -161,7 +181,6 @@
                             <th>Linh kiện & Serial</th>
                             <th>Mô tả lỗi</th>
                             <th>Trạng thái</th>
-                            <th>Kết quả / Ghi chú</th>
                             <th>Thao tác</th>
                         </tr>
                     </thead>
@@ -171,25 +190,30 @@
                                 <td class="fw-bold">#${c.claimId}</td>
                                 <td>
                                     <div class="fw-semibold"><c:out value="${c.partName}"/></div>
-                                    <div class="small text-muted">S/N: <c:out value="${c.serialNumber}"/> &bull; Phiếu: <c:out value="${c.warrantyCode}"/></div>
+                                    <div class="small text-muted"><c:choose><c:when test="${not empty c.replacementSerialNumber and c.replacementSerialNumber != c.serialNumber}">Serial tiếp nhận (lỗi): <c:out value="${c.serialNumber}"/></c:when><c:otherwise>Serial: <c:out value="${c.serialNumber}"/></c:otherwise></c:choose></div>
+                                    <c:if test="${not empty c.replacementSerialNumber and c.replacementSerialNumber != c.serialNumber}"><div class="small text-success fw-semibold">Serial đổi mới: <c:out value="${c.replacementSerialNumber}"/></div></c:if>
+                                    <div class="small text-muted">Phiếu: <c:out value="${c.warrantyCode}"/></div>
                                 </td>
                                 <td><c:out value="${c.faultDescription}"/></td>
                                 <td>
                                     <span class="badge ${c.status == 'COMPLETED' ? 'bg-success' : (c.status == 'REJECTED' ? 'bg-danger' : 'bg-info text-dark')}">
-                                        <c:out value="${c.status}"/>
+                                        <c:choose>
+                                            <c:when test="${c.status == 'APPROVED'}">Đã duyệt tiếp nhận</c:when>
+                                            <c:when test="${c.status == 'AT_SERVICE_CENTER'}">Đang gửi bảo hành hãng</c:when>
+                                            <c:when test="${c.status == 'REPLACED'}">Đã đổi mới</c:when>
+                                            <c:when test="${c.status == 'REJECTED'}">Từ chối bảo hành</c:when>
+                                            <c:when test="${c.status == 'PENDING'}">Chờ tiếp nhận</c:when>
+                                            <c:when test="${c.status == 'REPAIRED'}">Đã sửa chữa</c:when>
+                                            <c:when test="${c.status == 'COMPLETED'}">Hoàn tất</c:when>
+                                            <c:otherwise><c:out value="${c.status}"/></c:otherwise>
+                                        </c:choose>
                                     </span>
-                                </td>
-                                <td class="small">
-                                    <c:if test="${not empty c.rejectionReason}"><div class="text-danger">Lý do từ chối: <c:out value="${c.rejectionReason}"/></div></c:if>
-                                    <c:if test="${not empty c.serviceCenterName}"><div>Trung tâm: <c:out value="${c.serviceCenterName}"/></div></c:if>
-                                    <c:if test="${not empty c.resolutionNote}"><div>Kết quả: <c:out value="${c.resolutionNote}"/></div></c:if>
-                                    <c:if test="${not empty c.replacementSerialNumber}"><div class="text-success fw-semibold">Serial đổi mới: <c:out value="${c.replacementSerialNumber}"/></div></c:if>
                                 </td>
                                 <td><button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#claimDetail-${c.claimId}">Xem chi tiết</button></td>
                             </tr>
                         </c:forEach>
                         <c:if test="${empty claims}">
-                            <tr><td colspan="6" class="text-center text-muted py-4">Bạn chưa có yêu cầu bảo hành nào.</td></tr>
+                            <tr><td colspan="5" class="text-center text-muted py-4">Bạn chưa có yêu cầu bảo hành nào.</td></tr>
                         </c:if>
                     </tbody>
                 </table>
@@ -208,7 +232,8 @@
                     <div class="modal-body">
                         <div class="row g-3 mb-3">
                             <div class="col-md-6"><div class="small text-muted">Linh kiện</div><strong><c:out value="${c.partName}"/></strong></div>
-                            <div class="col-md-6"><div class="small text-muted">Số Serial</div><strong><c:out value="${c.serialNumber}"/></strong></div>
+                            <div class="col-md-6"><div class="small text-muted"><c:choose><c:when test="${not empty c.replacementSerialNumber and c.replacementSerialNumber != c.serialNumber}">Serial tiếp nhận (lỗi)</c:when><c:otherwise>Số Serial</c:otherwise></c:choose></div><strong><c:out value="${c.serialNumber}"/></strong></div>
+                            <c:if test="${not empty c.replacementSerialNumber and c.replacementSerialNumber != c.serialNumber}"><div class="col-md-6"><div class="small text-muted">Serial đổi mới</div><strong class="text-success"><c:out value="${c.replacementSerialNumber}"/></strong></div></c:if>
                             <div class="col-md-6"><div class="small text-muted">Lịch hẹn</div><strong><c:out value="${c.appointmentDate}"/> · <c:out value="${c.appointmentSlot}"/></strong></div>
                             <div class="col-md-6"><div class="small text-muted">Hình thức</div><strong><c:choose><c:when test="${c.appointmentMethod == 'STORE'}">Mang trực tiếp ra cửa hàng</c:when><c:when test="${c.appointmentMethod == 'COURIER'}">Gửi chuyển phát nhanh</c:when><c:otherwise>Chưa ghi nhận</c:otherwise></c:choose></strong></div>
                             <div class="col-12"><div class="small text-muted">Nhóm lỗi</div><c:out value="${c.faultCategory}"/></div>
@@ -224,7 +249,18 @@
                                     <c:forEach var="log" items="${c.logs}">
                                         <div class="pb-3">
                                             <div class="small text-muted"><fmt:formatDate value="${log.createdAt}" pattern="HH:mm - dd/MM/yyyy"/></div>
-                                            <div class="fw-semibold"><c:out value="${log.status}"/></div>
+                                            <div class="fw-semibold">
+                                                <c:choose>
+                                                    <c:when test="${log.status == 'APPROVED'}">Đã duyệt tiếp nhận</c:when>
+                                                    <c:when test="${log.status == 'AT_SERVICE_CENTER'}">Đang gửi bảo hành hãng</c:when>
+                                                    <c:when test="${log.status == 'REPLACED'}">Đã đổi mới</c:when>
+                                                    <c:when test="${log.status == 'REJECTED'}">Từ chối bảo hành</c:when>
+                                                    <c:when test="${log.status == 'PENDING'}">Chờ tiếp nhận</c:when>
+                                                    <c:when test="${log.status == 'REPAIRED'}">Đã sửa chữa</c:when>
+                                                    <c:when test="${log.status == 'COMPLETED'}">Hoàn tất</c:when>
+                                                    <c:otherwise><c:out value="${log.status}"/></c:otherwise>
+                                                </c:choose>
+                                            </div>
                                             <div class="small"><c:out value="${log.note}"/></div>
                                         </div>
                                     </c:forEach>

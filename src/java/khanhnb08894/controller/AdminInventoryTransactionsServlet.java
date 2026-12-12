@@ -36,30 +36,30 @@ public class AdminInventoryTransactionsServlet extends HttpServlet {
 
     private static String badgeForType(String type) {
         if ("IMPORT".equals(type)) {
-            return "<span class='badge bg-success'>NHẬP (IMPORT)</span>";
+            return "<span class='badge bg-success'>Nhập kho</span>";
         }
         if ("EXPORT".equals(type)) {
-            return "<span class='badge bg-danger'>XUẤT (EXPORT)</span>";
+            return "<span class='badge bg-danger'>Xuất kho</span>";
         }
         if ("SUPPLIER_RETURN".equals(type)) {
-            return "<span class='badge bg-warning text-dark'>TRẢ NCC (SUPPLIER_RETURN)</span>";
+            return "<span class='badge bg-warning text-dark'>Trả nhà cung cấp</span>";
         }
         if ("RELEASE".equals(type)) {
-            return "<span class='badge bg-info text-dark'>HOÀN GIỮ (RELEASE)</span>";
+            return "<span class='badge bg-info text-dark'>Hoàn giữ hàng</span>";
         }
         if ("RESERVE".equals(type)) {
-            return "<span class='badge bg-primary'>GIỮ HÀNG (RESERVE)</span>";
+            return "<span class='badge bg-primary'>Giữ hàng</span>";
         }
         if ("ADJUSTMENT".equals(type)) {
-            return "<span class='badge bg-dark'>KIỂM KÊ (ADJUSTMENT)</span>";
+            return "<span class='badge bg-dark'>Kiểm kê</span>";
         }
         if ("DAMAGED".equals(type)) {
-            return "<span class='badge bg-danger bg-opacity-75'>HÀNG HỎNG (DAMAGED)</span>";
+            return "<span class='badge bg-danger bg-opacity-75'>Hàng hỏng</span>";
         }
         if ("LOST".equals(type)) {
-            return "<span class='badge bg-secondary'>THẤT THOÁT (LOST)</span>";
+            return "<span class='badge bg-secondary'>Thất thoát</span>";
         }
-        return "<span class='badge bg-secondary'>" + esc(type) + "</span>";
+        return "<span class='badge bg-secondary'>Khác</span>";
     }
 
     private static LocalDate toLocalDate(java.util.Date d) {
@@ -167,19 +167,21 @@ public class AdminInventoryTransactionsServlet extends HttpServlet {
         if (toDate != null) pageQuery.append("toDate=").append(toDate).append("&");
 
         Map<String, String> typeOptions = new LinkedHashMap<>();
-        typeOptions.put("IMPORT", "Nhập kho (IMPORT)");
-        typeOptions.put("EXPORT", "Xuất kho (EXPORT)");
-        typeOptions.put("SUPPLIER_RETURN", "Trả NCC (SUPPLIER_RETURN)");
-        typeOptions.put("RESERVE", "Giữ hàng (RESERVE)");
-        typeOptions.put("RELEASE", "Hoàn giữ (RELEASE)");
-        typeOptions.put("ADJUSTMENT", "Điều chỉnh kiểm kê (ADJUSTMENT)");
-        typeOptions.put("DAMAGED", "Hàng hỏng (DAMAGED)");
-        typeOptions.put("LOST", "Thất thoát (LOST)");
+        typeOptions.put("IMPORT", "Nhập kho");
+        typeOptions.put("EXPORT", "Xuất kho");
+        typeOptions.put("SUPPLIER_RETURN", "Trả nhà cung cấp");
+        typeOptions.put("RESERVE", "Giữ hàng");
+        typeOptions.put("RELEASE", "Hoàn giữ hàng");
+        typeOptions.put("ADJUSTMENT", "Kiểm kê");
+        typeOptions.put("DAMAGED", "Hàng hỏng");
+        typeOptions.put("LOST", "Thất thoát");
 
         Map<String, String> refTypeOptions = new LinkedHashMap<>();
-        refTypeOptions.put("PO", "Đơn nhập (PO)");
-        refTypeOptions.put("SUPPLIER_RETURN", "Trả hàng NCC (SUPPLIER_RETURN)");
-        refTypeOptions.put("ORDER", "Đơn hàng (ORDER)");
+        refTypeOptions.put("PO", "Đơn nhập hàng");
+        refTypeOptions.put("SUPPLIER_RETURN", "Phiếu trả nhà cung cấp");
+        refTypeOptions.put("ORDER", "Đơn hàng");
+        refTypeOptions.put("WARRANTY", "Phiếu bảo hành");
+        refTypeOptions.put("WARRANTY_CLAIM", "Yêu cầu bảo hành");
 
         SimpleDateFormat fmt = new SimpleDateFormat("dd/MM/yyyy HH:mm");
 
@@ -261,7 +263,9 @@ public class AdminInventoryTransactionsServlet extends HttpServlet {
                             ? (esc(label) + " <small class='text-muted'>(#" + item.getPartId() + ")</small>")
                             : ("Part #" + item.getPartId());
 
-                    String refText = (item.getReferenceType() != null ? esc(item.getReferenceType()) : "-")
+                    String rawReferenceType = item.getReferenceType() == null ? "" : item.getReferenceType().trim().toUpperCase(java.util.Locale.ROOT);
+                    String referenceLabel = rawReferenceType.isEmpty() ? "-" : refTypeOptions.getOrDefault(rawReferenceType, "Khác");
+                    String refText = esc(referenceLabel)
                             + (item.getReferenceId() != null && item.getReferenceId() > 0 ? (" #" + item.getReferenceId()) : "");
 
                     out.println("<tr>");

@@ -45,7 +45,7 @@ public class WarrantyClaimLogsDAO {
     private String str(JsonObject o,String k){return o.has(k)&&!o.get(k).isJsonNull()?o.get(k).getAsString():null;}
     private Date date(JsonObject o,String k) {
         try { if(!o.has(k)||o.get(k).isJsonNull())return null; String v=o.get(k).getAsString();
-            try{return Date.from(Instant.parse(v));}catch(Exception x){return Date.from(LocalDateTime.parse(v.replace(" ","T")).toInstant(ZoneOffset.UTC));}
+            try{return Date.from(Instant.parse(v));}catch(Exception x){return Date.from(LocalDateTime.parse(v.replace(" ","T")).atZone(ZoneId.systemDefault()).toInstant());}
         } catch(Exception e){return null;}
     }
 }
