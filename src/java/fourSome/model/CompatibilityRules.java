@@ -9,6 +9,7 @@ public class CompatibilityRules {
     private String errorMessage;
     private String severity;
     private String status;
+    private String matrixJson;
 
     // Getters and Setters
     public int getRuleId() { return ruleId; }
@@ -34,4 +35,7 @@ public class CompatibilityRules {
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+
+    public String getMatrixJson() { return matrixJson; }
+    public void setMatrixJson(String matrixJson) { this.matrixJson = matrixJson; }
 }

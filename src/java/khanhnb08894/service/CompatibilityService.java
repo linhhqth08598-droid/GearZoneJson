@@ -1,7 +1,9 @@
 package khanhnb08894.service;
 
 import com.google.gson.JsonElement;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import fourSome.model.CompatibilityResult;
 import fourSome.util.JsonTableAccess;
 import java.util.*;
@@ -12,6 +14,70 @@ public class CompatibilityService {
     private static int n(JsonObject o,String k){try{return o==null||!o.has(k)||o.get(k).isJsonNull()?0:o.get(k).getAsInt();}catch(Exception e){return 0;}}
     private static String s(JsonObject o,String k){return o==null||!o.has(k)||o.get(k).isJsonNull()?null:o.get(k).getAsString();}
     private JsonObject find(String table,int id){try{for(JsonElement e:JsonTableAccess.rows(table)){JsonObject o=e.getAsJsonObject();if(n(o,"part_id")==id)return o;}}catch(Exception e){}return null;}
+    private String specTableForPart(int partId){
+        String slot=slotFor(partId);
+        if(slot==null)return null;
+        switch(slot){case "cpu":return "spec_cpu";case "main":return "spec_mainboard";case "ram":return "spec_ram";
+            case "vga":return "spec_vga";case "ssd":case "hdd":return "spec_storage";case "psu":return "spec_psu";
+            case "case":return "spec_case";case "cooler":return "spec_cooler";case "monitor":return "spec_monitor";default:return null;}
+    }
+    private boolean matrixCompatible(String operator,JsonElement source,JsonElement target,JsonObject config){
+        if(source==null||source.isJsonNull()||target==null||target.isJsonNull())return true;
+        String a=source.getAsString().trim(),b=target.getAsString().trim();
+        switch(operator){
+            case "EQUALS":return a.equalsIgnoreCase(b);
+            case "CONTAINS":return b.toLowerCase(Locale.ROOT).contains(a.toLowerCase(Locale.ROOT));
+            case "LESS_OR_EQUAL":try{return Double.parseDouble(a)<=Double.parseDouble(b);}catch(Exception ex){return false;}
+            case "GREATER_OR_EQUAL":try{return Double.parseDouble(a)>=Double.parseDouble(b);}catch(Exception ex){return false;}
+            case "MATRIX":
+                if(!config.has("matrix")||!config.get("matrix").isJsonObject())return false;
+                JsonElement allowed=config.getAsJsonObject("matrix").get(a);
+                if(allowed==null||allowed.isJsonNull())return false;
+                if(allowed.isJsonArray()){
+                    for(JsonElement item:allowed.getAsJsonArray()){
+                        String token=item.getAsString();
+                        if(b.equalsIgnoreCase(token)||b.toLowerCase(Locale.ROOT).contains(token.toLowerCase(Locale.ROOT)))return true;
+                    }
+                    return false;
+                }
+                return b.equalsIgnoreCase(allowed.getAsString())||b.toLowerCase(Locale.ROOT).contains(allowed.getAsString().toLowerCase(Locale.ROOT));
+            default:return true;
+        }
+    }
+    private void applyConfiguredRules(CompatibilityResult result,Map<String,Integer> selectedParts){
+        try{
+            Map<Integer,Integer> selectedByCategory=new HashMap<>();
+            JsonArray catalogParts=JsonTableAccess.rows("parts");
+            for(Integer id:selectedParts.values()){
+                JsonObject part=JsonTableAccess.find(catalogParts,"part_id",id);
+                if(part!=null)selectedByCategory.put(n(part,"category_id"),id);
+            }
+            for(JsonElement element:JsonTableAccess.rows("compatibility_rules")){
+                if(!element.isJsonObject())continue;
+                JsonObject rule=element.getAsJsonObject();
+                if(!"ACTIVE".equalsIgnoreCase(s(rule,"status")))continue;
+                String raw=s(rule,"matrix_json");if(raw==null||raw.isBlank())continue;
+                JsonObject config=JsonParser.parseString(raw).getAsJsonObject();
+                int sourceCategory=n(rule,"primary_category_id"),targetCategory=n(rule,"target_category_id");
+                Integer sourceId=selectedByCategory.get(sourceCategory),targetId=selectedByCategory.get(targetCategory);
+                if(sourceId==null||targetId==null)continue;
+                String sourceTable=specTableForPart(sourceId),targetTable=specTableForPart(targetId);
+                if(sourceTable==null||targetTable==null)continue;
+                JsonObject sourceSpec=find(sourceTable,sourceId),targetSpec=find(targetTable,targetId);
+                String sourceField=s(config,"sourceField"),targetField=s(config,"targetField");
+                if(sourceSpec==null||targetSpec==null||sourceField==null||targetField==null)continue;
+                JsonElement sourceValue=sourceSpec.get(sourceField),targetValue=targetSpec.get(targetField);
+                if(sourceValue==null||sourceValue.isJsonNull()||targetValue==null||targetValue.isJsonNull()){
+                    result.addWarning("Thiếu thông số để áp dụng quy tắc ma trận: "+s(rule,"rule_name"));
+                    continue;
+                }
+                String operator=s(config,"operator");if(operator==null)operator="EQUALS";
+                if(matrixCompatible(operator.toUpperCase(Locale.ROOT),sourceValue,targetValue,config))continue;
+                String message=s(rule,"error_message");if(message==null||message.isBlank())message="Linh kiện không đáp ứng ma trận tương thích: "+s(rule,"rule_name");
+                if("WARNING".equalsIgnoreCase(s(rule,"severity")))result.addWarning(message);else result.addError(message);
+            }
+        }catch(Exception ex){System.err.println("[CompatibilityService] Không áp dụng được ma trận tương thích: "+ex.getMessage());}
+    }
     private String slotFor(int partId){
         try{JsonObject p=null;for(JsonElement e:JsonTableAccess.rows("parts")){JsonObject x=e.getAsJsonObject();if(n(x,"part_id")==partId){p=x;break;}}
             if(p==null)return null;int cid=n(p,"category_id");JsonObject cat=null;for(JsonElement e:JsonTableAccess.rows("categories")){JsonObject x=e.getAsJsonObject();if(n(x,"category_id")==cid){cat=x;break;}}
@@ -30,6 +96,12 @@ public class CompatibilityService {
     }
     public CompatibilityResult checkBuild(Map<String,Integer> parts){return checkBuild(parts,null,null);}
     public CompatibilityResult checkBuild(Map<String,Integer> parts,Integer userId,Integer buildId){
+        return checkBuildInternal(parts,userId,buildId,true);
+    }
+    public CompatibilityResult checkBuildForAvailability(Map<String,Integer> parts){
+        return checkBuildInternal(parts,null,null,false);
+    }
+    private CompatibilityResult checkBuildInternal(Map<String,Integer> parts,Integer userId,Integer buildId,boolean logConflicts){
         CompatibilityResult r=new CompatibilityResult();if(parts==null||parts.isEmpty())return r;
         int cpu=parts.getOrDefault("cpu",0),main=parts.getOrDefault("main",0),ram=parts.getOrDefault("ram",0),vga=parts.getOrDefault("vga",0),
             psu=parts.getOrDefault("psu",0),pcCase=parts.getOrDefault("case",0),cooler=parts.getOrDefault("cooler",0);
@@ -56,7 +128,8 @@ public class CompatibilityService {
         int systemWatt=(c==null?0:n(c,"tdp_watts"))+(vg==null?0:n(vg,"tgp_watts"))+100;
         int recommended=(int)Math.ceil(systemWatt*1.2);r.setPowerEstimate(systemWatt,recommended);
         if(pw!=null&&n(pw,"wattage")>0&&n(pw,"wattage")<recommended)r.addError("Công suất PSU thấp hơn mức khuyến nghị khoảng "+recommended+"W.");
-        if(!r.getErrors().isEmpty())saveConflictLog(userId,buildId,cpu,main,vga,psu,pcCase,String.join(" | ",r.getErrors()));
+        applyConfiguredRules(r,parts);
+        if(logConflicts&&!r.getErrors().isEmpty())saveConflictLog(userId,buildId,cpu,main,vga,psu,pcCase,String.join(" | ",r.getErrors()));
         return r;
     }
     private boolean containsToken(String values,String token){return values.toLowerCase(Locale.ROOT).contains(token.toLowerCase(Locale.ROOT));}

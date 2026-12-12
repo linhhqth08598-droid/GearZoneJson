@@ -59,8 +59,18 @@ public class WarrantyServlet extends HttpServlet {
 
         try {
             int warrantyId = Integer.parseInt(req.getParameter("warrantyId"));
+            String faultCategory = req.getParameter("faultCategory");
             String faultDescription = req.getParameter("faultDescription");
-            String err = warrantyService.createClaim(user.getUserId(), warrantyId, faultDescription);
+            String appointmentMethod = req.getParameter("appointmentMethod");
+            String appointmentDate = req.getParameter("appointmentDate");
+            String appointmentSlot = req.getParameter("appointmentSlot");
+            if (!"true".equals(req.getParameter("policyConfirmed"))) {
+                session.setAttribute("error", "Bạn cần xác nhận đã đọc và đáp ứng điều kiện bảo hành của hãng.");
+                resp.sendRedirect(req.getContextPath() + "/warranty");
+                return;
+            }
+            String err = warrantyService.createClaim(user.getUserId(), warrantyId, faultCategory, faultDescription,
+                    appointmentMethod, appointmentDate, appointmentSlot);
             if (err != null) {
                 session.setAttribute("error", err);
             } else {

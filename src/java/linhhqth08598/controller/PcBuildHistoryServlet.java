@@ -54,6 +54,24 @@ public class PcBuildHistoryServlet extends HttpServlet {
         }
 
         String action = request.getParameter("action");
+        if ("bulkDelete".equals(action)) {
+            String[] selected = request.getParameterValues("buildIds");
+            if (selected == null || selected.length == 0) {
+                session.setAttribute("error", "Vui lòng chọn ít nhất một cấu hình.");
+            } else {
+                int deleted = 0;
+                for (String rawId : selected) {
+                    if (rawId == null || !rawId.matches("\\d{1,9}")) continue;
+                    try {
+                        if (shareService.delete(Integer.parseInt(rawId), user.getUserId()) == null) deleted++;
+                    } catch (Exception ignored) { }
+                }
+                if (deleted > 0) session.setAttribute("message", "Đã xóa " + deleted + " cấu hình đã chọn.");
+                else session.setAttribute("error", "Không xóa được các cấu hình đã chọn.");
+            }
+            response.sendRedirect(request.getContextPath() + "/user/pc-build-history");
+            return;
+        }
         String idParam = request.getParameter("buildId");
         if (action == null || idParam == null || !idParam.matches("\\d{1,9}")) {
             session.setAttribute("error", "Yêu cầu không hợp lệ!");

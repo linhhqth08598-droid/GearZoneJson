@@ -53,10 +53,10 @@
                 </form>
                 <c:if test="${!guestView}">
                     <form action="${pageContext.request.contextPath}/order" method="POST" class="m-0"
-                          onsubmit="return confirm('Bạn chắc chắn muốn hủy đơn hàng này? Đơn sẽ chuyển sang Đã hủy và tồn kho/ưu đãi được hoàn lại.');">
+                          onsubmit="var reason=prompt('Vui lòng nhập lý do hủy đơn hàng:'); if(reason===null)return false; reason=reason.trim(); if(reason.length<5){alert('Lý do hủy cần ít nhất 5 ký tự.');return false;} this.reason.value=reason; return confirm('Xác nhận hủy đơn? Tồn kho và ưu đãi sẽ được hoàn lại.');">
                         <input type="hidden" name="id" value="${order.orderId}">
                         <input type="hidden" name="action" value="cancel">
-                        <input type="hidden" name="reason" value="Khách hàng chủ động hủy đơn khi chưa thanh toán PayOS">
+                        <input type="hidden" name="reason" value="">
                         <button type="submit" class="btn btn-outline-danger"><i class="fas fa-times me-1"></i>Hủy đơn</button>
                     </form>
                 </c:if>
@@ -104,6 +104,23 @@
             </c:forEach>
         </div></div>
     </c:if>
+
+    <div class="card border-0 shadow-sm rounded-4 mb-3">
+        <div class="card-header bg-white fw-bold"><i class="fas fa-timeline me-2 text-primary"></i>Tiến trình đơn hàng</div>
+        <div class="card-body">
+            <c:choose>
+                <c:when test="${empty orderTimeline}"><span class="text-muted small">Đơn hàng cũ chưa có lịch sử sự kiện chi tiết.</span></c:when>
+                <c:otherwise><div class="border-start ps-3 ms-2">
+                    <c:forEach var="event" items="${orderTimeline}">
+                        <div class="pb-3"><div class="small text-muted"><c:out value="${event.createdAt}"/></div>
+                            <div class="fw-semibold"><c:out value="${event.event}"/></div>
+                            <div class="small text-muted"><c:out value="${event.note}"/></div>
+                        </div>
+                    </c:forEach>
+                </div></c:otherwise>
+            </c:choose>
+        </div>
+    </div>
 
     <div class="card border-0 shadow-sm rounded-4 mb-3"><div class="card-body p-3">
         <table class="table align-middle mb-2">
@@ -154,11 +171,12 @@
             <button type="submit" class="btn btn-success text-nowrap"><i class="fas fa-check me-1"></i> Đã nhận hàng</button>
         </form>
     </c:if>
-    <c:if test="${!guestView && (order.status == 'PENDING' || order.status == 'CONFIRMED')}">
-        <form action="${pageContext.request.contextPath}/order" method="POST" onsubmit="return confirm('Bạn chắc chắn muốn hủy đơn hàng này?');" class="d-flex gap-2">
+    <c:if test="${!guestView && (order.status == 'PENDING' || order.status == 'CONFIRMED' || order.status == 'ASSEMBLING')}">
+        <form action="${pageContext.request.contextPath}/order" method="POST"
+              onsubmit="return this.reason.value.trim().length >= 5 && confirm('Xác nhận hủy đơn? Lý do: ' + this.reason.value.trim() + '. Tồn kho và ưu đãi sẽ được hoàn lại.');" class="d-flex gap-2">
             <input type="hidden" name="action" value="cancel">
             <input type="hidden" name="id" value="${order.orderId}">
-            <input type="text" name="reason" class="form-control" maxlength="500" placeholder="Lý do hủy (không bắt buộc)">
+            <input type="text" name="reason" class="form-control" minlength="5" maxlength="500" placeholder="Nhập lý do hủy (ít nhất 5 ký tự)" required>
             <button type="submit" class="btn btn-outline-danger text-nowrap"><i class="fas fa-times me-1"></i> Hủy đơn</button>
         </form>
     </c:if>

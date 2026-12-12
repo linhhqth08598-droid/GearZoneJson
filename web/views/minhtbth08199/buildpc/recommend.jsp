@@ -16,7 +16,14 @@
     <div class="col-md-6" data-wizard-step="1"><label class="form-label fw-semibold">Mục đích chính *</label><select class="form-select" name="purpose" required>
      <option value="gaming" ${param.purpose == 'gaming' ? 'selected' : ''}>Gaming</option><option value="design" ${param.purpose == 'design' ? 'selected' : ''}>Đồ họa / thiết kế</option><option value="office" ${param.purpose == 'office' ? 'selected' : ''}>Văn phòng</option><option value="streaming" ${param.purpose == 'streaming' ? 'selected' : ''}>Livestream</option><option value="video" ${param.purpose == 'video' ? 'selected' : ''}>Dựng phim / video</option>
     </select></div>
-    <div class="col-md-6" data-wizard-step="1"><label class="form-label fw-semibold">Ngân sách (₫) *</label><input class="form-control" type="text" inputmode="numeric" data-money id="budgetInput" name="budget" value="${param.budget}" placeholder="VD: 20.000.000" required><div class="form-text">Từ 3.000.000 đến 500.000.000 đồng.</div></div>
+    <div class="col-md-6" data-wizard-step="1"><label class="form-label fw-semibold">Ngân sách (₫) *</label><input class="form-control" type="text" inputmode="numeric" data-money id="budgetInput" name="budget" value="${param.budget}" placeholder="VD: 20.000.000" required><div class="form-text">Từ 3.000.000 đến 500.000.000 đồng.</div>
+        <div class="small mt-2 ${budgetRange.available ? 'text-success' : 'text-warning'}" aria-live="polite">
+            <c:choose>
+                <c:when test="${budgetRange.available}">Ngân sách khả dụng hiện tại từ <strong><fmt:formatNumber value="${budgetRange.min}" type="number" groupingUsed="true"/> ₫</strong> đến <strong><fmt:formatNumber value="${budgetRange.max}" type="number" groupingUsed="true"/> ₫</strong> (giá gốc, đủ 8 nhóm, còn Serial và tương thích).</c:when>
+                <c:otherwise><c:out value="${budgetRange.message}"/></c:otherwise>
+            </c:choose>
+        </div>
+    </div>
    <div class="col-md-6" data-wizard-step="1"><label class="form-label fw-semibold">Game muốn chơi <span class="text-muted fw-normal">(tùy chọn, tối đa 5)</span></label>
     <div class="recommend-game-list" id="recommendGameList">
      <c:choose>

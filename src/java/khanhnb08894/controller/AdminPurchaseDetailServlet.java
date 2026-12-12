@@ -433,7 +433,7 @@ public class AdminPurchaseDetailServlet extends HttpServlet {
                     if(!dups.isEmpty())throw new IllegalArgumentException("Serial đã tồn tại: "+String.join(", ",dups.subList(0,Math.min(dups.size(),5))));
                     if(importQty<=0)throw new IllegalArgumentException("Dòng này đã nhận đủ số lượng.");
                     if(serials.size()>importQty)throw new IllegalArgumentException("Số Serial vượt số lượng còn phải nhận ("+importQty+").");
-                    serialsDAO.insertBatch(uow,pId,serials);
+                    serialsDAO.insertBatch(uow,pId,serials,poIdInt,poDetailId);
                     detail.addProperty("received_quantity",detail.get("received_quantity").getAsInt()+serials.size());
                     uow.commit("Receive serials for PO "+poIdInt);
                     session.setAttribute("message","Đã ghi nhận "+serials.size()+" Serial. Tồn kho sẽ được cộng khi đơn chuyển sang Đã nhập kho.");

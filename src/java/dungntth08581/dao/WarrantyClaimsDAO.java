@@ -118,10 +118,16 @@ public class WarrantyClaimsDAO {
         JsonArray warranties;
         JsonArray parts;
         JsonArray users;
+        JsonArray brands;
+        JsonArray categories;
+        JsonArray orders;
         try {
             warranties = JsonTableAccess.rows("e_warranties");
             parts = JsonTableAccess.rows("parts");
             users = JsonTableAccess.rows("users");
+            brands = JsonTableAccess.rows("brands");
+            categories = JsonTableAccess.rows("categories");
+            orders = JsonTableAccess.rows("orders");
         } catch (Exception loadError) {
             System.err.println("[WarrantyClaimsDAO.findWithDetails] Cannot load related JSON tables: " + loadError.getMessage());
             return result;
@@ -140,18 +146,31 @@ public class WarrantyClaimsDAO {
                 }
 
                 JsonObject part = byId(parts, "part_id", intValue(warranty, "part_id"));
+                JsonObject brand = part == null ? null : byId(brands, "brand_id", intValue(part, "brand_id"));
+                JsonObject category = part == null ? null : byId(categories, "category_id", intValue(part, "category_id"));
+                JsonObject order = byId(orders, "order_id", intValue(warranty, "order_id"));
                 JsonObject customer = byId(users, "user_id", claim.getUserId());
                 JsonObject handler = byId(users, "user_id", claim.getHandledBy());
 
                 HashMap<String, Object> row = new HashMap<>();
                 row.put("claimId", claim.getClaimId());
                 row.put("warrantyId", claim.getWarrantyId());
+                row.put("orderId", intValue(warranty, "order_id"));
                 row.put("warrantyCode", stringValue(warranty, "warranty_code"));
                 row.put("serialNumber", stringValue(warranty, "serial_number"));
                 row.put("startDate", parseDate(stringValue(warranty, "start_date")));
                 row.put("endDate", parseDate(stringValue(warranty, "end_date")));
                 row.put("partName", stringValue(part, "part_name"));
                 row.put("productCode", stringValue(part, "product_code"));
+                row.put("categoryId", intValue(part, "category_id"));
+                row.put("categoryName", stringValue(category, "category_name"));
+                row.put("brandId", intValue(part, "brand_id"));
+                row.put("brandName", stringValue(brand, "brand_name"));
+                row.put("warrantyPolicy", stringValue(brand, "warranty_policy"));
+                row.put("warrantyExclusions", stringValue(brand, "warranty_exclusions"));
+                row.put("warrantyServiceCenter", stringValue(brand, "warranty_service_center"));
+                row.put("orderCode", stringValue(order, "order_code"));
+                row.put("purchaseDate", parseDate(stringValue(order, "created_at")));
                 row.put("userId", claim.getUserId());
                 row.put("customerName", stringValue(customer, "full_name"));
                 row.put("customerPhone", stringValue(customer, "phone_number"));
@@ -166,6 +185,18 @@ public class WarrantyClaimsDAO {
                 row.put("replacementSerialNumber", claim.getReplacementSerialNumber());
                 row.put("completedAt", claim.getCompletedAt());
                 row.put("createdAt", claim.getCreatedAt());
+                for (JsonElement rawElement : JsonTableAccess.rows("warranty_claims")) {
+                    if (!rawElement.isJsonObject()) continue;
+                    JsonObject raw = rawElement.getAsJsonObject();
+                    if (!Objects.equals(intValue(raw, "claim_id"), claim.getClaimId())) continue;
+                    row.put("faultCategory", stringValue(raw, "fault_category"));
+                    row.put("faultNotes", stringValue(raw, "fault_notes"));
+                    row.put("appointmentMethod", stringValue(raw, "appointment_method"));
+                    row.put("appointmentDate", stringValue(raw, "appointment_date"));
+                    row.put("appointmentSlot", stringValue(raw, "appointment_slot"));
+                    row.put("policyConfirmed", Boolean.TRUE.equals(raw.has("policy_confirmed") ? raw.get("policy_confirmed").getAsBoolean() : Boolean.FALSE));
+                    break;
+                }
                 result.add(row);
             } catch (Exception rowError) {
                 System.err.println("[WarrantyClaimsDAO.findWithDetails] Claim #"

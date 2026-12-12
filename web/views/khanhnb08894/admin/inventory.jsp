@@ -32,6 +32,22 @@
     <c:remove var="error" scope="session"/>
 </c:if>
 
+<c:if test="${not empty serialMismatchReport}">
+    <div class="alert alert-warning border shadow-sm mb-4">
+        <div class="fw-bold mb-1"><i class="fas fa-triangle-exclamation me-2"></i>Phát hiện ${serialMismatchReport.size()} linh kiện lệch giữa tồn kho và Serial</div>
+        <div class="small mb-2">Hệ thống đang áp dụng chế độ an toàn: không cho bán vượt số Serial IN_STOCK và không cho điều chỉnh tổng tồn nếu chưa chọn đúng Serial. Không tự sinh Serial giả để bù số lượng.</div>
+        <details>
+            <summary class="small fw-semibold">Xem danh sách chênh lệch (tối đa 20 dòng đầu)</summary>
+            <div class="table-responsive mt-2"><table class="table table-sm table-bordered bg-white mb-0">
+                <thead><tr><th>Part ID</th><th>Tồn kho JSON</th><th>Serial IN_STOCK</th><th>Serial RESERVED</th><th>Chênh lệch</th></tr></thead>
+                <tbody><c:forEach var="mismatch" items="${serialMismatchReport}" begin="0" end="19">
+                    <tr><td>#${mismatch.partId}</td><td>${mismatch.stockQuantity}</td><td>${mismatch.serialInStock}</td><td>${mismatch.serialReserved}</td><td class="text-danger fw-semibold">${mismatch.difference}</td></tr>
+                </c:forEach></tbody>
+            </table></div>
+        </details>
+    </div>
+</c:if>
+
 <div class="card shadow-sm border-0 rounded-4 mb-4">
     <div class="card-body p-4">
         <h5 class="card-title fw-bold text-primary mb-3"><i class="fas fa-sliders-h me-2"></i>Điều chỉnh tồn kho / Kiểm kê / Hỏng & thất thoát</h5>
@@ -59,8 +75,14 @@
                 <input type="number" name="deltaQty" class="form-control" required placeholder="VD: 5 hoặc -2">
             </div>
             <div class="col-md-3">
-                <label class="form-label fw-semibold">Lý do</label>
-                <input type="text" name="reason" class="form-control" placeholder="Kiểm kê định kỳ, rơi vỡ...">
+                <label class="form-label fw-semibold">Lý do *</label>
+                <input type="text" name="reason" class="form-control" maxlength="500" placeholder="Kiểm kê định kỳ, rơi vỡ..." required>
+            </div>
+            <div class="col-12">
+                <label class="form-label fw-semibold">Danh sách Serial (mỗi dòng một Serial, bắt buộc đúng bằng số lượng điều chỉnh) *</label>
+                <textarea name="serialNumbers" class="form-control font-monospace" rows="3" required
+                          placeholder="VD:\nSN000001\nSN000002"></textarea>
+                <div class="form-text">Tăng tồn: nhập Serial mới chưa tồn tại. Giảm tồn / hỏng / thất thoát: nhập đúng Serial đang IN_STOCK. Serial đang được giữ cho đơn hàng không thể điều chỉnh.</div>
             </div>
             <div class="col-12">
                 <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i> Cập nhật tồn kho</button>

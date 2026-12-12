@@ -19,6 +19,40 @@
             <c:if test="${order.status != 'CANCELLED'}">
                 <a href="${pageContext.request.contextPath}/admin/order?id=${order.orderId}&action=invoice" target="_blank" class="btn btn-outline-primary me-2"><i class="fas fa-print me-1"></i>In hóa đơn</a>
             </c:if>
+            <c:choose>
+                <c:when test="${order.status == 'CONFIRMED'}">
+                    <form method="POST" action="${pageContext.request.contextPath}/admin/order" class="d-inline" onsubmit="return confirm('Duyệt đơn và chuyển sang chuẩn bị hàng?');">
+                        <input type="hidden" name="id" value="${order.orderId}"><input type="hidden" name="next" value="ASSEMBLING">
+                        <button class="btn btn-primary me-1" type="submit">Duyệt đơn hàng</button>
+                    </form>
+                    <form method="POST" action="${pageContext.request.contextPath}/admin/order" class="d-inline" onsubmit="return confirm('Xác nhận hủy đơn hàng?');">
+                        <input type="hidden" name="id" value="${order.orderId}"><input type="hidden" name="next" value="CANCELLED">
+                        <button class="btn btn-outline-danger me-1" type="submit">Hủy đơn</button>
+                    </form>
+                </c:when>
+                <c:when test="${order.status == 'ASSEMBLING'}">
+                    <form method="POST" action="${pageContext.request.contextPath}/admin/order" class="d-inline-flex gap-1 align-items-center me-1">
+                        <input type="hidden" name="id" value="${order.orderId}"><input type="hidden" name="next" value="SHIPPING">
+                        <input class="form-control" style="width:180px" name="extra" placeholder="Mã vận đơn (bắt buộc)" required maxlength="100">
+                        <button class="btn btn-primary" type="submit">Bàn giao vận chuyển</button>
+                    </form>
+                    <form method="POST" action="${pageContext.request.contextPath}/admin/order" class="d-inline" onsubmit="return confirm('Xác nhận hủy đơn hàng?');">
+                        <input type="hidden" name="id" value="${order.orderId}"><input type="hidden" name="next" value="CANCELLED">
+                        <button class="btn btn-outline-danger" type="submit">Hủy đơn</button>
+                    </form>
+                </c:when>
+                <c:when test="${order.status == 'SHIPPING'}">
+                    <form method="POST" action="${pageContext.request.contextPath}/admin/order" class="d-inline" onsubmit="return confirm('Xác nhận đơn vị vận chuyển đã giao hàng thành công?');">
+                        <input type="hidden" name="id" value="${order.orderId}"><input type="hidden" name="next" value="DELIVERED">
+                        <button class="btn btn-success" type="submit">Xác nhận đã giao tới khách</button>
+                    </form>
+                    <form method="POST" action="${pageContext.request.contextPath}/admin/order" class="d-inline" onsubmit="return confirm('Xác nhận giao thất bại và hàng đã hoàn về kho? Serial sẽ được trả lại trạng thái sẵn sàng bán.');">
+                        <input type="hidden" name="id" value="${order.orderId}"><input type="hidden" name="next" value="DELIVERY_FAILED">
+                        <input type="hidden" name="extra" value="Đơn vị vận chuyển giao thất bại; hàng đã hoàn về kho.">
+                        <button class="btn btn-outline-danger" type="submit">Giao thất bại / Hoàn hàng</button>
+                    </form>
+                </c:when>
+            </c:choose>
             <a href="${pageContext.request.contextPath}/admin/orders" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>Quay lại</a>
         </div>
     </div>
@@ -65,6 +99,26 @@
             <div class="text-success">Đã hoàn tiền: -<fmt:formatNumber value="${order.refundedAmount}" type="number" maxFractionDigits="0"/> ₫</div>
             <div class="fw-bold">Giá trị thuần sau hoàn: <fmt:formatNumber value="${order.netAmount}" type="number" maxFractionDigits="0"/> ₫</div>
         </div>
+    </div></div>
+
+    <div class="card border-0 shadow-sm rounded-4 mb-3"><div class="card-body p-3">
+        <h5 class="fw-bold mb-3"><i class="fas fa-timeline me-2 text-primary"></i>Tiến trình xử lý đơn hàng</h5>
+        <c:choose>
+            <c:when test="${empty orderTimeline}"><div class="text-muted small">Chưa có mốc lịch sử được ghi nhận cho đơn cũ này.</div></c:when>
+            <c:otherwise>
+                <div class="position-relative ps-3 border-start">
+                    <c:forEach var="event" items="${orderTimeline}">
+                        <div class="position-relative pb-3">
+                            <span class="position-absolute bg-primary rounded-circle" style="width:10px;height:10px;left:-22px;top:5px"></span>
+                            <div class="small text-muted"><c:out value="${event.createdAt}"/></div>
+                            <div class="fw-semibold"><c:out value="${event.event}"/></div>
+                            <div class="small">Người thực hiện: <c:out value="${event.actor}"/></div>
+                            <c:if test="${not empty event.note}"><div class="small text-muted">Ghi chú: <c:out value="${event.note}"/></div></c:if>
+                        </div>
+                    </c:forEach>
+                </div>
+            </c:otherwise>
+        </c:choose>
     </div></div>
 
     <div class="card border-0 shadow-sm rounded-4 mb-3"><div class="card-body p-3">

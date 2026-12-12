@@ -117,11 +117,17 @@ public class CartServlet extends HttpServlet {
                     int cnt = (user != null) ? service.countLines(user.getUserId()) : service.getGuestCart(session).size();
                     session.setAttribute("cartCount", cnt);
                     session.setAttribute("message", "Đã thêm vào giỏ hàng.");
+                    session.setAttribute("cartToastMessage", "Đã thêm sản phẩm vào giỏ hàng.");
+                    session.setAttribute("cartToastType", "success");
                 } else {
                     session.setAttribute("error", err);
+                    session.setAttribute("cartToastMessage", err);
+                    session.setAttribute("cartToastType", "danger");
                 }
             } catch (NumberFormatException e) {
                 session.setAttribute("error", "Dữ liệu không hợp lệ!");
+                session.setAttribute("cartToastMessage", "Dữ liệu sản phẩm không hợp lệ.");
+                session.setAttribute("cartToastType", "danger");
             }
             // Ở lại trang đang xem (danh sách / chi tiết / trang chủ) khi thêm vào giỏ
             String ctx = request.getContextPath();

@@ -28,6 +28,18 @@
         <c:remove var="error" scope="session"/>
     </c:if>
 
+    <c:if test="${not empty buildHistoryList and not guestMode}">
+        <form id="bulkDeleteForm" method="POST" action="${pageContext.request.contextPath}/user/pc-build-history"
+              class="card card-body border-0 shadow-sm mb-3" onsubmit="return confirm('Bạn có chắc chắn muốn xóa tất cả cấu hình đã chọn? Link chia sẻ của các cấu hình này cũng sẽ bị thu hồi.');">
+            <input type="hidden" name="action" value="bulkDelete">
+            <div class="d-flex flex-wrap align-items-center gap-3">
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="selectAllBuilds">Chọn tất cả</button>
+                <span class="small text-muted" id="selectedBuildCount">Đã chọn 0 cấu hình</span>
+                <button type="submit" class="btn btn-danger btn-sm ms-auto" id="bulkDeleteButton" disabled><i class="fas fa-trash me-1"></i>Xóa các mục đã chọn</button>
+            </div>
+        </form>
+    </c:if>
+
     <c:choose>
         <c:when test="${empty buildHistoryList}">
             <div class="text-center py-5 bg-white rounded-4 shadow-sm">
@@ -43,6 +55,12 @@
                     <div class="col-md-6 mb-4">
                         <div class="card shadow-sm border-0 rounded-4 h-100">
                             <div class="card-body p-4">
+                                <c:if test="${not guestMode}">
+                                    <label class="form-check d-inline-flex align-items-center gap-2 mb-3">
+                                        <input class="form-check-input js-build-select" type="checkbox" name="buildIds" value="${build.buildId}" form="bulkDeleteForm" aria-label="Chọn cấu hình ${build.buildId}">
+                                        <span class="small text-muted">Chọn cấu hình này</span>
+                                    </label>
+                                </c:if>
                                 <div class="d-flex justify-content-between align-items-start mb-3">
                                     <h5 class="fw-bold text-dark mb-0"><c:out value="${build.buildName}"/></h5>
                                     <c:choose>
@@ -204,6 +222,26 @@
     </div>
 </div>
 <script>
+    (function () {
+        var boxes = Array.prototype.slice.call(document.querySelectorAll('.js-build-select'));
+        var selectAll = document.getElementById('selectAllBuilds');
+        var count = document.getElementById('selectedBuildCount');
+        var remove = document.getElementById('bulkDeleteButton');
+        function refreshSelection() {
+            var selected = boxes.filter(function (box) { return box.checked; }).length;
+            if (count) count.textContent = 'Đã chọn ' + selected + ' cấu hình';
+            if (remove) remove.disabled = selected === 0;
+            if (selectAll) selectAll.textContent = boxes.length > 0 && selected === boxes.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả';
+        }
+        boxes.forEach(function (box) { box.addEventListener('change', refreshSelection); });
+        if (selectAll) selectAll.addEventListener('click', function () {
+            var shouldSelect = boxes.some(function (box) { return !box.checked; });
+            boxes.forEach(function (box) { box.checked = shouldSelect; });
+            refreshSelection();
+        });
+        refreshSelection();
+    })();
+
     document.querySelectorAll('.js-review-btn').forEach(function (b) {
         b.addEventListener('click', function () {
             document.getElementById('rv_id').value = b.dataset.id;

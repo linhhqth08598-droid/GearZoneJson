@@ -21,8 +21,10 @@
                     <option value="PENDING_PAYMENT" ${status == 'PENDING_PAYMENT' ? 'selected' : ''}>Chờ thanh toán</option>
                     <option value="PENDING_OTP" ${status == 'PENDING_OTP' ? 'selected' : ''}>Chờ xác nhận OTP</option>
                     <option value="CONFIRMED" ${status == 'CONFIRMED' ? 'selected' : ''}>Đã xác nhận</option>
+                    <option value="ASSEMBLING" ${status == 'ASSEMBLING' ? 'selected' : ''}>Đang chuẩn bị hàng</option>
                     <option value="SHIPPING" ${status == 'SHIPPING' ? 'selected' : ''}>Đang giao</option>
                     <option value="DELIVERED" ${status == 'DELIVERED' ? 'selected' : ''}>Đã giao - chờ khách xác nhận</option>
+                    <option value="DELIVERY_FAILED" ${status == 'DELIVERY_FAILED' ? 'selected' : ''}>Giao thất bại / Hoàn hàng</option>
                     <option value="COMPLETED" ${status == 'COMPLETED' ? 'selected' : ''}>Khách đã nhận hàng</option>
                     <option value="CANCELLED" ${status == 'CANCELLED' ? 'selected' : ''}>Đã hủy</option>
                 </select>
@@ -56,7 +58,7 @@
     <div class="card border-0 shadow-sm rounded-4"><div class="card-body p-3">
         <div class="table-responsive">
             <table class="table table-hover align-middle">
-                <thead class="table-light"><tr><th>Mã đơn</th><th>Khách hàng</th><th>Người nhận</th><th class="text-end">Tổng tiền đơn gốc</th><th>Trạng thái</th><th>Đổi trả / hoàn tiền</th><th>Ngày đặt</th><th style="min-width:230px">Thao tác</th></tr></thead>
+                <thead class="table-light"><tr><th>Mã đơn</th><th>Khách hàng</th><th>Người nhận</th><th class="text-end">Tổng tiền đơn gốc</th><th>Trạng thái</th><th>Đổi trả / hoàn tiền</th><th>Ngày đặt</th><th style="min-width:150px">Thao tác</th></tr></thead>
                 <tbody>
                     <c:forEach var="o" items="${orders}">
                         <tr>
@@ -83,30 +85,7 @@
                                 <div class="d-flex gap-1 flex-wrap align-items-center">
                                     <a href="${pageContext.request.contextPath}/admin/order?id=${o.orderId}" class="btn btn-sm btn-outline-secondary text-nowrap" style="height:30px">Chi tiết</a>
                                     <a href="${pageContext.request.contextPath}/admin/order?id=${o.orderId}&amp;action=invoice" class="btn btn-sm btn-outline-success text-nowrap" style="height:30px"><i class="fas fa-file-invoice me-1"></i>In hóa đơn</a>
-                                    <c:set var="nextStatus" value="${o.status == 'PENDING' ? 'CONFIRMED' : (o.status == 'CONFIRMED' ? 'SHIPPING' : (o.status == 'SHIPPING' ? 'DELIVERED' : ''))}"/>
-                                    <c:if test="${not invoiceMode and not empty nextStatus}">
-                                        <form action="${pageContext.request.contextPath}/admin/orders" method="POST" class="d-flex gap-1 m-0 align-items-center">
-                                            <input type="hidden" name="id" value="${o.orderId}">
-                                            <input type="hidden" name="next" value="${nextStatus}">
-                                            <input type="hidden" name="status" value="${status}"><input type="hidden" name="f_keyword" value="<c:out value='${keyword}'/>"><input type="hidden" name="f_from" value="${from}"><input type="hidden" name="f_to" value="${to}"><input type="hidden" name="f_page" value="${pagination.currentPage}">
-                                            <c:if test="${nextStatus == 'SHIPPING'}"><input type="text" name="extra" class="form-control form-control-sm" style="width:130px; height:30px" placeholder="Mã vận đơn"></c:if>
-                                            <button type="submit" class="btn btn-sm btn-primary text-nowrap" style="height:30px">
-                                                <c:choose>
-                                                    <c:when test="${nextStatus == 'CONFIRMED'}">Xác nhận</c:when>
-                                                    <c:when test="${nextStatus == 'SHIPPING'}">Giao hàng</c:when>
-                                                    <c:otherwise>Xác nhận đã giao</c:otherwise>
-                                                </c:choose>
-                                            </button>
-                                        </form>
-                                    </c:if>
-                                    <c:if test="${not invoiceMode and (o.status == 'PENDING' || o.status == 'PENDING_PAYMENT' || o.status == 'CONFIRMED')}">
-                                        <form action="${pageContext.request.contextPath}/admin/orders" method="POST" class="m-0" onsubmit="return confirm('Hủy đơn này?');">
-                                            <input type="hidden" name="id" value="${o.orderId}">
-                                            <input type="hidden" name="next" value="CANCELLED">
-                                            <input type="hidden" name="status" value="${status}"><input type="hidden" name="f_keyword" value="<c:out value='${keyword}'/>"><input type="hidden" name="f_from" value="${from}"><input type="hidden" name="f_to" value="${to}"><input type="hidden" name="f_page" value="${pagination.currentPage}">
-                                            <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap" style="height:30px">Hủy</button>
-                                        </form>
-                                    </c:if>
+
                                 </div>
                             </td>
                         </tr>

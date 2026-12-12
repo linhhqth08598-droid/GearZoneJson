@@ -19,6 +19,7 @@ public class BuildPartsDAO {
         final Map<Integer, JsonObject> parts = new HashMap<>();
         final Map<Integer, JsonObject> categories = new HashMap<>();
         final Map<Integer, JsonObject> inventory = new HashMap<>();
+        final Map<Integer, Integer> serialAvailable = new HashMap<>();
         final Map<String, Map<Integer, JsonObject>> specs = new HashMap<>();
         final JsonArray buildDetails;
         final JsonArray benchmarks;
@@ -29,6 +30,14 @@ public class BuildPartsDAO {
             index(JsonTableAccess.rows("parts"), "part_id", parts);
             index(JsonTableAccess.rows("categories"), "category_id", categories);
             index(JsonTableAccess.rows("inventory"), "part_id", inventory);
+            for (JsonElement serialElement : JsonTableAccess.rows("part_serials")) {
+                if (!serialElement.isJsonObject()) continue;
+                JsonObject serial = serialElement.getAsJsonObject();
+                if ("IN_STOCK".equalsIgnoreCase(str(serial, "status"))) {
+                    int partId = val(serial, "part_id");
+                    if (partId > 0) serialAvailable.merge(partId, 1, Integer::sum);
+                }
+            }
             for (String table : new String[]{"spec_cpu","spec_mainboard","spec_ram","spec_vga",
                     "spec_storage","spec_psu","spec_case","spec_cooler","spec_monitor"}) {
                 Map<Integer, JsonObject> rows = new HashMap<>();
@@ -57,7 +66,8 @@ public class BuildPartsDAO {
                     && "ACTIVE".equalsIgnoreCase(str(p, "status"))
                     && "ACTIVE".equalsIgnoreCase(str(c, "status"))
                     && "ACTIVE".equalsIgnoreCase(str(inv, "status"))
-                    && val(inv, "stock_quantity") - val(inv, "reserved_quantity") > 0;
+                    && val(inv, "stock_quantity") - val(inv, "reserved_quantity") > 0
+                    && serialAvailable.getOrDefault(id, 0) > 0;
         }
 
         JsonObject spec(String table, int id) {

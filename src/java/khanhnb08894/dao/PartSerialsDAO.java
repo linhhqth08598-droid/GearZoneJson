@@ -59,6 +59,10 @@ public class PartSerialsDAO {
     }
 
     public void insertBatch(JsonUnitOfWork uow, int partId, List<String> serials) throws Exception {
+        insertBatch(uow, partId, serials, null, null);
+    }
+
+    public void insertBatch(JsonUnitOfWork uow, int partId, List<String> serials, Integer poId, Integer poDetailId) throws Exception {
         JsonArray rows = uow.table("part_serials");
         Set<String> seen = new HashSet<>();
         for (JsonElement e : rows) {
@@ -76,6 +80,8 @@ public class PartSerialsDAO {
             o.addProperty("serial_number", s.trim());
             o.addProperty("status", "IN_STOCK");
             o.addProperty("imported_at", java.time.LocalDateTime.now().toString());
+            if (poId != null && poId > 0) o.addProperty("po_id", poId);
+            if (poDetailId != null && poDetailId > 0) o.addProperty("po_detail_id", poDetailId);
             uow.insert("part_serials", "serial_id", o);
         }
     }

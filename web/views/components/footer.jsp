@@ -38,10 +38,35 @@
 </c:choose>
 
 <!-- Scripts: Bootstrap chỉ nạp 1 lần duy nhất ở đây -->
+<c:if test="${not empty sessionScope.cartToastMessage}">
+    <div id="gearZoneCartToastData" data-message="<c:out value='${sessionScope.cartToastMessage}'/>"
+         data-type="<c:out value='${sessionScope.cartToastType}'/>"></div>
+    <c:remove var="cartToastMessage" scope="session"/>
+    <c:remove var="cartToastType" scope="session"/>
+</c:if>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script src="${pageContext.request.contextPath}/views/components/script/script.js?v=6"></script>
 <script>
     (function () {
+        var cartToastData = document.getElementById('gearZoneCartToastData');
+        if (cartToastData) {
+            var toast = document.createElement('div');
+            toast.setAttribute('role', 'alert');
+            toast.style.cssText = 'position:fixed;right:20px;top:20px;z-index:1080;max-width:min(420px,calc(100vw - 32px));padding:14px 18px;border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.2);display:flex;align-items:center;gap:12px;color:#fff;font-size:14px;background:' + (cartToastData.dataset.type === 'success' ? '#15803d' : '#b91c1c') + ';';
+            var message = document.createElement('span');
+            message.textContent = cartToastData.dataset.message || 'Đã cập nhật giỏ hàng.';
+            var close = document.createElement('button');
+            close.type = 'button';
+            close.textContent = '×';
+            close.setAttribute('aria-label', 'Đóng thông báo');
+            close.style.cssText = 'border:0;background:transparent;color:#fff;font-size:22px;line-height:1;cursor:pointer;';
+            close.addEventListener('click', function () { toast.remove(); });
+            toast.appendChild(message);
+            toast.appendChild(close);
+            document.body.appendChild(toast);
+            window.setTimeout(function () { if (toast.parentNode) toast.remove(); }, 3500);
+        }
+
         const contextPath = '${pageContext.request.contextPath}';
         const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('gearzone_sync') : null;
         const pageKey = 'gz_keep_page_' + window.location.pathname;

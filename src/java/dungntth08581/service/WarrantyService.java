@@ -10,6 +10,7 @@ import fourSome.model.EWarranties;
 import fourSome.model.WarrantyClaimLogs;
 import fourSome.model.WarrantyClaims;
 import fourSome.util.JsonTableAccess;
+import fourSome.util.JsonUnitOfWork;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
@@ -23,6 +24,42 @@ public class WarrantyService {
     private static String s(JsonObject o,String k){return o==null||!o.has(k)||o.get(k).isJsonNull()?null:o.get(k).getAsString();}
     private static Date date(JsonObject o,String k){try{String v=s(o,k);if(v==null)return null;try{return Date.from(java.time.Instant.parse(v));}catch(Exception e){return new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS").parse(v);}}catch(Exception e){return null;}}
     private static String iso(Date d){return d==null?null:new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS").format(d);}
+
+    public List<HashMap<String,Object>> getBrandWarrantyPolicies() {
+        List<HashMap<String,Object>> result=new ArrayList<>();
+        try {
+            for(JsonElement element:JsonTableAccess.rows("brands")){
+                if(!element.isJsonObject())continue;
+                JsonObject brand=element.getAsJsonObject();
+                HashMap<String,Object> row=new HashMap<>();
+                row.put("brandId",n(brand,"brand_id"));
+                row.put("brandName",s(brand,"brand_name"));
+                row.put("warrantyPolicy",s(brand,"warranty_policy"));
+                row.put("warrantyExclusions",s(brand,"warranty_exclusions"));
+                row.put("warrantyServiceCenter",s(brand,"warranty_service_center"));
+                result.add(row);
+            }
+            result.sort(Comparator.comparing(x -> String.valueOf(x.get("brandName")),String.CASE_INSENSITIVE_ORDER));
+        } catch(Exception ex){System.err.println("[WarrantyService.getBrandWarrantyPolicies] "+ex.getMessage());}
+        return result;
+    }
+
+    public String setWarrantyPolicyForBrand(int staffId,int brandId,String policy,String exclusions,String serviceCenter) {
+        if(brandId<=0)return "Hãng sản xuất không hợp lệ.";
+        if(policy==null||policy.trim().length()<20||policy.trim().length()>3000)return "Quy định bảo hành phải từ 20 đến 3.000 ký tự.";
+        if(exclusions==null||exclusions.trim().length()<10||exclusions.trim().length()>2000)return "Điều kiện từ chối bảo hành phải từ 10 đến 2.000 ký tự.";
+        try(JsonUnitOfWork uow=JsonUnitOfWork.begin()){
+            JsonObject brand=uow.find("brands","brand_id",brandId);
+            if(brand==null)return "Không tìm thấy hãng sản xuất.";
+            brand.addProperty("warranty_policy",policy.trim());
+            brand.addProperty("warranty_exclusions",exclusions.trim());
+            brand.addProperty("warranty_service_center",serviceCenter==null?"":serviceCenter.trim());
+            brand.addProperty("warranty_policy_updated_at",java.time.LocalDateTime.now().toString());
+            uow.commit("Update warranty policy for brand "+brandId);
+            logStaffAudit(staffId,"UPDATE_BRAND_WARRANTY_POLICY","brands",brandId,"Cập nhật chính sách bảo hành theo hãng.");
+            return null;
+        }catch(Exception ex){ex.printStackTrace();return "Không lưu được chính sách bảo hành của hãng.";}
+    }
 
     public String setWarrantyMonthsForCategory(int staffId,int categoryId,int warrantyMonths){
         if(warrantyMonths<0||warrantyMonths>120)return "Thời hạn bảo hành phải từ 0 đến 120 tháng.";
@@ -38,8 +75,8 @@ public class WarrantyService {
         JsonObject order=JsonTableAccess.find(JsonTableAccess.rows("orders"),"order_id",orderId);
         if(order==null)throw new IllegalArgumentException("Không tìm thấy đơn hàng #"+orderId);
         String orderStatus=s(order,"order_status");
-        if(!"DELIVERED".equalsIgnoreCase(orderStatus) && !"COMPLETED".equalsIgnoreCase(orderStatus))
-            throw new IllegalStateException("Chỉ phát hành bảo hành sau khi cửa hàng xác nhận đã giao hàng.");
+        if(!"COMPLETED".equalsIgnoreCase(orderStatus))
+            throw new IllegalStateException("Chỉ kích hoạt thời hạn bảo hành khi khách xác nhận nhận hàng hoặc đơn tự hoàn tất sau 5 ngày.");
         boolean paid=false;
         for(JsonElement paymentElement:JsonTableAccess.rows("payments")){
             JsonObject payment=paymentElement.getAsJsonObject();
@@ -221,16 +258,65 @@ public class WarrantyService {
         return result;
     }
 
-    public List<HashMap<String,Object>> getUserWarranties(int userId){return eWarrantiesDAO.findByUserId(userId);}
+    public List<HashMap<String,Object>> getUserWarranties(int userId){
+        List<HashMap<String,Object>> rows=eWarrantiesDAO.findByUserId(userId);
+        rows.removeIf(row -> {
+            Object rawId=row.get("warrantyId");
+            if (!(rawId instanceof Number)) return true;
+            EWarranties warranty=eWarrantiesDAO.findById(((Number)rawId).intValue());
+            return warranty==null || !"ACTIVE".equalsIgnoreCase(warranty.getStatus())
+                    || warranty.getEndDate()==null || warranty.getEndDate().before(new Date())
+                    || !isWarrantyOwnedByUser(warranty.getWarrantyId(),userId);
+        });
+        return rows;
+    }
+
+    private boolean isWeakWarrantyDescription(String value) {
+        if (value == null || value.trim().length() < 15) return true;
+        String text = value.trim().toLowerCase(Locale.ROOT);
+        if (Set.of("test test test", "không biết", "khong biet", "abc abc abc", "asdfasdfasdf").contains(text)) return true;
+        boolean same = true;
+        for (int i = 1; i < text.length(); i++) if (text.charAt(i) != text.charAt(0)) { same = false; break; }
+        return same;
+    }
 
     public String createClaim(int userId,int warrantyId,String faultDescription){
-        if(faultDescription==null||faultDescription.trim().length()<10)return "Vui lòng mô tả tình trạng lỗi ít nhất 10 ký tự.";
+        return createClaim(userId,warrantyId,"Lỗi khác",faultDescription,"", "", "");
+    }
+
+    public String createClaim(int userId,int warrantyId,String faultCategory,String faultDescription,
+            String appointmentMethod,String appointmentDate,String appointmentSlot){
+        if(faultCategory==null||!Set.of("Không lên nguồn / Mất kết nối","Lỗi hiển thị / Màn hình xanh",
+                "Quá nhiệt / Quạt kêu to","Lỗi phím bấm / Cảm biến","Lỗi khác").contains(faultCategory))
+            return "Vui lòng chọn nhóm lỗi hợp lệ.";
+        if(isWeakWarrantyDescription(faultDescription))
+            return "Ghi chú chi tiết phải có ít nhất 15 ký tự và mô tả rõ tình trạng lỗi.";
+        if(appointmentMethod==null||!Set.of("STORE","COURIER").contains(appointmentMethod))
+            return "Vui lòng chọn hình thức bảo hành.";
+        if(appointmentDate==null||appointmentDate.isBlank()||appointmentSlot==null||appointmentSlot.isBlank())
+            return "Vui lòng chọn ngày và khung giờ dự kiến.";
+        try { if(java.time.LocalDate.parse(appointmentDate).isBefore(java.time.LocalDate.now())) return "Ngày hẹn không được ở quá khứ."; }
+        catch(Exception invalidDate){ return "Ngày hẹn không hợp lệ."; }
         EWarranties w=eWarrantiesDAO.findById(warrantyId);if(w==null)return "Không tìm thấy phiếu bảo hành.";
-        if(!isWarrantyOwnedByUser(warrantyId,userId))return "Bạn không có quyền gửi yêu cầu cho phiếu bảo hành này.";
+        if(!isWarrantyOwnedByUser(warrantyId,userId))return "Chỉ được gửi yêu cầu cho Serial thuộc đơn hàng đã hoàn thành của chính bạn.";
         if(!"ACTIVE".equalsIgnoreCase(w.getStatus())||w.getEndDate()==null||w.getEndDate().before(new Date()))return "Phiếu bảo hành đã hết hạn hoặc không còn hiệu lực.";
         if(claimsDAO.hasActiveClaim(warrantyId))return "Phiếu bảo hành này đang có một yêu cầu khác chưa hoàn tất.";
-        try{WarrantyClaims c=new WarrantyClaims();c.setWarrantyId(warrantyId);c.setUserId(userId);c.setFaultDescription(faultDescription.trim());c.setStatus("PENDING");c.setCreatedAt(new Date());
-            int id=claimsDAO.insert(c);addClaimLog(id,"PENDING","Khách hàng gửi yêu cầu bảo hành.",userId);
+        try{
+            WarrantyClaims c=new WarrantyClaims();c.setWarrantyId(warrantyId);c.setUserId(userId);
+            c.setFaultDescription(faultCategory + ": " + faultDescription.trim());c.setStatus("PENDING");c.setCreatedAt(new Date());
+            int id=claimsDAO.insert(c);
+            try(JsonUnitOfWork uow=JsonUnitOfWork.begin()){
+                JsonObject row=uow.find("warranty_claims","claim_id",id);
+                if(row==null)throw new IllegalStateException("Không tìm thấy phiếu yêu cầu vừa tạo.");
+                row.addProperty("fault_category",faultCategory);
+                row.addProperty("fault_notes",faultDescription.trim());
+                row.addProperty("appointment_method",appointmentMethod);
+                row.addProperty("appointment_date",appointmentDate);
+                row.addProperty("appointment_slot",appointmentSlot);
+                row.addProperty("policy_confirmed",true);
+                uow.commit("Save warranty appointment and customer confirmation for claim "+id);
+            }
+            addClaimLog(id,"PENDING","Khách hàng gửi yêu cầu bảo hành. Nhóm lỗi: "+faultCategory+". Lịch hẹn: "+appointmentDate+" - "+appointmentSlot,userId);
             sendNotification(userId,"WARRANTY","Đã tiếp nhận yêu cầu bảo hành #"+id,"Yêu cầu bảo hành cho phiếu "+w.getWarrantyCode()+" đã được gửi thành công.","WARRANTY_CLAIM",id);return null;
         }catch(Exception e){e.printStackTrace();return "Lỗi khi tạo yêu cầu bảo hành: "+e.getMessage();}
     }
@@ -295,7 +381,8 @@ public class WarrantyService {
     }
     private boolean isWarrantyOwnedByUser(int warrantyId,int userId){
         try{for(JsonElement e:JsonTableAccess.rows("e_warranties")){JsonObject w=e.getAsJsonObject();if(n(w,"warranty_id")!=warrantyId)continue;
-            for(JsonElement oe:JsonTableAccess.rows("orders")){JsonObject o=oe.getAsJsonObject();if(n(o,"order_id")==n(w,"order_id")&&n(o,"user_id")==userId)return true;}}}catch(Exception e){e.printStackTrace();}return false;
+            for(JsonElement oe:JsonTableAccess.rows("orders")){JsonObject o=oe.getAsJsonObject();if(n(o,"order_id")==n(w,"order_id")&&n(o,"user_id")==userId
+                    && "COMPLETED".equalsIgnoreCase(s(o,"order_status")))return true;}}}catch(Exception e){e.printStackTrace();}return false;
     }
     private void sendNotification(int userId,String type,String title,String content,String refType,int refId){
         try{JsonObject o=new JsonObject();o.addProperty("user_id",userId);o.addProperty("notification_type",type);o.addProperty("title",title);o.addProperty("content",content);

@@ -27,6 +27,7 @@ public class BuildPCServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+        request.setAttribute("budgetRange", recommendService.availableBudgetRange());
         request.setAttribute("fpsOptions", recommendService.availableMonitorRefreshRates());
         request.setAttribute("ramOptions", recommendService.availableRamSizes());
         request.setAttribute("assemblyAtStoreFee", dungntth08581.service.AssemblyService.feeOf(dungntth08581.service.AssemblyService.AT_STORE));

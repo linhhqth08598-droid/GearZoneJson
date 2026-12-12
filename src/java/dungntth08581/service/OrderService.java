@@ -265,6 +265,51 @@ public class OrderService {
         return LocalDateTime.now().toString();
     }
 
+    private static String userActor(int userId) {
+        try {
+            JsonObject user = JsonTableAccess.find(JsonTableAccess.rows("users"), "user_id", userId);
+            String name = str(user, "full_name");
+            if (name != null && !name.isBlank()) return "Khách hàng: " + name;
+        } catch (Exception ignored) { }
+        return "Khách hàng #" + userId;
+    }
+
+    private static void addOrderEvent(JsonObject order, String event, String actor, String note) {
+        JsonArray history = order.has("status_history") && order.get("status_history").isJsonArray()
+                ? order.getAsJsonArray("status_history") : new JsonArray();
+        JsonObject row = new JsonObject();
+        row.addProperty("created_at", now());
+        row.addProperty("event", event == null ? "" : event);
+        row.addProperty("actor", actor == null ? "Hệ thống" : actor);
+        row.addProperty("note", note == null ? "" : note);
+        history.add(row);
+        order.add("status_history", history);
+    }
+
+    public List<Map<String, String>> getOrderTimeline(int orderId) {
+        List<Map<String, String>> result = new ArrayList<>();
+        try {
+            JsonObject order = JsonTableAccess.find(JsonTableAccess.rows("orders"), "order_id", orderId);
+            if (order == null || !order.has("status_history") || !order.get("status_history").isJsonArray()) return result;
+            for (JsonElement element : order.getAsJsonArray("status_history")) {
+                if (!element.isJsonObject()) continue;
+                JsonObject event = element.getAsJsonObject();
+                Map<String, String> row = new HashMap<>();
+                LocalDateTime eventTime = time(str(event, "created_at"));
+                row.put("createdAt", eventTime == null ? "" : eventTime.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm - dd/MM/yyyy")));
+                row.put("createdAtRaw", str(event, "created_at"));
+                row.put("event", str(event, "event"));
+                row.put("actor", str(event, "actor"));
+                row.put("note", str(event, "note"));
+                result.add(row);
+            }
+            result.sort((a, b) -> String.valueOf(b.get("createdAtRaw")).compareTo(String.valueOf(a.get("createdAtRaw"))));
+        } catch (Exception ex) {
+            System.err.println("[OrderService.getOrderTimeline] " + ex.getMessage());
+        }
+        return result;
+    }
+
     static void putMoney(JsonObject o, String k, BigDecimal v) {
         if (v == null) { o.add(k, JsonNull.INSTANCE); return; }
         BigDecimal n = v.stripTrailingZeros();
@@ -687,6 +732,8 @@ public class OrderService {
             putStr(order,"note",note==null?null:note.substring(0,Math.min(500,note.length())));
             putInt(order,"coupon_id",discount.couponId);putInt(order,"promotion_id",discount.promotionId);putInt(order,"combo_id",discount.comboId);
             order.addProperty("created_at",now());
+            addOrderEvent(order, "Khách hàng đặt đơn - chờ xác thực OTP", isGuest ? "Khách vãng lai" : userActor(owner),
+                    "Đơn được giữ hàng trong " + hold + " phút; trạng thái: " + status);
             int orderId=uow.insert("orders","order_id",order);
             for(int[] line:quantities){
                 int part=line[0],qty=line[1];
@@ -745,7 +792,7 @@ public class OrderService {
     public String cancelByUser(int userId,int orderId,String reason){
         OrderRow o=getUserOrder(userId,orderId);if(o==null)return "Không tìm thấy đơn hàng!";
         if(paymentService.isPaidOnline(orderId))return "Đơn đã thanh toán online. Vui lòng liên hệ cửa hàng để được hỗ trợ hoàn tiền!";
-        return cancel(o,reason==null||reason.isBlank()?"Khách hàng hủy đơn":reason.trim());
+        return cancel(o,reason==null||reason.isBlank()?"Khách hàng hủy đơn":reason.trim(),userActor(userId));
     }
     public String confirmReceived(int userId,int orderId){
         OrderRow current=getUserOrder(userId,orderId);
@@ -756,6 +803,7 @@ public class OrderService {
             if(order==null||intOr0(order,"user_id")!=userId)return "Không tìm thấy đơn hàng!";
             if(!"DELIVERED".equalsIgnoreCase(str(order,"order_status")))return "Trạng thái đơn đã thay đổi, vui lòng tải lại trang!";
             order.addProperty("order_status","COMPLETED");
+            addOrderEvent(order, "Khách hàng xác nhận đã nhận hàng - hoàn thành đơn", userActor(userId), "Khách xác nhận đã nhận đủ hàng.");
             order.addProperty("received_at",now());
             order.addProperty("completed_at",now());
             for (JsonElement itemElement : uow.table("order_items")) {
@@ -785,15 +833,52 @@ public class OrderService {
             JsonObject ver=null;for(JsonElement e:uow.table("user_verifications")){JsonObject v=e.getAsJsonObject();if(intOr0(v,"order_id")==orderId&&"ORDER_OTP".equals(str(v,"type"))&&"ACTIVE".equals(str(v,"status")))ver=v;}
             if(ver==null||!inputOtp.trim().equals(str(ver,"code")))return "Mã OTP không chính xác!";
             ver.addProperty("is_verified",true);ver.addProperty("status","USED");order.addProperty("order_status","CONFIRMED");order.add("expired_at",JsonNull.INSTANCE);
+            addOrderEvent(order, "Xác thực OTP thành công - đặt hàng thành công", userActor(intOr0(order,"user_id")), "Đã xác thực OTP, chuyển sang chờ cửa hàng duyệt.");
             assignSerials(uow,orderId);uow.commit("Verify COD OTP order "+orderId);return null;
         }catch(Exception e){e.printStackTrace();return "Không xác thực được OTP!";}
     }
     public int releaseExpiredOrders(){
         int count=0;
         try(JsonUnitOfWork uow=JsonUnitOfWork.begin()){
-            count=releaseExpiredOrders(uow);if(count>0)uow.commit("Release expired orders");
-        }catch(Exception e){e.printStackTrace();return 0;}
-        flushExpiredSideEffects();return count;
+            count=releaseExpiredOrders(uow);
+            int completed=autoCompleteDeliveredOrders(uow);
+            if(count>0 || completed>0)uow.commit("Release expired orders and auto-complete delivered orders");
+            count+=completed;
+        }catch(Exception e){e.printStackTrace();expiredDeferred.remove();completedDeferred.remove();return 0;}
+        flushExpiredSideEffects();
+        List<Integer> completedOrders=completedDeferred.get();
+        completedDeferred.remove();
+        for(Integer completedId:completedOrders){
+            try{new WarrantyService().issueWarrantiesForOrder(completedId,null);}
+            catch(Exception ex){System.err.println("[WARRANTY] Auto-complete order #"+completedId+": "+ex.getMessage());}
+        }
+        return count;
+    }
+    private final ThreadLocal<List<Integer>> completedDeferred=ThreadLocal.withInitial(ArrayList::new);
+
+    private int autoCompleteDeliveredOrders(JsonUnitOfWork uow) throws Exception {
+        int completed=0;
+        LocalDateTime cutoff=LocalDateTime.now().minusDays(5);
+        for(JsonElement element:uow.table("orders")){
+            if(!element.isJsonObject())continue;
+            JsonObject order=element.getAsJsonObject();
+            if(!"DELIVERED".equalsIgnoreCase(str(order,"order_status")))continue;
+            LocalDateTime deliveredAt=time(str(order,"delivered_at"));
+            if(deliveredAt==null || deliveredAt.isAfter(cutoff))continue;
+            order.addProperty("order_status","COMPLETED");
+            order.addProperty("received_at",now());
+            order.addProperty("completed_at",now());
+            addOrderEvent(order,"Hệ thống tự động hoàn thành đơn sau 5 ngày kể từ khi giao thành công",
+                    "Hệ thống tự động","Không ghi nhận khiếu nại trong thời hạn xác nhận nhận hàng.");
+            for(JsonElement itemElement:uow.table("order_items")){
+                JsonObject item=itemElement.getAsJsonObject();
+                if(intOr0(item,"order_id")==intOr0(order,"order_id"))
+                    serialsDAO.confirmReservedSerials(uow,str(item,"serial_number"));
+            }
+            completedDeferred.get().add(intOr0(order,"order_id"));
+            completed++;
+        }
+        return completed;
     }
     private final ThreadLocal<List<int[]>> expiredDeferred=ThreadLocal.withInitial(ArrayList::new);
     private void flushExpiredSideEffects(){List<int[]> done=expiredDeferred.get();expiredDeferred.remove();for(int[] r:done){paymentService.cancelOnlineLink(r[0],"Hết hạn giữ chỗ");if(r[1]>0)notifications.notifyOrder(r[1],r[0],"Đơn hàng #"+r[0]+" đã tự hủy do quá hạn.");}}
@@ -802,18 +887,20 @@ public class OrderService {
         for(JsonElement e:uow.table("orders")){JsonObject o=e.getAsJsonObject();String st=str(o,"order_status");LocalDateTime ex=time(str(o,"expired_at"));
             if(("PENDING_OTP".equals(st)||"PENDING_PAYMENT".equals(st))&&ex!=null&&ex.isBefore(now)){
                 int id=intOr0(o,"order_id"),uid=intOr0(o,"user_id");o.addProperty("order_status","CANCELLED");o.addProperty("cancel_reason","Tự động hủy do quá hạn xác nhận/thanh toán");o.addProperty("cancelled_at",now.toString());
+                addOrderEvent(o,"Hệ thống tự động hủy đơn do quá hạn","Hệ thống tự động","Đã giải phóng tồn kho, Serial và ưu đãi giữ chỗ.");
                 releaseItems(uow,id);releaseSerials(uow,id);promotions.releaseCouponUse(uow,id);
                 for(JsonElement pe:uow.table("payments")){JsonObject p=pe.getAsJsonObject();if(intOr0(p,"order_id")==id&&"PENDING".equals(str(p,"payment_status")))p.addProperty("payment_status","FAILED");}
                 expiredDeferred.get().add(new int[]{id,uid});count++;
             }
         }return count;
     }
-    private String cancel(OrderRow order,String reason){
-        if(!java.util.Arrays.asList("PENDING","PENDING_OTP","PENDING_PAYMENT","CONFIRMED").contains(order.status))return "Đơn ở trạng thái hiện tại không thể hủy!";
+    private String cancel(OrderRow order,String reason,String actor){
+        if(!java.util.Arrays.asList("PENDING","PENDING_OTP","PENDING_PAYMENT","CONFIRMED","ASSEMBLING").contains(order.status))return "Đơn ở trạng thái hiện tại không thể hủy!";
         try(JsonUnitOfWork uow=JsonUnitOfWork.begin()){
             JsonObject o=uow.find("orders","order_id",order.orderId);if(o==null)return "Không tìm thấy đơn hàng!";
             releaseItems(uow,order.orderId);releaseSerials(uow,order.orderId);promotions.releaseCouponUse(uow,order.orderId);
             o.addProperty("order_status","CANCELLED");o.addProperty("cancel_reason",reason.length()>500?reason.substring(0,500):reason);o.addProperty("cancelled_at",now());
+            addOrderEvent(o, "Đơn hàng đã hủy", actor, reason.length()>500?reason.substring(0,500):reason);
             for(JsonElement e:uow.table("payments")){JsonObject p=e.getAsJsonObject();if(intOr0(p,"order_id")==order.orderId&&"PENDING".equals(str(p,"payment_status")))p.addProperty("payment_status","FAILED");}
             uow.commit("Cancel order "+order.orderId);
         }catch(Exception e){e.printStackTrace();return "Không hủy được đơn, vui lòng thử lại!";}
@@ -939,14 +1026,35 @@ public class OrderService {
         for(JsonElement e:uow.table("order_items")){JsonObject item=e.getAsJsonObject();if(intOr0(item,"order_id")==orderId)inventory.release(uow,intOr0(item,"part_id"),intOr0(item,"quantity"),orderId);}
     }
     public String adminUpdateStatus(int orderId,String newStatus,String trackingOrReason){
+        return adminUpdateStatus(orderId,newStatus,trackingOrReason,"Nhân viên cửa hàng");
+    }
+
+    public String adminUpdateStatus(int orderId,String newStatus,String trackingOrReason,String actorName){
         OrderRow order=getAnyOrder(orderId);if(order==null)return "Không tìm thấy đơn hàng!";
-        if("CANCELLED".equals(newStatus))return cancel(order,trackingOrReason==null||trackingOrReason.isBlank()?"Cửa hàng hủy đơn":trackingOrReason.trim());
-        String expected="PENDING".equals(order.status)?"CONFIRMED":"CONFIRMED".equals(order.status)?"SHIPPING":"SHIPPING".equals(order.status)?"DELIVERED":null;
+        String actor = actorName == null || actorName.isBlank() ? "Nhân viên cửa hàng" : actorName;
+        if("CANCELLED".equals(newStatus))return cancel(order,trackingOrReason==null||trackingOrReason.isBlank()?"Cửa hàng hủy đơn":trackingOrReason.trim(),actor);
+        if("DELIVERY_FAILED".equals(newStatus)){
+            if(!"SHIPPING".equals(order.status))return "Chỉ ghi nhận giao thất bại khi đơn đang được vận chuyển.";
+            try(JsonUnitOfWork uow=JsonUnitOfWork.begin()){
+                JsonObject failed=uow.find("orders","order_id",orderId);
+                if(failed==null)return "Không tìm thấy đơn hàng!";
+                releaseItems(uow,orderId);
+                releaseSerials(uow,orderId);
+                failed.addProperty("order_status","DELIVERY_FAILED");
+                failed.addProperty("delivery_failure_reason",trackingOrReason==null?"Giao hàng thất bại - hoàn hàng về kho":trackingOrReason.trim());
+                addOrderEvent(failed,"Giao hàng thất bại - hoàn hàng về kho",actor,
+                        trackingOrReason==null?"Đã hoàn lại Serial về trạng thái sẵn sàng bán.":trackingOrReason.trim());
+                uow.commit("Delivery failed and returned to stock for order "+orderId);
+            }catch(Exception ex){ex.printStackTrace();return "Không thể ghi nhận giao thất bại / hoàn hàng.";}
+            if(order.userId>0)notifications.notifyOrder(order.userId,orderId,"Đơn hàng "+order.orderCode+" giao không thành công và đang được hoàn về kho.");
+            return null;
+        }
+        String expected=("PENDING".equals(order.status)||"PENDING_PAYMENT".equals(order.status))?"CONFIRMED":"CONFIRMED".equals(order.status)?"ASSEMBLING":"ASSEMBLING".equals(order.status)?"SHIPPING":"SHIPPING".equals(order.status)?"DELIVERED":null;
         if(expected==null||!expected.equals(newStatus))return "Đơn ở trạng thái này không thể chuyển tiếp!";
         if("CONFIRMED".equals(newStatus)&&"PAYOS".equals(order.paymentMethod)&&!"PAID".equals(order.paymentStatus))return "Đơn PayOS chưa thanh toán!";
         try(JsonUnitOfWork uow=JsonUnitOfWork.begin()){
             JsonObject o=uow.find("orders","order_id",orderId);if(o==null)return "Không tìm thấy đơn hàng!";
-            if("CONFIRMED".equals(newStatus))assignSerials(uow,orderId);
+            if("CONFIRMED".equals(newStatus) || "ASSEMBLING".equals(newStatus))assignSerials(uow,orderId);
             if("DELIVERED".equals(newStatus)){
                 // Đồng bộ serial thật (kể cả đơn cũ) trước khi xuất kho và phát hành bảo hành.
                 assignSerials(uow, orderId);
@@ -955,20 +1063,25 @@ public class OrderService {
                 o.addProperty("delivered_at",now());
             }
             o.addProperty("order_status",newStatus);
+            String eventName = "CONFIRMED".equals(newStatus) ? "Cửa hàng xác nhận đơn" :
+                    ("ASSEMBLING".equals(newStatus) ? "Admin duyệt đơn - đang chuẩn bị hàng" :
+                    ("SHIPPING".equals(newStatus) ? "Đã bàn giao đơn vị vận chuyển" :
+                    ("DELIVERED".equals(newStatus) ? "Đơn vị vận chuyển báo giao hàng thành công" : "Cập nhật trạng thái đơn")));
             if("SHIPPING".equals(newStatus)&&trackingOrReason!=null&&!trackingOrReason.isBlank())o.addProperty("tracking_code",trackingOrReason.substring(0,Math.min(100,trackingOrReason.length())));
+            if ("SHIPPING".equals(newStatus) && (trackingOrReason == null || trackingOrReason.trim().isEmpty()))
+                return "Bắt buộc nhập mã vận đơn trước khi bàn giao vận chuyển!";
+            addOrderEvent(o, eventName, actor, "SHIPPING".equals(newStatus) ? "Mã vận đơn: " + trackingOrReason : "Trạng thái mới: " + newStatus);
             uow.commit("Order "+orderId+" status "+newStatus);
         }catch(Exception e){e.printStackTrace();return "Không cập nhật được trạng thái đơn!";}
-        // Cấp phiếu bảo hành ngay khi cửa hàng xác nhận đã giao; khách không phải chờ bấm xác nhận nhận hàng.
+        // Bảo hành chỉ được phát hành khi khách xác nhận nhận hàng hoặc hệ thống tự hoàn thành sau 5 ngày.
         if ("DELIVERED".equals(newStatus)) {
-            try {
-                // Đọc lại chi tiết để chạy đối soát serial kho; getLines cũng kích hoạt backfill bảo hành.
-                new OrderService().getLines(orderId);
-                new WarrantyService().issueWarrantiesForOrder(orderId, null);
-            } catch (Exception warrantyError) {
-                System.err.println("[WARRANTY] Chưa thể phát hành bảo hành cho đơn #" + orderId + ": " + warrantyError.getMessage());
-            }
+            try { getLines(orderId); }
+            catch (Exception serialError) { System.err.println("[ORDER] Serial check for order #" + orderId + ": " + serialError.getMessage()); }
         }
-        String msg="CONFIRMED".equals(newStatus)?"đã được xác nhận.":"SHIPPING".equals(newStatus)?"đang được giao đến bạn.":"đã được cửa hàng xác nhận giao thành công. Phiếu bảo hành sẽ được cấp theo serial sản phẩm.";
+        String msg="CONFIRMED".equals(newStatus)?"đã được cửa hàng xác nhận và chuyển sang chuẩn bị hàng."
+                :"SHIPPING".equals(newStatus)?"đã được bàn giao cho đơn vị vận chuyển."
+                :"DELIVERED".equals(newStatus)?"đã được giao thành công. Bạn vui lòng xác nhận nhận hàng để kích hoạt bảo hành."
+                :"DELIVERY_FAILED".equals(newStatus)?"giao hàng không thành công và đang được hoàn về kho.":"đã được cập nhật trạng thái.";
         if(order.userId>0)notifications.notifyOrder(order.userId,orderId,"Đơn hàng "+order.orderCode+" "+msg);
         // Resend có hạn mức gửi/ngày: email vòng đời đơn chỉ gửi ở trạng thái DELIVERED.
         // CONFIRMED và SHIPPING vẫn có thông báo trong website, không gửi email.

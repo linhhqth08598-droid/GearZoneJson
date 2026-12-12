@@ -92,6 +92,7 @@ public class AdminInventoryServlet extends HttpServlet {
         request.setAttribute("lowStockItems", inventoryService.getLowOrOutOfStockItems());
         request.setAttribute("agingStockItems", inventoryService.getAgingStockItems(minIdleDays));
         request.setAttribute("paramIdleDays", minIdleDays);
+        request.setAttribute("serialMismatchReport", inventoryService.getSerialMismatchReport());
 
         request.getRequestDispatcher("/views/khanhnb08894/admin/inventory.jsp").forward(request, response);
     }
@@ -120,10 +121,13 @@ public class AdminInventoryServlet extends HttpServlet {
                 String txType = request.getParameter("txType");
                 int deltaQty = Integer.parseInt(request.getParameter("deltaQty"));
                 String reason = request.getParameter("reason");
+                String rawSerials = request.getParameter("serialNumbers");
+                List<String> serialNumbers = rawSerials == null ? List.of() : java.util.Arrays.stream(rawSerials.split("\\R"))
+                        .map(String::trim).filter(value -> !value.isEmpty()).toList();
                 Users loggedUser = (Users) session.getAttribute("loggedUser");
                 Integer staffId = loggedUser != null ? loggedUser.getUserId() : null;
 
-                if (inventoryService.adjustStock(partId, txType, deltaQty, reason, staffId)) {
+                if (inventoryService.adjustStock(partId, txType, deltaQty, reason, serialNumbers, staffId)) {
                     session.setAttribute("message", "Đã cập nhật điều chỉnh tồn kho và ghi lịch sử giao dịch.");
                 } else {
                     session.setAttribute("error", "Không thể điều chỉnh tồn kho.");

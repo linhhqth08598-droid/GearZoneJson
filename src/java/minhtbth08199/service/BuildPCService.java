@@ -192,7 +192,8 @@ public class BuildPCService {
     private static String compatibilityKey(int categoryId) {
         return switch (categoryId) {
             case 1 -> "cpu"; case 2 -> "main"; case 3 -> "ram"; case 4 -> "vga";
-            case 7 -> "psu"; case 8 -> "case"; case 9 -> "cooler"; default -> null;
+            case 5 -> "ssd"; case 6 -> "hdd"; case 7 -> "psu"; case 8 -> "case";
+            case 9 -> "cooler"; case 10 -> "monitor"; default -> null;
         };
     }
 
@@ -285,8 +286,8 @@ public class BuildPCService {
         for (BuildPartItem item : parts.findSelectedByBuildId(buildId)) {
             String key = switch (item.getCategoryId()) {
                 case 1 -> "cpu"; case 2 -> "main"; case 3 -> "ram";
-                case 4 -> "vga"; case 7 -> "psu"; case 8 -> "case";
-                case 9 -> "cooler"; default -> null;
+                case 4 -> "vga"; case 5 -> "ssd"; case 6 -> "hdd"; case 7 -> "psu"; case 8 -> "case";
+                case 9 -> "cooler"; case 10 -> "monitor"; default -> null;
             };
             if (key != null) ids.put(key, item.getPartId());
         }

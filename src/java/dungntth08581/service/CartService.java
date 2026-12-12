@@ -69,10 +69,24 @@ public class CartService {
     private static JsonObject row(JsonArray rows, String idCol, int id) {
         return JsonTableAccess.find(rows, idCol, id);
     }
-    /** Tồn khả dụng thô = tồn kho - đang giữ (0 nếu chưa có dòng tồn kho). */
+    /** Tồn có thể bán phải đồng thời có tồn kho khả dụng và Serial IN_STOCK tương ứng. */
     private static int available(JsonArray inventory, int partId) {
         JsonObject i = row(inventory, "part_id", partId);
-        return i == null ? 0 : intOr0(i, "stock_quantity") - intOr0(i, "reserved_quantity");
+        if (i == null) return 0;
+        int inventoryAvailable = Math.max(0, intOr0(i, "stock_quantity") - intOr0(i, "reserved_quantity"));
+        try {
+            int serialAvailable = 0;
+            for (JsonElement element : JsonTableAccess.rows("part_serials")) {
+                if (!element.isJsonObject()) continue;
+                JsonObject serial = element.getAsJsonObject();
+                if (intOr0(serial, "part_id") == partId && "IN_STOCK".equalsIgnoreCase(str(serial, "status")))
+                    serialAvailable++;
+            }
+            return Math.min(inventoryAvailable, serialAvailable);
+        } catch (Exception ex) {
+            System.err.println("[CartService] Không xác minh được Serial tồn kho: " + ex.getMessage());
+            return 0;
+        }
     }
     private static boolean activePart(Tables src, int partId) {
         try {
@@ -157,8 +171,17 @@ public class CartService {
                 if (p == null) continue;
                 String name = str(p, "part_name");
                 int avail = available(inventory, partId);
+                int currentQty = 0;
+                for (JsonElement cartElement : uow.table("cart_items")) {
+                    JsonObject cart = cartElement.getAsJsonObject();
+                    if (intOr0(cart, "user_id") == userId && intOr0(cart, "part_id") == partId
+                            && "ACTIVE".equals(str(cart, "status"))) currentQty += intOr0(cart, "quantity");
+                }
                 if (!"ACTIVE".equals(str(p, "status"))) { res.shortages.add(name + " (đã ngừng bán, không thêm)"); continue; }
-                if (avail < qty) res.shortages.add(name + " (còn " + Math.max(avail, 0) + ", cần " + qty + ")");
+                if (avail < currentQty + qty) {
+                    res.shortages.add(name + " (còn khả dụng " + Math.max(avail - currentQty, 0) + ", cấu hình cần " + qty + ")");
+                    continue;
+                }
                 upsert(uow, userId, partId, qty);
                 added++;
             }
@@ -355,20 +378,25 @@ public class CartService {
             return "Linh kiện không còn được bán!";
         }
         Map<Integer, Integer> map = getGuestCartMap(session, true);
-        int nextQty = Math.min(99, map.getOrDefault(partId, 0) + qty);
+        int nextQty = map.getOrDefault(partId, 0) + qty;
+        try {
+            int availableNow = available(CACHE.get("inventory"), partId);
+            if (nextQty > availableNow) return "Rất tiếc, sản phẩm này chỉ còn tối đa " + Math.max(availableNow - map.getOrDefault(partId, 0), 0) + " chiếc trong kho.";
+        } catch (Exception e) { return "Không thể kiểm tra tồn kho, vui lòng thử lại."; }
+        if (nextQty > 99) return "Số lượng tối đa mỗi sản phẩm là 99.";
         map.put(partId, nextQty);
         session.setAttribute("guestCart", map);
         return null;
     }
 
     public String prepareGuestBuyNow(int partId, int qty) {
-        if (partId <= 0) {
-            return "Dữ liệu sản phẩm không hợp lệ!";
-        }
-        if (qty < 1 || qty > 99) {
-            return "Số lượng phải từ 1 đến 99!";
-        }
-        return activePart(CACHE, partId) ? null : "Linh kiện không còn được bán!";
+        if (partId <= 0) return "Dữ liệu sản phẩm không hợp lệ!";
+        if (qty < 1 || qty > 99) return "Số lượng phải từ 1 đến 99!";
+        if (!activePart(CACHE, partId)) return "Linh kiện không còn được bán!";
+        try {
+            int availableNow = available(CACHE.get("inventory"), partId);
+            return availableNow >= qty ? null : "Sản phẩm chỉ còn " + Math.max(availableNow, 0) + " chiếc trong kho.";
+        } catch (Exception e) { return "Không thể kiểm tra tồn kho, vui lòng thử lại."; }
     }
 
     public boolean updateGuestQuantity(jakarta.servlet.http.HttpSession session, int partId, int qty) {
@@ -382,6 +410,10 @@ public class CartService {
         if (qty == 0) {
             map.remove(partId);
         } else {
+            try {
+                int availableNow = available(CACHE.get("inventory"), partId);
+                if (qty > availableNow) return false;
+            } catch (Exception e) { return false; }
             map.put(partId, qty);
         }
         session.setAttribute("guestCart", map);
@@ -433,6 +465,15 @@ public class CartService {
         if (qty < 1 || qty > 99) return "Số lượng phải từ 1 đến 99!";
         try (JsonUnitOfWork uow = JsonUnitOfWork.begin()) {
             if (!activePart(uow::table, partId)) return "Linh kiện không còn được bán!";
+            int availableNow = available(uow.table("inventory"), partId);
+            int currentQty = 0;
+            for (JsonElement e : uow.table("cart_items")) {
+                JsonObject cart = e.getAsJsonObject();
+                if (intOr0(cart, "user_id") == userId && intOr0(cart, "part_id") == partId && "ACTIVE".equals(str(cart, "status")))
+                    currentQty += intOr0(cart, "quantity");
+            }
+            if (currentQty + qty > availableNow)
+                return "Rất tiếc, sản phẩm này chỉ còn tối đa " + Math.max(availableNow - currentQty, 0) + " chiếc trong kho.";
             upsert(uow, userId, partId, qty);
             uow.commit("Cart: add part " + partId + " user " + userId);
             return null;
@@ -455,6 +496,14 @@ public class CartService {
         try (JsonUnitOfWork uow = JsonUnitOfWork.begin()) {
             for (Integer partId : uniqueIds) {
                 if (!activePart(uow::table, partId)) return "Linh kiện #" + partId + " không còn được bán.";
+                int currentQty = 0;
+                for (JsonElement e : uow.table("cart_items")) {
+                    JsonObject cart = e.getAsJsonObject();
+                    if (intOr0(cart, "user_id") == userId && intOr0(cart, "part_id") == partId && "ACTIVE".equals(str(cart, "status")))
+                        currentQty += intOr0(cart, "quantity");
+                }
+                if (currentQty + 1 > available(uow.table("inventory"), partId))
+                    return "Linh kiện #" + partId + " đã hết hàng hoặc không đủ số lượng khả dụng.";
             }
             for (Integer partId : uniqueIds) upsert(uow, userId, partId, 1);
             uow.commit("Cart: add " + uniqueIds.size() + " parts user " + userId);
@@ -467,13 +516,13 @@ public class CartService {
 
     /** Kiểm tra hợp lệ món "Mua ngay" để thanh toán riêng lẻ mà không lẫn các món đang giữ trong giỏ hàng. */
     public String prepareBuyNow(int userId, int partId, int qty) {
-        if (userId <= 0 || partId <= 0) {
-            return "Dữ liệu sản phẩm không hợp lệ!";
-        }
-        if (qty < 1 || qty > 99) {
-            return "Số lượng phải từ 1 đến 99!";
-        }
-        return activePart(CACHE, partId) ? null : "Linh kiện không còn được bán!";
+        if (userId <= 0 || partId <= 0) return "Dữ liệu sản phẩm không hợp lệ!";
+        if (qty < 1 || qty > 99) return "Số lượng phải từ 1 đến 99!";
+        if (!activePart(CACHE, partId)) return "Linh kiện không còn được bán!";
+        try {
+            int availableNow = available(CACHE.get("inventory"), partId);
+            return availableNow >= qty ? null : "Sản phẩm chỉ còn " + Math.max(availableNow, 0) + " chiếc trong kho.";
+        } catch (Exception e) { return "Không thể kiểm tra tồn kho, vui lòng thử lại."; }
     }
 
     /** Lấy danh sách dòng hàng riêng cho chế độ "Mua ngay" (không đụng tới giỏ hàng đang lưu). */
@@ -606,6 +655,8 @@ public class CartService {
         try (JsonUnitOfWork uow = JsonUnitOfWork.begin()) {
             JsonObject c = uow.find("cart_items", "cart_id", cartId);
             if (c == null || intOr0(c, "user_id") != userId) return false;
+            int availableNow = available(uow.table("inventory"), intOr0(c, "part_id"));
+            if (qty > availableNow) return false;
             c.addProperty("quantity", qty);
             uow.commit("Cart: update qty " + cartId);
             return true;
@@ -626,7 +677,11 @@ public class CartService {
     /** Nhận diện loại linh kiện từ mã/tên danh mục (giống BuildPCService.slotKey). Null = không kiểm tra. */
     private static String slotKey(String code, String name) {
         String t = ((code == null ? "" : code) + " " + (name == null ? "" : name)).toUpperCase();
-        if (t.contains("COOL") || t.contains("TẢN")) return null;
+        if (t.contains("COOL") || t.contains("TẢN")) return "cooler";
+        if (t.contains("CASE") || t.contains("VỎ MÁY") || t.contains("THÙNG MÁY")) return "case";
+        if (t.contains("SSD")) return "ssd";
+        if (t.contains("HDD") || t.contains("Ổ CỨNG")) return "hdd";
+        if (t.contains("MONITOR") || t.contains("MÀN HÌNH")) return "monitor";
         if (t.contains("PSU") || t.contains("NGUỒN") || t.contains("POWER")) return "psu";
         if (t.contains("VGA") || t.contains("GPU") || t.contains("ĐỒ HỌA")) return "vga";
         if (t.contains("MAIN") || t.contains("MẠCH CHỦ")) return "main";

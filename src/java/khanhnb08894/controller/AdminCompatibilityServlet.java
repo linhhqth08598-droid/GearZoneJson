@@ -1,6 +1,8 @@
 package khanhnb08894.controller;
 
 import fourSome.model.Users;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import fourSome.model.CompatibilityRules;
 import khanhnb08894.service.CatalogService; // Import để lấy danh sách Categories
 import linhhqth08598.dao.CompatibilityRulesDAO;
@@ -47,10 +49,30 @@ public class AdminCompatibilityServlet extends HttpServlet {
                 rule.setRuleName(name.trim());
                 rule.setPrimaryCategoryId(Integer.parseInt(request.getParameter("primaryCategoryId")));
                 rule.setTargetCategoryId(Integer.parseInt(request.getParameter("targetCategoryId")));
+                if(rule.getPrimaryCategoryId()<=0||rule.getTargetCategoryId()<=0||rule.getPrimaryCategoryId()==rule.getTargetCategoryId())
+                    throw new IllegalArgumentException("Hai nhóm linh kiện nguồn và đích phải hợp lệ và khác nhau.");
                 rule.setCheckType(type.trim().toUpperCase());
                 rule.setErrorMessage(msg.trim());
                 String sev = request.getParameter("severity");
                 rule.setSeverity("WARNING".equals(sev) ? "WARNING" : "ERROR");
+                String matrixJson=request.getParameter("matrixJson");
+                if(matrixJson!=null&&!matrixJson.trim().isEmpty()){
+                    if(matrixJson.length()>5000)throw new IllegalArgumentException("Ma trận JSON tối đa 5.000 ký tự.");
+                    JsonObject matrixConfig=JsonParser.parseString(matrixJson).getAsJsonObject();
+                    String sourceField=matrixConfig.has("sourceField")?matrixConfig.get("sourceField").getAsString():"";
+                    String targetField=matrixConfig.has("targetField")?matrixConfig.get("targetField").getAsString():"";
+                    String operator=matrixConfig.has("operator")?matrixConfig.get("operator").getAsString().toUpperCase(java.util.Locale.ROOT):"";
+                    if(!sourceField.matches("[A-Za-z0-9_]{1,80}")||!targetField.matches("[A-Za-z0-9_]{1,80}"))
+                        throw new IllegalArgumentException("Tên trường nguồn/đích không hợp lệ.");
+                    if(!java.util.Set.of("EQUALS","CONTAINS","MATRIX","LESS_OR_EQUAL","GREATER_OR_EQUAL").contains(operator))
+                        throw new IllegalArgumentException("Toán tử ma trận không được hỗ trợ.");
+                    if("MATRIX".equals(operator)&&(!matrixConfig.has("matrix")||!matrixConfig.get("matrix").isJsonObject()
+                            ||matrixConfig.getAsJsonObject("matrix").size()==0))
+                        throw new IllegalArgumentException("Toán tử MATRIX cần object matrix có ít nhất một dòng.");
+                    rule.setMatrixJson(matrixConfig.toString());
+                }else{
+                    rule.setMatrixJson(null);
+                }
 
                 AuditLogService log = new AuditLogService();
                 if (isUpdate) {

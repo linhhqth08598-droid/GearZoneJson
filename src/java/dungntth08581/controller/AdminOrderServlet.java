@@ -50,6 +50,7 @@ public class AdminOrderServlet extends HttpServlet {
                 request.setAttribute("paymentNotice", request.getParameter("paymentNotice"));
                 request.setAttribute("paymentNoticeError", "true".equals(request.getParameter("paymentNoticeError")));
                 request.setAttribute("lines", service.getLines(order.getOrderId()));
+                request.setAttribute("orderTimeline", service.getOrderTimeline(order.getOrderId()));
                 request.setAttribute("returnRequests", new linhhqth08598.dao.ProductReturnsDAO().getByOrderId(order.getOrderId()));
                 String[] pay = new dungntth08581.service.PaymentService().paymentInfo(order.getOrderId());
                 request.setAttribute("payMethod", pay == null ? "COD" : pay[0]);
@@ -172,19 +173,14 @@ public class AdminOrderServlet extends HttpServlet {
         try {
             id = Integer.parseInt(request.getParameter("id"));
             String next = request.getParameter("next");
-            err = service.adminUpdateStatus(id, next, request.getParameter("extra"));
+            err = service.adminUpdateStatus(id, next, request.getParameter("extra"),
+                    admin == null ? "Nhân viên cửa hàng" : "Admin: " + admin.getFullName());
             if (err == null && admin != null) audit.logAction(admin.getUserId(), "ORDER_" + next, "orders", id, "Đổi trạng thái đơn sang " + next);
         } catch (NumberFormatException e) {
             err = "Dữ liệu không hợp lệ!";
         }
         if (err == null) session.setAttribute("message", "Đã cập nhật đơn hàng #" + id + "."); else session.setAttribute("error", err);
-        String back = request.getContextPath() + "/admin/orders?_=1";
-        for (String k : new String[]{"status", "keyword", "from", "to", "page"}) {
-            String v = request.getParameter("f_" + k);
-            if (v == null) v = "status".equals(k) ? request.getParameter("status") : null;
-            if (v != null && !v.isEmpty()) back += "&" + k + "=" + java.net.URLEncoder.encode(v, java.nio.charset.StandardCharsets.UTF_8);
-        }
-        response.sendRedirect(back);
+        response.sendRedirect(request.getContextPath() + "/admin/order?id=" + id);
     }
 }
 

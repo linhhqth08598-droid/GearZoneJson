@@ -93,6 +93,7 @@
                         <th>Mã SP</th>
                         <th>Tên Linh Kiện</th>
                         <th>Giá Bán</th>
+                        <th class="text-center">Tồn kho</th>
                         <th>Bảo Hành</th>
                         <th>Trạng thái</th>
                         <th class="text-center">Thao tác</th>
@@ -118,6 +119,21 @@
                             <td class="fw-bold">${p.partName}</td>
                             <td class="text-danger fw-semibold">
                                 <fmt:formatNumber value="${p.salePrice != null ? p.salePrice : p.basePrice}" type="currency" currencySymbol="₫" maxFractionDigits="0"/>
+                            </td>
+                            <td class="text-center">
+                                <c:set var="availableQty" value="${availableStockByPart[p.partId]}"/>
+                                <c:set var="lowStockThreshold" value="${lowStockThresholdByPart[p.partId]}"/>
+                                <c:choose>
+                                    <c:when test="${empty availableQty}">
+                                        <span class="badge bg-secondary" title="Chưa có dữ liệu tồn kho">—</span>
+                                    </c:when>
+                                    <c:when test="${availableQty == 0 || availableQty <= lowStockThreshold}">
+                                        <span class="badge bg-danger" title="Tồn kho thấp hoặc đã hết">${availableQty}</span>
+                                    </c:when>
+                                    <c:otherwise>
+                                        <span class="badge bg-success">${availableQty}</span>
+                                    </c:otherwise>
+                                </c:choose>
                             </td>
                             <td>${p.warrantyMonths} tháng</td>
                             <td>

@@ -437,6 +437,7 @@ public class RecommendPCServlet extends HttpServlet {
     }
 
     private void setOptions(HttpServletRequest request) {
+        request.setAttribute("budgetRange", recommend.availableBudgetRange());
         request.setAttribute("fpsOptions", recommend.availableMonitorRefreshRates());
         request.setAttribute("ramOptions", recommend.availableRamSizes());
         request.setAttribute("ssdStorageOptions", recommend.availableSsdCapacities());

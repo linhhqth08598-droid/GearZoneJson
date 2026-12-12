@@ -6,6 +6,7 @@ import dungntth08581.service.WarrantyService;
 import fourSome.model.EWarranties;
 import fourSome.model.Users;
 import fourSome.util.JsonTableAccess;
+import fourSome.util.PaginationUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -35,7 +36,7 @@ public class AdminWarrantyServlet extends HttpServlet {
                 JsonObject order = orderElement.getAsJsonObject();
                 String orderStatus = order.has("order_status") && !order.get("order_status").isJsonNull()
                         ? order.get("order_status").getAsString() : "";
-                if (!"DELIVERED".equalsIgnoreCase(orderStatus) && !"COMPLETED".equalsIgnoreCase(orderStatus)) continue;
+                if (!"COMPLETED".equalsIgnoreCase(orderStatus)) continue;
                 int orderId = order.get("order_id").getAsInt();
                 boolean paid = false;
                 for (JsonElement paymentElement : allPayments) {
@@ -86,10 +87,32 @@ public class AdminWarrantyServlet extends HttpServlet {
         }
         List<HashMap<String, Object>> claims = warrantyService.getAdminClaims(status);
         for (HashMap<String, Object> c : claims) c.put("logs", warrantyService.getClaimLogs((Integer)c.get("claimId")));
+        List<HashMap<String,Object>> issued = new dungntth08581.dao.EWarrantiesDAO().listAllDetailed();
+        String keyword=req.getParameter("keyword");
+        Integer categoryFilter=parsePositive(req.getParameter("categoryId"));
+        Integer brandFilter=parsePositive(req.getParameter("brandId"));
+        java.time.LocalDate from=parseLocalDate(req.getParameter("fromDate"));
+        java.time.LocalDate to=parseLocalDate(req.getParameter("toDate"));
+        claims.removeIf(row -> !matchesWarrantyFilters(row,keyword,categoryFilter,brandFilter,from,to,true,status));
+        issued.removeIf(row -> !matchesWarrantyFilters(row,keyword,categoryFilter,brandFilter,from,to,false,status));
+        PaginationUtil issuedPagination=new PaginationUtil(req.getParameter("issuedPage"),15,issued.size());
+        PaginationUtil claimsPagination=new PaginationUtil(req.getParameter("claimsPage"),15,claims.size());
+        req.setAttribute("issuedPagination",issuedPagination);
+        req.setAttribute("claimsPagination",claimsPagination);
+        req.setAttribute("issuedWarranties",new ArrayList<>(issuedPagination.slice(issued)));
+        req.setAttribute("claims",new ArrayList<>(claimsPagination.slice(claims)));
+        req.setAttribute("issuedPaginationUrl",buildWarrantyFilterUrl(req,"issued"));
+        req.setAttribute("claimsPaginationUrl",buildWarrantyFilterUrl(req,"claims"));
+        req.setAttribute("keyword",keyword==null?"":keyword);
+        req.setAttribute("categoryFilter",categoryFilter);
+        req.setAttribute("brandFilter",brandFilter);
+        req.setAttribute("fromDate",req.getParameter("fromDate"));
+        req.setAttribute("toDate",req.getParameter("toDate"));
         req.setAttribute("status", status == null ? "" : status);
-        req.setAttribute("claims", claims);
-        req.setAttribute("issuedWarranties", new dungntth08581.dao.EWarrantiesDAO().listAllDetailed());
+        req.setAttribute("activeTab", "claims".equals(req.getParameter("tab")) ? "claims" : "issued");
+        req.setAttribute("restoreScrollY", req.getParameter("scrollY"));
         req.setAttribute("categories", loadCategories());
+        req.setAttribute("brands", warrantyService.getBrandWarrantyPolicies());
         req.getRequestDispatcher("/views/dungntth08581/admin/warranties.jsp").forward(req, resp);
     }
 
@@ -105,12 +128,21 @@ public class AdminWarrantyServlet extends HttpServlet {
                 int categoryId=Integer.parseInt(req.getParameter("categoryId")), months=Integer.parseInt(req.getParameter("warrantyMonths"));
                 err=warrantyService.setWarrantyMonthsForCategory(staff.getUserId(),categoryId,months);
                 if(err==null) msg="Đã cập nhật thời hạn bảo hành cho danh mục thành "+months+" tháng.";
+            } else if ("setBrandPolicy".equals(action)) {
+                int brandId=Integer.parseInt(req.getParameter("brandId"));
+                err=warrantyService.setWarrantyPolicyForBrand(staff.getUserId(),brandId,req.getParameter("warrantyPolicy"),
+                        req.getParameter("warrantyExclusions"),req.getParameter("warrantyServiceCenter"));
+                if(err==null) msg="Đã lưu tiêu chuẩn và điều kiện bảo hành cho hãng sản xuất.";
             } else if ("issueOrder".equals(action)) {
                 int id=Integer.parseInt(req.getParameter("orderId")); List<EWarranties> issued=warrantyService.issueWarrantiesForOrder(id,staff.getUserId());
                 msg="Đã phát hành / kích hoạt "+issued.size()+" phiếu bảo hành điện tử cho đơn #"+id+".";
             } else if ("inspect".equals(action)) {
                 int id=Integer.parseInt(req.getParameter("claimId")); boolean eligible="true".equals(req.getParameter("eligible"));
-                err=warrantyService.receiveAndInspectClaim(id,staff.getUserId(),req.getParameter("receivedCondition"),eligible,req.getParameter("rejectionReason"));
+                String condition=req.getParameter("receivedCondition");
+                String cause=req.getParameter("faultCause");
+                if(cause==null||cause.isBlank()) throw new IllegalArgumentException("Vui lòng chọn nguyên nhân lỗi.");
+                if(cause.startsWith("Lỗi từ phía Người sử dụng")) eligible=false;
+                err=warrantyService.receiveAndInspectClaim(id,staff.getUserId(),condition + " | Nguyên nhân: " + cause,eligible,req.getParameter("rejectionReason"));
                 if(err==null) msg=eligible?"Đã duyệt yêu cầu bảo hành #"+id:"Đã từ chối yêu cầu bảo hành #"+id;
             } else if ("sendCenter".equals(action)) {
                 int id=Integer.parseInt(req.getParameter("claimId")); err=warrantyService.sendToServiceCenter(id,staff.getUserId(),req.getParameter("serviceCenterName"),req.getParameter("note"));
@@ -128,9 +160,53 @@ public class AdminWarrantyServlet extends HttpServlet {
         } catch(Exception e) { err="Lỗi thao tác: "+e.getMessage(); }
         if(err!=null) session.setAttribute("error",err);
         if(msg!=null) session.setAttribute("message",msg);
-        String url=req.getContextPath()+"/admin/warranty";
-        if(filter!=null&&!filter.trim().isEmpty()) url+="?status="+java.net.URLEncoder.encode(filter.trim(),java.nio.charset.StandardCharsets.UTF_8);
+        String tab=req.getParameter("activeTab");
+        if(!"claims".equals(tab)) tab="issued";
+        String url=buildWarrantyFilterUrl(req,tab);
+        if(filter!=null&&!filter.isBlank()&&req.getParameter("status")==null)
+            url+="&status="+java.net.URLEncoder.encode(filter.trim(),java.nio.charset.StandardCharsets.UTF_8);
+        String scroll=req.getParameter("scrollY");
+        if(scroll!=null&&scroll.matches("\\d{1,8}")) url+="&scrollY="+scroll;
         resp.sendRedirect(url);
+    }
+
+    private static Integer parsePositive(String raw) {
+        try { int value=Integer.parseInt(raw); return value>0?value:null; } catch(Exception ex) { return null; }
+    }
+
+    private static java.time.LocalDate parseLocalDate(String raw) {
+        try { return raw==null||raw.isBlank()?null:java.time.LocalDate.parse(raw); } catch(Exception ex) { return null; }
+    }
+
+    private static boolean matchesWarrantyFilters(HashMap<String,Object> row,String keyword,Integer categoryId,
+            Integer brandId,java.time.LocalDate from,java.time.LocalDate to,boolean claim,String status) {
+        if(status!=null&&!status.isBlank()&&!status.equalsIgnoreCase(String.valueOf(row.get("status"))))return false;
+        if(categoryId!=null&&!categoryId.equals(row.get("categoryId")))return false;
+        if(brandId!=null&&!brandId.equals(row.get("brandId")))return false;
+        if(keyword!=null&&!keyword.isBlank()){
+            String q=keyword.trim().toLowerCase(java.util.Locale.ROOT);
+            String hay=String.valueOf(row.get("warrantyCode"))+" "+String.valueOf(row.get("serialNumber"))+" "+
+                    String.valueOf(row.get("customerName"))+" "+String.valueOf(row.get("customerPhone"))+" "+
+                    String.valueOf(row.get("orderCode"))+" "+String.valueOf(row.get("claimId"));
+            if(!hay.toLowerCase(java.util.Locale.ROOT).contains(q))return false;
+        }
+        Object rawDate=claim?row.get("createdAt"):row.get("startDate");
+        if(rawDate instanceof java.util.Date){
+            java.time.LocalDate date=((java.util.Date)rawDate).toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+            if(from!=null&&date.isBefore(from))return false;
+            if(to!=null&&date.isAfter(to))return false;
+        } else if(from!=null||to!=null) return false;
+        return true;
+    }
+
+    private String buildWarrantyFilterUrl(HttpServletRequest req,String tab) {
+        StringBuilder url=new StringBuilder(req.getContextPath()).append("/admin/warranty?tab=").append(tab);
+        for(String key:new String[]{"keyword","categoryId","brandId","status","fromDate","toDate"}){
+            String value=req.getParameter(key);
+            if(value!=null&&!value.isBlank())url.append("&").append(key).append("=")
+                    .append(java.net.URLEncoder.encode(value,java.nio.charset.StandardCharsets.UTF_8));
+        }
+        return url.toString();
     }
 
     private List<HashMap<String,Object>> loadCategories() {

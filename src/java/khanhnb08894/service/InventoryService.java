@@ -178,49 +178,129 @@ public class InventoryService {
         uow.insert("inventory_transactions", "transaction_id", tx);
     }
 
-    /** Điều chỉnh tồn kho sau kiểm kê hoặc ghi nhận lỗi/hỏng/thất thoát (UC 200-203). */
+    /** Báo cáo đối soát số lượng kho với Serial để admin xử lý dữ liệu lịch sử trước khi điều chỉnh. */
+    public List<Map<String,Object>> getSerialMismatchReport() {
+        List<Map<String,Object>> report=new ArrayList<>();
+        try {
+            Map<Integer,int[]> serialCounts=new HashMap<>();
+            for(JsonElement element:JsonTableAccess.rows("part_serials")){
+                if(!element.isJsonObject())continue;
+                JsonObject serial=element.getAsJsonObject();
+                int partId=num(serial,"part_id");
+                int[] counts=serialCounts.computeIfAbsent(partId,k->new int[2]);
+                if("IN_STOCK".equalsIgnoreCase(str(serial,"status")))counts[0]++;
+                if("RESERVED".equalsIgnoreCase(str(serial,"status")))counts[1]++;
+            }
+            for(JsonElement element:JsonTableAccess.rows("inventory")){
+                if(!element.isJsonObject())continue;
+                JsonObject inventory=element.getAsJsonObject();
+                int partId=num(inventory,"part_id"),stock=num(inventory,"stock_quantity"),reserved=num(inventory,"reserved_quantity");
+                int[] counts=serialCounts.getOrDefault(partId,new int[2]);
+                if(stock!=counts[0]+counts[1]||reserved!=counts[1]){
+                    Map<String,Object> row=new HashMap<>();
+                    row.put("partId",partId);row.put("stockQuantity",stock);row.put("reservedQuantity",reserved);
+                    row.put("serialInStock",counts[0]);row.put("serialReserved",counts[1]);
+                    row.put("difference",stock-counts[0]-counts[1]);
+                    report.add(row);
+                }
+            }
+        } catch(Exception ex){System.err.println("[InventoryService] Không tạo được báo cáo Serial mismatch: "+ex.getMessage());}
+        return report;
+    }
+
+    /** Điều chỉnh kho đồng thời cập nhật đúng từng Serial; không cho phép số lượng tồn lệch Serial. */
     public boolean adjustStock(int partId, String txType, int deltaQty, String reason, Integer staffId) throws SQLException {
+        return adjustStock(partId, txType, deltaQty, reason, List.of(), staffId);
+    }
+
+    public boolean adjustStock(int partId, String txType, int deltaQty, String reason,
+            List<String> serialNumbers, Integer staffId) throws SQLException {
         if (partId <= 0 || txType == null) return false;
-        String normalized = txType.trim().toUpperCase();
-        if (!normalized.matches("ADJUSTMENT|DAMAGED|LOST")) {
+        String normalized = txType.trim().toUpperCase(java.util.Locale.ROOT);
+        if (!normalized.matches("ADJUSTMENT|DAMAGED|LOST"))
             throw new IllegalArgumentException("Loại điều chỉnh tồn kho không hợp lệ.");
-        }
-        if ("DAMAGED".equals(normalized) || "LOST".equals(normalized)) {
-            if (deltaQty <= 0) throw new IllegalArgumentException("Số lượng lỗi/hỏng hoặc thất thoát phải lớn hơn 0.");
-        } else if (deltaQty == 0) {
+        if (("DAMAGED".equals(normalized) || "LOST".equals(normalized)) && deltaQty <= 0)
+            throw new IllegalArgumentException("Số lượng lỗi/hỏng hoặc thất thoát phải lớn hơn 0.");
+        if ("ADJUSTMENT".equals(normalized) && deltaQty == 0)
             throw new IllegalArgumentException("Số lượng điều chỉnh kiểm kê không được bằng 0.");
+
+        List<String> serials = serialNumbers == null ? List.of() : serialNumbers.stream()
+                .filter(java.util.Objects::nonNull).map(String::trim).filter(x -> !x.isEmpty()).toList();
+        int expectedSerials = "ADJUSTMENT".equals(normalized) ? Math.abs(deltaQty) : deltaQty;
+        if (serials.size() != expectedSerials)
+            throw new IllegalArgumentException("Phải nhập đúng " + expectedSerials + " Serial tương ứng với số lượng điều chỉnh.");
+        Set<String> unique = new HashSet<>();
+        for (String serial : serials) {
+            if (serial.length() < 4 || serial.length() > 100 || serial.chars().anyMatch(Character::isWhitespace))
+                throw new IllegalArgumentException("Serial phải dài 4-100 ký tự và không chứa khoảng trắng: " + serial);
+            if (!unique.add(serial.toUpperCase(java.util.Locale.ROOT)))
+                throw new IllegalArgumentException("Danh sách có Serial bị lặp: " + serial);
         }
 
         try (JsonUnitOfWork uow = JsonUnitOfWork.begin()) {
             JsonObject row = inventoryRow(uow.table("inventory"), partId);
-            int before = row == null ? 0 : num(row, "stock_quantity");
-            int damagedBefore = row == null ? 0 : num(row, "damaged_quantity");
+            if (row == null) throw new IllegalArgumentException("Linh kiện chưa có dòng tồn kho. Hãy nhập kho kèm Serial trước.");
+            int before = num(row, "stock_quantity");
+            int reserved = num(row, "reserved_quantity");
+            int damagedBefore = num(row, "damaged_quantity");
+            JsonArray serialRows = uow.table("part_serials");
+            int inStockCount = 0, reservedCount = 0;
+            Map<String, JsonObject> selected = new HashMap<>();
+            Set<String> allSerialNumbers = new HashSet<>();
+            for (JsonElement element : serialRows) {
+                if (!element.isJsonObject()) continue;
+                JsonObject serial = element.getAsJsonObject();
+                String serialNo = str(serial, "serial_number");
+                if (serialNo != null) allSerialNumbers.add(serialNo.toUpperCase(java.util.Locale.ROOT));
+                if (num(serial, "part_id") != partId) continue;
+                String state = str(serial, "status");
+                if ("IN_STOCK".equalsIgnoreCase(state)) inStockCount++;
+                if ("RESERVED".equalsIgnoreCase(state)) reservedCount++;
+                if (serialNo != null) selected.put(serialNo.toUpperCase(java.util.Locale.ROOT), serial);
+            }
+            if (inStockCount + reservedCount != before || reservedCount != reserved)
+                throw new IllegalStateException("Tồn kho và Serial hiện tại đang lệch nhau (Tồn=" + before
+                        + ", IN_STOCK=" + inStockCount + ", RESERVED=" + reservedCount
+                        + "). Cần đối soát dữ liệu trước khi điều chỉnh.");
+
             int change;
             int after;
             int damagedAfter = damagedBefore;
-            if ("ADJUSTMENT".equals(normalized)) {
+            if ("ADJUSTMENT".equals(normalized) && deltaQty > 0) {
+                for (String serial : serials) {
+                    if (allSerialNumbers.contains(serial.toUpperCase(java.util.Locale.ROOT)))
+                        throw new IllegalArgumentException("Serial đã tồn tại trong hệ thống: " + serial);
+                    JsonObject added = new JsonObject();
+                    added.addProperty("part_id", partId);
+                    added.addProperty("serial_number", serial);
+                    added.addProperty("status", "IN_STOCK");
+                    added.addProperty("created_at", now());
+                    added.addProperty("updated_at", now());
+                    serialRows.add(added);
+                }
                 change = deltaQty;
-                after = Math.max(0, before + change);
+                after = before + deltaQty;
             } else {
-                change = -Math.min(deltaQty, Math.max(0, before));
-                after = Math.max(0, before + change);
-                if ("DAMAGED".equals(normalized)) damagedAfter = damagedBefore + Math.abs(change);
+                String targetStatus = "DAMAGED".equals(normalized) ? "DAMAGED" : "LOST";
+                for (String serialNo : serials) {
+                    JsonObject serial = selected.get(serialNo.toUpperCase(java.util.Locale.ROOT));
+                    if (serial == null || !"IN_STOCK".equalsIgnoreCase(str(serial, "status")))
+                        throw new IllegalArgumentException("Serial không tồn tại, đã được giữ cho đơn hàng hoặc không còn IN_STOCK: " + serialNo);
+                }
+                for (String serialNo : serials) {
+                    JsonObject serial = selected.get(serialNo.toUpperCase(java.util.Locale.ROOT));
+                    serial.addProperty("status", targetStatus);
+                    serial.addProperty("updated_at", now());
+                    serial.addProperty("condition_note", reason == null ? "" : reason.trim());
+                }
+                change = -expectedSerials;
+                after = before + change;
+                if ("DAMAGED".equals(normalized)) damagedAfter += expectedSerials;
             }
-            if (row != null) {
-                row.addProperty("stock_quantity", after);
-                row.addProperty("damaged_quantity", damagedAfter);
-                row.addProperty("updated_at", now());
-            } else {
-                JsonObject n = new JsonObject();
-                n.addProperty("part_id", partId);
-                n.addProperty("stock_quantity", Math.max(0, after));
-                n.addProperty("reserved_quantity", 0);
-                n.addProperty("damaged_quantity", Math.max(0, damagedAfter));
-                n.addProperty("low_stock_threshold", 5);
-                n.addProperty("updated_at", now());
-                n.addProperty("status", "ACTIVE");
-                uow.insert("inventory", "inventory_id", n);
-            }
+            row.addProperty("stock_quantity", after);
+            row.addProperty("damaged_quantity", damagedAfter);
+            row.addProperty("updated_at", now());
+
             JsonObject tx = new JsonObject();
             tx.addProperty("part_id", partId);
             tx.addProperty("transaction_type", normalized);
@@ -229,15 +309,16 @@ public class InventoryService {
             tx.addProperty("quantity_after", after);
             tx.addProperty("reference_type", "STOCKTAKE");
             tx.add("reference_id", null);
-            tx.addProperty("reason", reason == null || reason.trim().isEmpty()
-                    ? ("Điều chỉnh kho (" + normalized + ")") : reason.trim());
+            tx.addProperty("reason", (reason == null || reason.trim().isEmpty()
+                    ? "Điều chỉnh kho (" + normalized + ")" : reason.trim())
+                    + " | Serial: " + String.join(", ", serials));
             if (staffId != null && staffId > 0) tx.addProperty("created_by", staffId); else tx.add("created_by", null);
             tx.addProperty("created_at", now());
             tx.addProperty("status", "ACTIVE");
             uow.insert("inventory_transactions", "transaction_id", tx);
-            uow.commit("Inventory adjust " + normalized + " part " + partId);
+            uow.commit("Inventory and Serial adjust " + normalized + " part " + partId);
             return true;
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | IllegalStateException e) {
             throw e;
         } catch (Exception e) {
             throw new SQLException("Lỗi điều chỉnh tồn kho: " + e.getMessage(), e);

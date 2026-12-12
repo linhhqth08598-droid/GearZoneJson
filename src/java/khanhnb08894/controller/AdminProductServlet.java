@@ -15,7 +15,9 @@ import jakarta.servlet.annotation.MultipartConfig;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @MultipartConfig(fileSizeThreshold = 2 * 1024 * 1024, maxFileSize = 100L * 1024 * 1024, maxRequestSize = 120L * 1024 * 1024)
 @WebServlet(name = "AdminProductServlet", urlPatterns = {"/admin/products", "/admin/product-form"})
@@ -116,6 +118,42 @@ public class AdminProductServlet extends HttpServlet {
             if (categoryId != null) pageUrl.append("&categoryId=").append(categoryId);
             if (brandId != null) pageUrl.append("&brandId=").append(brandId);
             if (seriesId != null) pageUrl.append("&seriesId=").append(seriesId);
+
+            // Số lượng khả dụng được lấy từ inventory.json, không cho nhập/sửa thủ công tại bảng linh kiện.
+            Map<Integer, Integer> availableStockByPart = new HashMap<>();
+            Map<Integer, Integer> lowStockThresholdByPart = new HashMap<>();
+            Map<Integer, Integer> serialAvailableByPart = new HashMap<>();
+            try {
+                for (JsonElement serialElement : JsonTableAccess.rows("part_serials")) {
+                    if (serialElement == null || !serialElement.isJsonObject()) continue;
+                    JsonObject serial = serialElement.getAsJsonObject();
+                    if ("IN_STOCK".equalsIgnoreCase(serial.has("status") ? serial.get("status").getAsString() : "")
+                            && serial.has("part_id") && !serial.get("part_id").isJsonNull()) {
+                        serialAvailableByPart.merge(serial.get("part_id").getAsInt(), 1, Integer::sum);
+                    }
+                }
+                for (JsonElement element : JsonTableAccess.rows("inventory")) {
+                    if (element == null || !element.isJsonObject()) continue;
+                    JsonObject inventory = element.getAsJsonObject();
+                    if (!inventory.has("part_id") || inventory.get("part_id").isJsonNull()) continue;
+                    int partId = inventory.get("part_id").getAsInt();
+                    int stock = inventory.has("stock_quantity") && !inventory.get("stock_quantity").isJsonNull()
+                            ? inventory.get("stock_quantity").getAsInt() : 0;
+                    int reserved = inventory.has("reserved_quantity") && !inventory.get("reserved_quantity").isJsonNull()
+                            ? inventory.get("reserved_quantity").getAsInt() : 0;
+                    int threshold = inventory.has("low_stock_threshold") && !inventory.get("low_stock_threshold").isJsonNull()
+                            ? inventory.get("low_stock_threshold").getAsInt() : 0;
+                    int inventoryAvailable = Math.max(0, stock - reserved);
+                    int serialAvailable = serialAvailableByPart.getOrDefault(partId, 0);
+                    availableStockByPart.put(partId, Math.min(inventoryAvailable, serialAvailable));
+                    lowStockThresholdByPart.put(partId, Math.max(0, threshold));
+                }
+            } catch (Exception ex) {
+                // Không làm hỏng trang quản lý linh kiện nếu nguồn tồn kho tạm thời không truy cập được.
+                System.err.println("[AdminProductServlet] Không đọc được inventory.json: " + ex.getMessage());
+            }
+            request.setAttribute("availableStockByPart", availableStockByPart);
+            request.setAttribute("lowStockThresholdByPart", lowStockThresholdByPart);
 
             request.setAttribute("parts", pageList);
             request.setAttribute("pagination", pagination);

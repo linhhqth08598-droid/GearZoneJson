@@ -68,6 +68,7 @@ public class OrderServlet extends HttpServlet {
         request.setAttribute("paymentNoticeError", "true".equals(request.getParameter("paymentNoticeError")));
         request.setAttribute("orderAccessToken", request.getParameter("orderToken"));
         request.setAttribute("order", order);
+        request.setAttribute("orderTimeline", service.getOrderTimeline(order.getOrderId()));
         request.setAttribute("lines", service.getLines(order.getOrderId()));
         if (!guestView) {
             request.setAttribute("returnRequests", new linhhqth08598.dao.ProductReturnsDAO().getByOrderId(order.getOrderId()));

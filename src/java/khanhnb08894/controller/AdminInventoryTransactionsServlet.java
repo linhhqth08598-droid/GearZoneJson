@@ -150,6 +150,22 @@ public class AdminInventoryTransactionsServlet extends HttpServlet {
             list.add(item);
         }
 
+        int totalItems = list.size();
+        int pageSize = 20;
+        int totalPages = Math.max(1, (int) Math.ceil(totalItems / (double) pageSize));
+        int currentPage = 1;
+        try { currentPage = Integer.parseInt(request.getParameter("page")); } catch (Exception ignored) { }
+        currentPage = Math.max(1, Math.min(currentPage, totalPages));
+        int pageStart = (currentPage - 1) * pageSize;
+        List<InventoryTransactions> pageList = new ArrayList<>(list.subList(pageStart, Math.min(pageStart + pageSize, totalItems)));
+        StringBuilder pageQuery = new StringBuilder(request.getContextPath() + "/admin/inventory-transactions?");
+        if (selectedPartId > 0) pageQuery.append("partId=").append(selectedPartId).append("&");
+        if (!selectedType.isEmpty()) pageQuery.append("type=").append(java.net.URLEncoder.encode(selectedType, java.nio.charset.StandardCharsets.UTF_8)).append("&");
+        if (!selectedRefType.isEmpty()) pageQuery.append("refType=").append(java.net.URLEncoder.encode(selectedRefType, java.nio.charset.StandardCharsets.UTF_8)).append("&");
+        if (selectedRefId != null) pageQuery.append("refId=").append(selectedRefId).append("&");
+        if (fromDate != null) pageQuery.append("fromDate=").append(fromDate).append("&");
+        if (toDate != null) pageQuery.append("toDate=").append(toDate).append("&");
+
         Map<String, String> typeOptions = new LinkedHashMap<>();
         typeOptions.put("IMPORT", "Nhập kho (IMPORT)");
         typeOptions.put("EXPORT", "Xuất kho (EXPORT)");
@@ -232,7 +248,7 @@ public class AdminInventoryTransactionsServlet extends HttpServlet {
             if (list.isEmpty()) {
                 out.println("<tr><td colspan='8' class='text-center text-muted py-4'>Chưa có lịch sử giao dịch nào khớp bộ lọc.</td></tr>");
             } else {
-                for (InventoryTransactions item : list) {
+                for (InventoryTransactions item : pageList) {
                     String type = item.getTransactionType() == null ? "" : item.getTransactionType().trim().toUpperCase();
                     String typeBadge = badgeForType(type);
 
@@ -261,7 +277,21 @@ public class AdminInventoryTransactionsServlet extends HttpServlet {
                 }
             }
 
-            out.println("</tbody></table></div></div></div>");
+            out.println("</tbody></table></div>");
+            if (totalPages > 1) {
+                out.println("<nav class='mt-3'><ul class='pagination justify-content-center mb-1'>");
+                String base = pageQuery.toString();
+                out.println("<li class='page-item " + (currentPage <= 1 ? "disabled" : "") + "'><a class='page-link' href='" + base + "page=" + Math.max(1, currentPage - 1) + "'>&laquo; Trước</a></li>");
+                int first = Math.max(1, currentPage - 3), last = Math.min(totalPages, currentPage + 3);
+                if (first > 1) out.println("<li class='page-item'><a class='page-link' href='" + base + "page=1'>1</a></li><li class='page-item disabled'><span class='page-link'>…</span></li>");
+                for (int pg = first; pg <= last; pg++) out.println("<li class='page-item " + (pg == currentPage ? "active" : "") + "'><a class='page-link' href='" + base + "page=" + pg + "'>" + pg + "</a></li>");
+                if (last < totalPages) out.println("<li class='page-item disabled'><span class='page-link'>…</span></li><li class='page-item'><a class='page-link' href='" + base + "page=" + totalPages + "'>" + totalPages + "</a></li>");
+                out.println("<li class='page-item " + (currentPage >= totalPages ? "disabled" : "") + "'><a class='page-link' href='" + base + "page=" + Math.min(totalPages, currentPage + 1) + "'>Sau &raquo;</a></li>");
+                out.println("</ul><div class='text-center text-muted small'>Hiển thị " + pageList.size() + " / " + totalItems + " bản ghi - Trang " + currentPage + "/" + totalPages + "</div></nav>");
+            } else {
+                out.println("<div class='text-center text-muted small mt-3'>Hiển thị " + pageList.size() + " / " + totalItems + " bản ghi - Trang 1/1</div>");
+            }
+            out.println("</div></div></div>");
             out.flush();
             request.getRequestDispatcher("/views/components/footer.jsp").include(request, response);
         }

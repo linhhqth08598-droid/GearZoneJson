@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.Map;
 import linhhqth08598.service.BudgetTierService;
 import minhtbth08199.dao.BuildPartsDAO;
+import khanhnb08894.service.CompatibilityService;
 
 /** Lập cấu hình mẫu theo ngân sách, ưu tiên linh kiện còn hàng và điểm hiệu năng. */
 public class RecommendPCService {
@@ -23,6 +24,119 @@ public class RecommendPCService {
     // Eight required slots for a complete recommended setup, including a monitor that meets the requested refresh rate.
     private static final int[] REQUIRED_CATS = {1, 2, 3, 4, 5, 7, 8, 10};
     private static final String[] REQUIRED_LABELS = {"CPU", "Mainboard", "RAM", "Card đồ họa", "SSD", "Nguồn", "Vỏ máy (Case)", "Màn hình"};
+
+    /** Exact price range for a complete, in-stock eight-category PC; uses list/base prices and shared compatibility rules. */
+    public Map<String,Object> availableBudgetRange() {
+        Map<String,Object> result=new HashMap<>();
+        result.put("available",false);
+        Map<Integer,List<Parts>> candidates=new HashMap<>();
+        List<String> missing=new ArrayList<>();
+        for(int i=0;i<REQUIRED_CATS.length;i++){
+            int category=REQUIRED_CATS[i];
+            List<Parts> rows=catalog.findAvailable(category,"",5000);
+            if(rows==null||rows.isEmpty())missing.add(REQUIRED_LABELS[i]);
+            else candidates.put(category,new ArrayList<>(rows));
+        }
+        if(!missing.isEmpty()){
+            result.put("message","Chưa thể tính khoảng ngân sách: kho chưa có Serial IN_STOCK cho "+String.join(", ",missing)+". Cần nhập/đối soát Serial trước.");
+            return result;
+        }
+        for(int category:REQUIRED_CATS){
+            candidates.get(category).removeIf(part -> part.getPartId()==null
+                    || part.getBasePrice()==null || part.getBasePrice()<=0);
+            if(candidates.get(category).isEmpty()){
+                result.put("message","Chưa thể tính khoảng ngân sách: nhóm "+REQUIRED_LABELS[indexOfRequired(REQUIRED_CATS,category)]
+                        +" chưa có linh kiện còn Serial IN_STOCK và giá gốc hợp lệ.");
+                return result;
+            }
+        }
+        BudgetExtreme min=searchBudgetExtreme(candidates,true);
+        BudgetExtreme max=searchBudgetExtreme(candidates,false);
+        if(min.limitReached||max.limitReached){
+            result.put("message","Danh mục quá lớn để xác minh toàn bộ tổ hợp tương thích trong một lượt. Chưa công bố khoảng ngân sách nhằm tránh kết quả ước lượng sai.");
+            return result;
+        }
+        if(!Double.isFinite(min.total)||!Double.isFinite(max.total)){
+            result.put("message","Chưa tìm được bộ cấu hình đủ 8 nhóm có Serial IN_STOCK và tương thích theo các quy tắc hiện hành.");
+            return result;
+        }
+        result.put("available",true);
+        result.put("min",Math.round(min.total));
+        result.put("max",Math.round(max.total));
+        result.put("message","Giá gốc niêm yết của hai tổ hợp đủ 8 nhóm có Serial IN_STOCK và tương thích.");
+        return result;
+    }
+
+    private static final class BudgetExtreme {
+        double total;
+        boolean limitReached;
+        int visited;
+        BudgetExtreme(boolean minimum){total=minimum?Double.POSITIVE_INFINITY:Double.NEGATIVE_INFINITY;}
+    }
+
+    /** Exact branch-and-bound search; never reports an unverified min/max combination. */
+    private BudgetExtreme searchBudgetExtreme(Map<Integer,List<Parts>> source,boolean minimum){
+        Map<Integer,List<Parts>> ordered=new HashMap<>();
+        for(int category:REQUIRED_CATS){
+            List<Parts> rows=new ArrayList<>(source.get(category));
+            rows.sort(minimum?java.util.Comparator.comparingDouble(this::listPrice)
+                    :java.util.Comparator.comparingDouble(this::listPrice).reversed());
+            ordered.put(category,rows);
+        }
+        double[] remainingBound=new double[REQUIRED_CATS.length+1];
+        for(int i=REQUIRED_CATS.length-1;i>=0;i--){
+            List<Parts> rows=ordered.get(REQUIRED_CATS[i]);
+            double bound=minimum?listPrice(rows.get(0)):listPrice(rows.get(0));
+            remainingBound[i]=remainingBound[i+1]+bound;
+        }
+        BudgetExtreme best=new BudgetExtreme(minimum);
+        searchBudgetExtremeAt(0,0d,ordered,remainingBound,new HashMap<>(),new CompatibilityService(),best,minimum);
+        return best;
+    }
+
+    private void searchBudgetExtremeAt(int index,double total,Map<Integer,List<Parts>> candidates,
+            double[] remainingBound,Map<String,Integer> selected,CompatibilityService checker,
+            BudgetExtreme best,boolean minimum){
+        if(best.limitReached)return;
+        if(++best.visited>500000){best.limitReached=true;return;}
+        if(index==REQUIRED_CATS.length){
+            if(minimum?total<best.total:total>best.total)best.total=total;
+            return;
+        }
+        if(Double.isFinite(best.total)){
+            double bound=total+remainingBound[index];
+            if(minimum&&bound>=best.total)return;
+            if(!minimum&&bound<=best.total)return;
+        }
+        int category=REQUIRED_CATS[index];
+        String key=compatibilityKey(category);
+        for(Parts part:candidates.get(category)){
+            if(best.limitReached)return;
+            double nextTotal=total+listPrice(part);
+            if(Double.isFinite(best.total)){
+                double bound=nextTotal+remainingBound[index+1];
+                if(minimum&&bound>=best.total)continue;
+                if(!minimum&&bound<=best.total)continue;
+            }
+            selected.put(key,part.getPartId());
+            if(checker.checkBuildForAvailability(selected).getErrors().isEmpty()){
+                searchBudgetExtremeAt(index+1,nextTotal,candidates,remainingBound,selected,checker,best,minimum);
+            }
+            selected.remove(key);
+        }
+    }
+
+    private double listPrice(Parts part) {
+        return part==null||part.getBasePrice()==null?0d:part.getBasePrice();
+    }
+
+    private static String compatibilityKey(int categoryId) {
+        return switch(categoryId){
+            case 1 -> "cpu"; case 2 -> "main"; case 3 -> "ram"; case 4 -> "vga";
+            case 5 -> "ssd"; case 6 -> "hdd"; case 7 -> "psu"; case 8 -> "case"; case 9 -> "cooler"; case 10 -> "monitor";
+            default -> null;
+        };
+    }
 
     public List<Integer> availableRamSizes() {
         return catalog.findAvailableRamCapacities();
@@ -721,6 +835,18 @@ public class RecommendPCService {
         return notes;
     }
     private boolean fitsCompatibility(int category, Parts candidate, Map<Integer, Parts> selected) {
+        if (!fitsCompatibilityHardcoded(category,candidate,selected)) return false;
+        Map<String,Integer> ids=new HashMap<>();
+        for(Map.Entry<Integer,Parts> entry:selected.entrySet()){
+            String key=compatibilityKey(entry.getKey());
+            if(key!=null)ids.put(key,entry.getValue().getPartId());
+        }
+        String candidateKey=compatibilityKey(category);
+        if(candidateKey!=null)ids.put(candidateKey,candidate.getPartId());
+        return new CompatibilityService().checkBuildForAvailability(ids).getErrors().isEmpty();
+    }
+
+    private boolean fitsCompatibilityHardcoded(int category, Parts candidate, Map<Integer, Parts> selected) {
         if (category == 1 && selected.containsKey(3)) {
             Parts ram = selected.get(3);
             if (catalog.hasCompatibilitySpecs(1, candidate.getPartId()) && catalog.hasCompatibilitySpecs(3, ram.getPartId())

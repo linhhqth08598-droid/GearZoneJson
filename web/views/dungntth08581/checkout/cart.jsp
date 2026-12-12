@@ -93,7 +93,7 @@
                                     </td>
                                     <td class="text-end text-nowrap fw-semibold line-total"><fmt:formatNumber value="${l.lineTotal}" type="number" maxFractionDigits="0"/> ₫</td>
                                     <td class="text-end text-nowrap">
-                                        <form action="${pageContext.request.contextPath}/cart" method="POST" class="m-0">
+                                        <form action="${pageContext.request.contextPath}/cart" method="POST" class="m-0" onsubmit="return confirm('Bạn có chắc chắn muốn bỏ sản phẩm này khỏi giỏ hàng?');">
                                             <input type="hidden" name="action" value="remove">
                                             <c:choose>
                                                 <c:when test="${empty sessionScope.loggedUser}"><input type="hidden" name="partId" value="${l.partId}"></c:when>
@@ -286,6 +286,13 @@
             }
         }
         function removeRowNow() {
+            if (!confirm('Bạn có chắc chắn muốn bỏ sản phẩm này khỏi giỏ hàng?')) {
+                input.value = last;
+                row.querySelector('.line-total').textContent = fmt(price * last);
+                renderStockWarn(null, last);
+                recalcTotal();
+                return;
+            }
             clearTimeout(timer);
             const body = new URLSearchParams({action: 'remove', [idParam]: itemId});
             fetch(url, {method: 'POST', body}).then(() => {

@@ -29,6 +29,7 @@
                         <th>ID</th>
                         <th>Tên Quy Tắc</th>
                         <th>Loại Kiểm Tra</th>
+                        <th>Ma trận</th>
                         <th>Mức Độ</th>
                         <th>Thông Báo Lỗi</th>
                         <th>Trạng thái</th>
@@ -41,6 +42,7 @@
                             <td>#${r.ruleId}</td>
                             <td class="fw-bold"><c:out value="${r.ruleName}"/></td>
                             <td><code><c:out value="${r.checkType}"/></code></td>
+                            <td class="small" style="max-width:220px"><c:choose><c:when test="${not empty r.matrixJson}"><code class="text-wrap"><c:out value="${r.matrixJson}"/></code></c:when><c:otherwise><span class="text-muted">Quy tắc hệ thống</span></c:otherwise></c:choose></td>
                             <td>
                                 <c:choose>
                                     <c:when test="${r.severity == 'ERROR'}"><span class="badge bg-danger">Lỗi (ERROR)</span></c:when>
@@ -61,7 +63,7 @@
                                         data-primary="${r.primaryCategoryId}" data-target="${r.targetCategoryId}"
                                         data-type="<c:out value='${r.checkType}'/>"
                                         data-message="<c:out value='${r.errorMessage}'/>"
-                                        data-severity="${r.severity}">
+                                        data-severity="${r.severity}" data-matrix="<c:out value='${r.matrixJson}'/>">
                                     <i class="fas fa-edit"></i> Sửa
                                 </button>
                                 <form action="${pageContext.request.contextPath}/admin/compatibility" method="POST" class="m-0 d-inline">
@@ -148,6 +150,12 @@
                         </div>
                     </div>
                     <div class="mb-3">
+                        <label class="form-label fw-semibold">Ma trận / Bảng đối chiếu JSON (để trống nếu dùng quy tắc hệ thống có sẵn)</label>
+                        <textarea name="matrixJson" id="ruleMatrix" class="form-control font-monospace" rows="6" maxlength="5000"
+                                  placeholder='{"sourceField":"form_factor","targetField":"supported_motherboards","operator":"CONTAINS"}'></textarea>
+                        <div class="form-text">Toán tử: EQUALS, CONTAINS, MATRIX, LESS_OR_EQUAL, GREATER_OR_EQUAL. Với MATRIX, thêm object "matrix" ánh xạ giá trị nguồn sang mảng giá trị đích được phép. Ví dụ: {"sourceField":"form_factor","targetField":"supported_motherboards","operator":"MATRIX","matrix":{"ATX":["ATX","M-ATX","ITX"],"M-ATX":["M-ATX","ITX"],"ITX":["ITX"]}}.</div>
+                    </div>
+                    <div class="mb-3">
                         <label class="form-label fw-semibold">Mức độ</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-exclamation-triangle"></i></span>
@@ -178,6 +186,7 @@ document.addEventListener('DOMContentLoaded', function () {
         $('ruleTarget').value = d ? d.target : '';
         $('ruleType').value = d ? d.type : '';
         $('ruleMessage').value = d ? d.message : '';
+        $('ruleMatrix').value = d ? (d.matrix || '') : '';
         $('ruleSeverity').value = d ? d.severity : 'ERROR';
         $('ruleModalTitle').textContent = d ? 'Sửa Quy tắc #' + d.id : 'Thêm Quy tắc Tương thích';
         $('ruleSubmit').textContent = d ? 'Cập nhật' : 'Lưu Quy tắc';
