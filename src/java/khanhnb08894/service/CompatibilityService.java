@@ -104,27 +104,84 @@ public class CompatibilityService {
     private CompatibilityResult checkBuildInternal(Map<String,Integer> parts,Integer userId,Integer buildId,boolean logConflicts){
         CompatibilityResult r=new CompatibilityResult();if(parts==null||parts.isEmpty())return r;
         int cpu=parts.getOrDefault("cpu",0),main=parts.getOrDefault("main",0),ram=parts.getOrDefault("ram",0),vga=parts.getOrDefault("vga",0),
-            psu=parts.getOrDefault("psu",0),pcCase=parts.getOrDefault("case",0),cooler=parts.getOrDefault("cooler",0);
+            psu=parts.getOrDefault("psu",0),pcCase=parts.getOrDefault("case",0),cooler=parts.getOrDefault("cooler",0),monitor=parts.getOrDefault("monitor",0);
         JsonObject c=find("spec_cpu",cpu),m=find("spec_mainboard",main),rm=find("spec_ram",ram),vg=find("spec_vga",vga),
-            pw=find("spec_psu",psu),cs=find("spec_case",pcCase),cl=find("spec_cooler",cooler);
+            pw=find("spec_psu",psu),cs=find("spec_case",pcCase),cl=find("spec_cooler",cooler),mn=find("spec_monitor",monitor);
         if(cpu>0&&c==null)r.addWarning("Chưa có thông số CPU để xác minh đầy đủ.");
         if(main>0&&m==null)r.addWarning("Chưa có thông số Mainboard để xác minh đầy đủ.");
         if(ram>0&&rm==null)r.addWarning("Chưa có thông số RAM để xác minh đầy đủ.");
         if(vga>0&&vg==null)r.addWarning("Chưa có thông số VGA để xác minh đầy đủ.");
         if(psu>0&&pw==null)r.addWarning("Chưa có thông số PSU để xác minh đầy đủ.");
         if(pcCase>0&&cs==null)r.addWarning("Chưa có thông số Case để xác minh đầy đủ.");
+        if(monitor>0&&mn==null)r.addWarning("Chưa có thông số màn hình để xác minh cổng kết nối.");
         if(c!=null&&m!=null&&n(c,"socket_id")>0&&n(m,"socket_id")>0&&n(c,"socket_id")!=n(m,"socket_id"))
             r.addError("Socket CPU không khớp với Mainboard.");
-        if(c!=null&&m!=null){String gen=s(c,"generation"),supported=s(m,"supported_cpu_generations");if(gen!=null&&supported!=null&&!containsToken(supported,gen))r.addError("Mainboard không hỗ trợ thế hệ CPU "+gen+".");}
+        if(c!=null&&m!=null){
+            String gen=s(c,"generation"),supported=s(m,"supported_cpu_generations");
+            if(gen==null||gen.isBlank()||supported==null||supported.isBlank()){
+                r.addWarning("Thiếu thông tin thế hệ CPU hoặc danh sách thế hệ CPU được Mainboard hỗ trợ; chưa thể xác minh đầy đủ.");
+            }else if(!containsToken(supported,gen)){
+                r.addError("Mainboard không hỗ trợ thế hệ CPU "+gen+".");
+            }
+        }
         if(rm!=null&&m!=null){String ddr=s(rm,"ddr_type"),std=s(m,"ram_standard");if(ddr!=null&&std!=null&&!ddr.equalsIgnoreCase(std))r.addError("Chuẩn RAM "+ddr+" không khớp Mainboard "+std+".");
             int modules=Math.max(1,n(rm,"module_count"))*Math.max(1,parts.getOrDefault("ramQty",1));if(n(m,"ram_slots")>0&&modules>n(m,"ram_slots"))r.addError("Số thanh RAM vượt số khe Mainboard.");
             int capacity=n(rm,"capacity_gb")*Math.max(1,parts.getOrDefault("ramQty",1));if(n(m,"max_ram_capacity_gb")>0&&capacity>n(m,"max_ram_capacity_gb"))r.addError("Tổng dung lượng RAM vượt giới hạn Mainboard.");
             if(n(m,"max_ram_speed_mhz")>0&&n(rm,"bus_speed_mhz")>n(m,"max_ram_speed_mhz"))r.addWarning("RAM sẽ tự hạ xung theo giới hạn Mainboard.");}
         if(c!=null&&rm!=null){String supported=s(c,"supported_ram_type"),ddr=s(rm,"ddr_type");if(supported!=null&&ddr!=null&&!supported.toLowerCase(Locale.ROOT).contains(ddr.toLowerCase(Locale.ROOT)))r.addError("CPU không hỗ trợ chuẩn RAM "+ddr+".");}
         if(vg!=null&&cs!=null&&n(vg,"length_mm")>0&&n(cs,"max_vga_length_mm")>0&&n(vg,"length_mm")>n(cs,"max_vga_length_mm"))r.addError("VGA dài hơn giới hạn Case.");
-        if(cl!=null&&cs!=null&&n(cl,"height_mm")>0&&n(cs,"max_cpu_cooler_height_mm")>0&&n(cl,"height_mm")>n(cs,"max_cpu_cooler_height_mm"))r.addError("Tản nhiệt cao hơn giới hạn Case.");
-        if(cl!=null&&c!=null){String sockets=s(cl,"supported_sockets");int max=n(cl,"max_tdp_cooling_watts");if(sockets!=null&&!sockets.isBlank()&&max>0&&n(c,"tdp_watts")>max)r.addWarning("TDP CPU cao hơn mức tản nhiệt khuyến nghị.");}
-        if(m!=null&&cs!=null){String ff=s(m,"form_factor"),allowed=s(cs,"supported_motherboards");if(ff!=null&&allowed!=null&&!allowed.toLowerCase(Locale.ROOT).contains(ff.toLowerCase(Locale.ROOT)))r.addError("Form Factor Mainboard không được Case hỗ trợ.");}
+        int maxCoolerHeight=cs==null?0:(n(cs,"max_cpu_cooler_height_mm")>0?n(cs,"max_cpu_cooler_height_mm"):n(cs,"max_cooler_height_mm"));
+        String coolerType=cl==null?null:s(cl,"cooler_type");
+        // Case CPU-clearance applies to tower/air coolers. AIO pump-block height is not the radiator clearance.
+        if(cl!=null&&cs!=null&&"AIR".equalsIgnoreCase(coolerType)&&n(cl,"height_mm")>0&&maxCoolerHeight>0&&n(cl,"height_mm")>maxCoolerHeight)
+            r.addError("Tản nhiệt khí cao hơn giới hạn Case ("+n(cl,"height_mm")+"mm / "+maxCoolerHeight+"mm).");
+        // AIO radiator clearance is not the same measurement as tower-cooler height;
+        // only compare radiator fit when a separately verified case/radiator profile is available.
+        if(cl!=null&&c!=null){
+            String sockets=s(cl,"supported_sockets");
+            int socketId=n(c,"socket_id"),max=n(cl,"max_tdp_cooling_watts");
+            String cpuSocket=socketName(socketId);
+            if(sockets==null||sockets.isBlank()||cpuSocket==null){
+                r.addWarning("Thiếu thông tin socket CPU hoặc socket hỗ trợ của tản nhiệt; chưa thể xác minh đầy đủ.");
+            }else if(!containsDelimitedToken(sockets,cpuSocket)){
+                r.addError("Tản nhiệt không hỗ trợ socket CPU "+cpuSocket+".");
+            }
+            if(max>0&&n(c,"tdp_watts")>max)r.addWarning("TDP CPU cao hơn mức tản nhiệt khuyến nghị.");
+        }
+        if(m!=null&&cs!=null){
+            String ff=s(m,"form_factor"),allowed=s(cs,"supported_motherboards");
+            if(ff!=null&&allowed!=null&&!containsDelimitedToken(allowed,ff))
+                r.addError("Form Factor Mainboard không được Case hỗ trợ.");
+        }
+        if(m!=null){
+            int m2Count=0,sataCount=0;
+            boolean nvmeSupported=m.has("supports_nvme")&&!m.get("supports_nvme").isJsonNull()
+                    ? m.get("supports_nvme").getAsBoolean()
+                    : (!m.has("nvme_supported")||m.get("nvme_supported").getAsBoolean());
+            Set<Integer> checkedStorage=new HashSet<>();
+            for(Map.Entry<String,Integer> entry:parts.entrySet()){
+                String key=entry.getKey();
+                if(!(key.matches("ssd\\d*")||key.matches("hdd\\d*")))continue;
+                Integer storageId=entry.getValue();
+                if(storageId==null||storageId<=0||!checkedStorage.add(storageId))continue;
+                JsonObject storage=find("spec_storage",storageId);
+                if(storage==null){r.addWarning("Thiếu thông số ổ lưu trữ ID "+storageId+"; chưa thể xác minh chuẩn kết nối.");continue;}
+                String iface=s(storage,"interface"),form=s(storage,"form_factor");
+                String upperIface=iface==null?"":iface.toUpperCase(Locale.ROOT);
+                String upperForm=form==null?"":form.toUpperCase(Locale.ROOT);
+                int quantity=Math.max(1,parts.getOrDefault(key+"Qty",1));
+                boolean m2=upperForm.contains("M.2")||upperIface.contains("NVME");
+                if(m2)m2Count+=quantity;
+                else if(upperIface.contains("SATA"))sataCount+=quantity;
+                if(upperIface.contains("NVME")&&!nvmeSupported)
+                    r.addError("Mainboard không hỗ trợ ổ lưu trữ NVMe đã chọn: "+s(storage,"storage_type")+".");
+            }
+            if(n(m,"m2_slots_count")>0&&m2Count>n(m,"m2_slots_count"))
+                r.addError("Số khe M.2 cần dùng vượt quá số khe của Mainboard ("+m2Count+"/"+n(m,"m2_slots_count")+").");
+            if(n(m,"sata_ports_count")>0&&sataCount>n(m,"sata_ports_count"))
+                r.addError("Số ổ SATA cần dùng vượt quá số cổng SATA của Mainboard ("+sataCount+"/"+n(m,"sata_ports_count")+").");
+        }
+        validateDisplayOutputs(r,vg,mn);
         int systemWatt=(c==null?0:n(c,"tdp_watts"))+(vg==null?0:n(vg,"tgp_watts"))+100;
         int recommended=(int)Math.ceil(systemWatt*1.2);r.setPowerEstimate(systemWatt,recommended);
         if(pw!=null&&n(pw,"wattage")>0&&n(pw,"wattage")<recommended)r.addError("Công suất PSU thấp hơn mức khuyến nghị khoảng "+recommended+"W.");
@@ -132,7 +189,50 @@ public class CompatibilityService {
         if(logConflicts&&!r.getErrors().isEmpty())saveConflictLog(userId,buildId,cpu,main,vga,psu,pcCase,String.join(" | ",r.getErrors()));
         return r;
     }
+    private void validateDisplayOutputs(CompatibilityResult result,JsonObject vga,JsonObject monitor){
+        if(vga==null||monitor==null)return;
+        boolean hdmi=n(vga,"hdmi_ports")>0&&n(monitor,"hdmi_ports")>0;
+        boolean dp=n(vga,"displayport_ports")>0&&n(monitor,"displayport_ports")>0;
+        boolean dvi=n(vga,"dvi_ports")>0&&n(monitor,"dvi_ports")>0;
+        boolean vgaPort=n(vga,"vga_ports")>0&&n(monitor,"vga_ports")>0;
+        if(!hdmi&&!dp&&!dvi&&!vgaPort){result.addError("VGA và màn hình không có cổng xuất hình chung (HDMI/DisplayPort/DVI/VGA).");return;}
+        if(hdmi)comparePortVersion(result,"HDMI",s(vga,"hdmi_version"),s(monitor,"hdmi_version"));
+        if(dp)comparePortVersion(result,"DisplayPort",s(vga,"displayport_version"),s(monitor,"displayport_version"));
+    }
+    private void comparePortVersion(CompatibilityResult result,String port,String gpuVersion,String monitorVersion){
+        if(gpuVersion==null||gpuVersion.isBlank()||monitorVersion==null||monitorVersion.isBlank()){
+            result.addWarning("Thiếu phiên bản "+port+" của VGA hoặc màn hình; chưa thể đối chiếu đầy đủ.");return;
+        }
+        int[] gpu=parsePortVersion(gpuVersion),display=parsePortVersion(monitorVersion);
+        if(gpu==null||display==null){result.addWarning("Không đọc được phiên bản "+port+" để đối chiếu ("+gpuVersion+" / "+monitorVersion+").");return;}
+        if(gpu[0]<display[0]||(gpu[0]==display[0]&&gpu[1]<display[1]))
+            result.addWarning("Chuẩn "+port+" của VGA ("+gpuVersion+") thấp hơn chuẩn màn hình ("+monitorVersion+"); kết nối có thể bị giới hạn theo chuẩn thấp hơn.");
+    }
+    private int[] parsePortVersion(String raw){
+        if(raw==null)return null;
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("(\\d+)\\s*\\.\\s*(\\d+)").matcher(raw);
+        if(!m.find())return null;
+        try{return new int[]{Integer.parseInt(m.group(1)),Integer.parseInt(m.group(2))};}catch(Exception e){return null;}
+    }
     private boolean containsToken(String values,String token){return values.toLowerCase(Locale.ROOT).contains(token.toLowerCase(Locale.ROOT));}
+    private boolean containsDelimitedToken(String values,String token){
+        if(values==null||token==null)return false;
+        for(String item:values.split("[,;/]")){
+            if(item.trim().equalsIgnoreCase(token.trim()))return true;
+        }
+        return false;
+    }
+    private String socketName(int socketId){
+        if(socketId<=0)return null;
+        try{
+            for(JsonElement element:JsonTableAccess.rows("socket_types")){
+                if(!element.isJsonObject())continue;
+                JsonObject socket=element.getAsJsonObject();
+                if(n(socket,"socket_id")==socketId)return s(socket,"socket_name");
+            }
+        }catch(Exception ignored){}
+        return null;
+    }
     private void saveConflictLog(Integer uid,Integer buildId,int cpu,int main,int vga,int psu,int pcCase,String reason){
         try{JsonObject o=new JsonObject();put(o,"user_id",uid);put(o,"build_id",buildId);put(o,"cpu_id",cpu);put(o,"mainboard_id",main);put(o,"vga_id",vga);put(o,"psu_id",psu);put(o,"case_id",pcCase);
             o.addProperty("conflict_reason",reason);o.addProperty("created_at",java.time.Instant.now().toString());o.addProperty("status","ACTIVE");JsonTableAccess.insert("compatibility_conflict_logs","log_id",o,"Save compatibility conflict");}

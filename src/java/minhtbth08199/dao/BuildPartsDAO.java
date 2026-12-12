@@ -58,17 +58,27 @@ public class BuildPartsDAO {
             }
         }
 
-        boolean available(int id) {
+        boolean catalogVisible(int id) {
             JsonObject p = parts.get(id);
             JsonObject c = p == null ? null : categories.get(val(p, "category_id"));
             JsonObject inv = inventory.get(id);
-            return p != null && c != null && inv != null
+            int cat = p == null ? 0 : val(p, "category_id");
+            String table = switch (cat) { case 1 -> "spec_cpu"; case 2 -> "spec_mainboard"; case 3 -> "spec_ram"; case 4 -> "spec_vga"; case 5,6 -> "spec_storage"; case 7 -> "spec_psu"; case 8 -> "spec_case"; case 9 -> "spec_cooler"; case 10 -> "spec_monitor"; default -> null; };
+            return p != null && c != null && inv != null && table != null
                     && "ACTIVE".equalsIgnoreCase(str(p, "status"))
                     && "ACTIVE".equalsIgnoreCase(str(c, "status"))
                     && "ACTIVE".equalsIgnoreCase(str(inv, "status"))
-                    && val(inv, "stock_quantity") - val(inv, "reserved_quantity") - val(inv, "damaged_quantity") > 0
-                    && serialAvailable.getOrDefault(id, 0) > 0;
+                    && spec(table,id) != null;
         }
+
+        int availableQuantity(int id) {
+            JsonObject inv = inventory.get(id);
+            if (inv == null || !"ACTIVE".equalsIgnoreCase(str(inv,"status"))) return 0;
+            int stock = Math.max(0, val(inv,"stock_quantity")-val(inv,"reserved_quantity")-val(inv,"damaged_quantity"));
+            return Math.min(stock, serialAvailable.getOrDefault(id,0));
+        }
+
+        boolean available(int id) { return catalogVisible(id) && availableQuantity(id) > 0; }
 
         JsonObject spec(String table, int id) {
             JsonObject row = specs.getOrDefault(table, Collections.emptyMap()).get(id);
@@ -147,6 +157,25 @@ public class BuildPartsDAO {
         }
         return true;
     }
+
+    public List<Parts> findPickerParts(int cat, String keyword, int limit) {
+        if (cat < 1 || cat > 11) throw new IllegalArgumentException("Loại linh kiện không hợp lệ");
+        Snapshot s = snapshot();
+        String q = keyword == null ? "" : keyword.trim().toLowerCase(Locale.ROOT);
+        List<Parts> out = new ArrayList<>();
+        for (Parts p : s.partModels) {
+            if (p.getPartId() == null || categoryOf(p) != cat || !s.catalogVisible(p.getPartId())) continue;
+            if (!isValidRecommendationProduct(p)) continue;
+            if (!q.isEmpty() && (p.getPartName() == null || !p.getPartName().toLowerCase(Locale.ROOT).contains(q))) continue;
+            out.add(p);
+        }
+        out.sort(Comparator.<Parts>comparingInt(p -> s.availableQuantity(p.getPartId())).reversed()
+                .thenComparingDouble(p -> p.getSalePrice() != null && p.getSalePrice() > 0 ? p.getSalePrice() : p.getBasePrice() == null ? 0 : p.getBasePrice())
+                .thenComparing(Parts::getPartName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)));
+        return out.subList(0, Math.min(out.size(), Math.max(1, Math.min(limit, 5000))));
+    }
+
+    public int availableQuantity(int partId) { return snapshot().availableQuantity(partId); }
 
     public List<Parts> findAvailable(int cat, String keyword, int limit) {
         if (cat < 1 || cat > 11) throw new IllegalArgumentException("Loại linh kiện không hợp lệ");

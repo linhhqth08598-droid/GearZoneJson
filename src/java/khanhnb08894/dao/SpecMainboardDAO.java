@@ -31,7 +31,7 @@ public class SpecMainboardDAO {
             r.addProperty("ram_standard", standard(ramStandard)); r.addProperty("ram_slots", ramSlots > 0 ? ramSlots : 4);
             r.addProperty("max_ram_speed_mhz", maxRamSpeedMhz > 0 ? maxRamSpeedMhz : 3200);
             r.addProperty("max_ram_capacity_gb", maxRamCapacityGb > 0 ? maxRamCapacityGb : 64);
-            r.addProperty("m2_slots_count", Math.max(0, m2SlotsCount)); r.addProperty("supports_nvme", supportsNvme);
+            r.addProperty("m2_slots_count", Math.max(0, m2SlotsCount)); r.addProperty("supports_nvme", supportsNvme); r.addProperty("nvme_supported", supportsNvme);
             r.addProperty("pcie_generation", clean(pcieGeneration, "PCIe 4.0")); r.addProperty("sata_ports_count", Math.max(0, sataPortsCount));
             put(r, "cpu_power_connectors", cpuPowerConnectors); put(r, "supported_cpu_generations", supportedCpuGenerations);
             r.addProperty("status", "ACTIVE");
@@ -47,7 +47,7 @@ public class SpecMainboardDAO {
                 Map.entry("form_factor", clean(formFactor, "ATX")), Map.entry("ram_standard", standard(ramStandard)),
                 Map.entry("ram_slots", ramSlots > 0 ? ramSlots : 4), Map.entry("max_ram_speed_mhz", maxRamSpeedMhz > 0 ? maxRamSpeedMhz : 3200),
                 Map.entry("max_ram_capacity_gb", maxRamCapacityGb > 0 ? maxRamCapacityGb : 64), Map.entry("m2_slots_count", Math.max(0,m2SlotsCount)),
-                Map.entry("supports_nvme", supportsNvme), Map.entry("pcie_generation", clean(pcieGeneration,"PCIe 4.0")),
+                Map.entry("supports_nvme", supportsNvme), Map.entry("nvme_supported", supportsNvme), Map.entry("pcie_generation", clean(pcieGeneration,"PCIe 4.0")),
                 Map.entry("sata_ports_count", Math.max(0,sataPortsCount)), Map.entry("cpu_power_connectors", safe(cpuPowerConnectors)),
                 Map.entry("supported_cpu_generations", safe(supportedCpuGenerations))), "Update mainboard specification");
         } catch (Exception ex) { ex.printStackTrace(); return false; }

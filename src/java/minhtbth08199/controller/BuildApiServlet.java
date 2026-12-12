@@ -31,14 +31,18 @@ public class BuildApiServlet extends HttpServlet {
             PrintWriter out = response.getWriter();
             if ("/parts".equals(request.getPathInfo())) {
                 int categoryId = Integer.parseInt(request.getParameter("categoryId"));
-                List<Parts> parts = catalog.findAvailable(categoryId, request.getParameter("q"), 20);
+                List<Parts> parts = catalog.findPickerParts(categoryId, request.getParameter("q"), 20);
                 StringBuilder json = new StringBuilder("{\"items\":[");
                 for (Parts part : parts) {
                     if (json.charAt(json.length() - 1) != '[') json.append(',');
                     double price = part.getSalePrice() != null ? part.getSalePrice() : part.getBasePrice();
+                    int available = catalog.availableQuantity(part.getPartId());
                     json.append("{\"id\":").append(part.getPartId())
                         .append(",\"name\":\"").append(escape(part.getPartName()))
-                        .append("\",\"price\":").append(price).append('}');
+                        .append("\",\"price\":").append(price)
+                        .append(",\"availableQuantity\":").append(available)
+                        .append(",\"selectable\":").append(available > 0)
+                        .append(",\"stockStatus\":\"").append(available > 0 ? "Còn hàng" : "Hết hàng").append("\"}");
                 }
                 out.print(json.append("]}").toString());
                 return;
@@ -143,6 +147,7 @@ public class BuildApiServlet extends HttpServlet {
                 .append(",\"items\":[");
         Map<String, Integer> ids = new HashMap<>();
         Map<Integer, Double> categoryTotals = new java.util.TreeMap<>();
+        int ssdIndex = 0, hddIndex = 0;
         for (BuildPartItem item : selectedParts) {
             if (json.charAt(json.length() - 1) != '[') json.append(',');
             json.append("{\"id\":").append(item.getPartId()).append(",\"categoryId\":").append(item.getCategoryId())
@@ -151,15 +156,17 @@ public class BuildApiServlet extends HttpServlet {
                 .append(",\"availableQuantity\":").append(item.getAvailableQuantity())
                 .append(",\"stockShortage\":").append(item.getAvailableQuantity() < item.getQuantity()).append('}');
             categoryTotals.merge(item.getCategoryId(), item.getUnitPrice() * item.getQuantity(), Double::sum);
-            String key = switch (item.getCategoryId()) {
-                case 1 -> "cpu"; case 2 -> "main"; case 3 -> "ram"; case 4 -> "vga";
-                case 5 -> "ssd"; case 6 -> "hdd"; case 7 -> "psu"; case 8 -> "case";
-                case 9 -> "cooler"; case 10 -> "monitor"; default -> null;
-            };
-            if (key != null) ids.put(key, item.getPartId());
-            if (item.getCategoryId() == 3) ids.put("ramQty", item.getQuantity());
-            if (item.getCategoryId() == 5) ids.put("ssdQty", item.getQuantity());
-            if (item.getCategoryId() == 6) ids.put("hddQty", item.getQuantity());
+            int category = item.getCategoryId();
+            if (category == 5) { String key = ssdIndex == 0 ? "ssd" : "ssd" + ssdIndex; ssdIndex++; ids.put(key, item.getPartId()); ids.put(key + "Qty", item.getQuantity()); }
+            else if (category == 6) { String key = hddIndex == 0 ? "hdd" : "hdd" + hddIndex; hddIndex++; ids.put(key, item.getPartId()); ids.put(key + "Qty", item.getQuantity()); }
+            else {
+                String key = switch (category) {
+                    case 1 -> "cpu"; case 2 -> "main"; case 3 -> "ram"; case 4 -> "vga";
+                    case 7 -> "psu"; case 8 -> "case"; case 9 -> "cooler"; case 10 -> "monitor"; default -> null;
+                };
+                if (key != null) ids.put(key, item.getPartId());
+            }
+            if (category == 3) ids.put("ramQty", item.getQuantity());
         }
         CompatibilityResult result = compatibility.checkBuild(ids);
         for (BuildPartItem item : selectedParts) {

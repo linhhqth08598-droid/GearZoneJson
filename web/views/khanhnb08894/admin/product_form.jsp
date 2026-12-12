@@ -266,6 +266,8 @@
                         <label class="form-label small text-muted mb-1">Cổng DisplayPort *</label>
                         <input type="number" name="displayportPorts" required min="0" max="10" placeholder="2" class="form-control"/>
                     </div>
+                    <div class="col-md-6"><label class="form-label small text-muted mb-1">Phiên bản HDMI *</label><input type="text" name="hdmiVersion" required placeholder="2.1 / 2.1b" class="form-control"/></div>
+                    <div class="col-md-6"><label class="form-label small text-muted mb-1">Phiên bản DisplayPort *</label><input type="text" name="displayportVersion" required placeholder="1.4 / 2.1" class="form-control"/></div>
                 </div>
             </div>
 
@@ -354,6 +356,10 @@
                     <div class="col-md-3"><input type="text" name="resolution" placeholder="Độ phân giải (VD: 2K 1440p)" class="form-control"/></div>
                     <div class="col-md-3"><input type="number" name="refreshRate" placeholder="Tần số quét (Hz) (VD: 165)" class="form-control"/></div>
                     <div class="col-md-3"><input type="text" name="panelType" placeholder="Tấm nền (IPS / VA / OLED)" class="form-control"/></div>
+                    <div class="col-md-3"><input type="number" name="hdmiPorts" min="0" max="10" placeholder="Số cổng HDMI" class="form-control"/></div>
+                    <div class="col-md-3"><input type="number" name="displayportPorts" min="0" max="10" placeholder="Số cổng DisplayPort" class="form-control"/></div>
+                    <div class="col-md-3"><input type="text" name="hdmiVersion" placeholder="HDMI 2.0 / 2.1" class="form-control"/></div>
+                    <div class="col-md-3"><input type="text" name="displayportVersion" placeholder="DP 1.2 / 1.4" class="form-control"/></div>
                 </div>
             </div>
 
@@ -447,6 +453,18 @@
 @media(max-width:700px){#vgaSpecs .row{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){#vgaSpecs .row{grid-template-columns:1fr}}
 </style>
+<script>
+(function () {
+    document.querySelectorAll('form').forEach(function (form) {
+    var base = form.querySelector('input[name="basePrice"]'), sale = form.querySelector('input[name="salePrice"]');
+    if (!base || !sale) return;
+    function amount(input) { var digits = String(input && input.value || '').replace(/\D/g, ''); return digits ? Number(digits) : 0; }
+    function validateSale() { var raw=sale.value.trim(), b=amount(base), v=amount(sale); var msg=raw&&(!b||v<=0||v>=b)?'Giá khuyến mãi phải lớn hơn 0 và nhỏ hơn giá niêm yết.':''; sale.setCustomValidity(msg); return !msg; }
+    ['input','change','blur'].forEach(function(e){sale.addEventListener(e,validateSale);base.addEventListener(e,validateSale);});
+    form.addEventListener('submit',function(e){if(!validateSale()){e.preventDefault();sale.reportValidity();}});
+    });
+})();
+</script>
 <jsp:include page="/views/components/footer.jsp" />
 <script>
     // Chỉ gửi field của section đang hiển thị (input disabled không nằm trong request).
@@ -455,9 +473,9 @@
         cpuSpecs: ['socketId','cores','threads','baseClock','boostClock','tdp','supportedRamType','benchmarkScore'],
         mainboardSpecs: ['socketId','chipset','formFactor','ramStandard','ramSlots'],
         ramSpecs: ['ddrType','capacityGb'],
-        vgaSpecs: ['gpuChipset','vramCapacityGb','vramType','recommendedPsuWatts','tgpWatts','lengthMm','powerConnectors','pcieInterface','hdmiPorts','displayportPorts'],
-        storageSpecs: ['capacityGb'], psuSpecs: ['wattage'], caseSpecs: ['caseFormFactor'],
-        coolerSpecs: ['coolerType'], monitorSpecs: ['screenSize'], gearSpecs: ['gearType']
+        vgaSpecs: ['gpuChipset','vramCapacityGb','vramType','recommendedPsuWatts','tgpWatts','lengthMm','powerConnectors','pcieInterface','hdmiPorts','displayportPorts','hdmiVersion','displayportVersion'],
+        storageSpecs: ['capacityGb'], psuSpecs: ['wattage'], caseSpecs: ['caseFormFactor','maxVgaLengthMm','maxCpuCoolerHeightMm'],
+        coolerSpecs: ['coolerType','heightMm','supportedSockets'], monitorSpecs: ['screenSize','hdmiPorts','displayportPorts','hdmiVersion','displayportVersion'], gearSpecs: ['gearType']
     };
     function syncSpecDisabled() {
         document.querySelectorAll('.spec-section').forEach(function (sec) {
@@ -717,5 +735,48 @@
 
     brandSelect.addEventListener('change', filterSeriesByBrand);
     filterSeriesByBrand();
+})();
+</script>
+<script>
+(function () {
+    function amount(input) {
+        var digits = String(input && input.value || '').replace(/\D/g, '');
+        return digits ? Number(digits) : 0;
+    }
+    function validateSale(form) {
+        if (!form || !form.querySelector) return true;
+        var base = form.querySelector('input[name="basePrice"]');
+        var sale = form.querySelector('input[name="salePrice"]');
+        if (!base || !sale) return true;
+        var raw = String(sale.value || '').trim(), baseValue = amount(base), saleValue = amount(sale);
+        var message = raw && (!baseValue || saleValue <= 0 || saleValue >= baseValue)
+            ? 'Giá khuyến mãi phải lớn hơn 0 và nhỏ hơn giá niêm yết.' : '';
+        sale.setCustomValidity(message);
+        sale.classList.toggle('is-invalid', !!message);
+        var feedback = sale.parentElement && sale.parentElement.querySelector('[data-sale-price-error]');
+        if (message && !feedback) {
+            feedback = document.createElement('div');
+            feedback.className = 'invalid-feedback d-block';
+            feedback.setAttribute('data-sale-price-error', '1');
+            sale.insertAdjacentElement('afterend', feedback);
+        }
+        if (feedback) { feedback.textContent = message; feedback.hidden = !message; }
+        return !message;
+    }
+    document.addEventListener('input', function (event) {
+        if (event.target.matches('input[name="basePrice"],input[name="salePrice"]')) validateSale(event.target.form);
+    }, true);
+    document.addEventListener('change', function (event) {
+        if (event.target.matches('input[name="basePrice"],input[name="salePrice"]')) validateSale(event.target.form);
+    }, true);
+    document.addEventListener('submit', function (event) {
+        if (!validateSale(event.target)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            var sale = event.target.querySelector('input[name="salePrice"]');
+            if (sale) sale.reportValidity();
+        }
+    }, true);
+    document.querySelectorAll('form').forEach(validateSale);
 })();
 </script>

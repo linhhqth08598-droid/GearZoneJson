@@ -432,6 +432,8 @@
                                 <label class="form-label small mb-1">Số cổng DisplayPort</label>
                                 <input type="number" name="displayportPorts" placeholder="VD: 3" min="0" max="10" step="1" inputmode="numeric" class="form-control form-control-sm"/>
                             </div>
+                            <div class="col-md-6"><input type="text" name="hdmiVersion" placeholder="Phiên bản HDMI (2.1 / 2.1b)" class="form-control form-control-sm" required/></div>
+                            <div class="col-md-6"><input type="text" name="displayportVersion" placeholder="Phiên bản DisplayPort (1.4 / 2.1)" class="form-control form-control-sm" required/></div>
                         </div>
                     </div>
 
@@ -576,6 +578,8 @@
             inp.value = '';
         });
         var spec = EXISTING_PART_SPECS[String(partId)] || EXISTING_PART_SPECS[partId];
+        var videoInput = modalEl.querySelector('input[name="videoUrl"]');
+        if (videoInput) videoInput.value = spec && spec.video_url ? spec.video_url : '';
         if (!spec) return;
 
         var setVal = function (sectionId, fieldName, val) {
@@ -632,6 +636,8 @@
         setVal('editVgaSpecs', 'pcieInterface', spec.pcie_interface);
         setVal('editVgaSpecs', 'hdmiPorts', spec.hdmi_ports);
         setVal('editVgaSpecs', 'displayportPorts', spec.displayport_ports);
+        setVal('editVgaSpecs', 'hdmiVersion', spec.hdmi_version);
+        setVal('editVgaSpecs', 'displayportVersion', spec.displayport_version);
 
         setVal('editStorageSpecs', 'storageType', spec.storage_type);
         setVal('editStorageSpecs', 'formFactor', spec.form_factor);
@@ -719,6 +725,12 @@
             syncSpecDisabled();
         });
     });
+    // Re-apply the persisted video/spec values after Bootstrap finishes opening the edit modal.
+    var editModalEl = document.getElementById("editProductModal");
+    if (editModalEl) editModalEl.addEventListener("shown.bs.modal", function () {
+        var id = document.getElementById("editPartId").value;
+        if (id) { fillEditSpecFields(id); syncSpecDisabled(); }
+    });
 </script>
 
 <script>
@@ -773,4 +785,49 @@
 </script>
 
 <script>(function(){document.querySelectorAll('#editProductModal .edit-spec-section input,#editProductModal .edit-spec-section select,#editProductModal .edit-spec-section textarea').forEach(function(f){if(f.type==='checkbox'||f.type==='hidden')return;var p=f.parentElement;if(!p||p.querySelector(':scope > label'))return;var l=document.createElement('label');l.className='form-label small text-muted mb-1';l.textContent=f.getAttribute('placeholder')||f.name;p.insertBefore(l,f);});})();</script>
+<script>
+(function () {
+    function amount(input) {
+        var digits = String(input && input.value || '').replace(/\D/g, '');
+        return digits ? Number(digits) : 0;
+    }
+    function validateSale(form, showMessage) {
+        if (!form || !form.querySelector) return true;
+        var base = form.querySelector('input[name="basePrice"]');
+        var sale = form.querySelector('input[name="salePrice"]');
+        if (!base || !sale) return true;
+        var raw = String(sale.value || '').trim(), baseValue = amount(base), saleValue = amount(sale);
+        var message = raw && (!baseValue || saleValue <= 0 || saleValue >= baseValue)
+            ? 'Giá khuyến mãi phải lớn hơn 0 và nhỏ hơn giá niêm yết.' : '';
+        sale.setCustomValidity(message);
+        sale.classList.toggle('is-invalid', !!message);
+        var feedback = sale.parentElement && sale.parentElement.querySelector('[data-sale-price-error]');
+        if (message && !feedback) {
+            feedback = document.createElement('div');
+            feedback.className = 'invalid-feedback d-block';
+            feedback.setAttribute('data-sale-price-error', '1');
+            sale.insertAdjacentElement('afterend', feedback);
+        }
+        if (feedback) { feedback.textContent = message; feedback.hidden = !message; }
+        if (message && showMessage) sale.reportValidity();
+        return !message;
+    }
+    // Capture/delegation also covers fields inside the Bootstrap edit modal.
+    document.addEventListener('input', function (event) {
+        if (event.target.matches('input[name="basePrice"],input[name="salePrice"]')) validateSale(event.target.form, false);
+    }, true);
+    document.addEventListener('change', function (event) {
+        if (event.target.matches('input[name="basePrice"],input[name="salePrice"]')) validateSale(event.target.form, false);
+    }, true);
+    document.addEventListener('submit', function (event) {
+        if (!validateSale(event.target, false)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            var sale = event.target.querySelector('input[name="salePrice"]');
+            if (sale) sale.reportValidity();
+        }
+    }, true);
+    document.querySelectorAll('form').forEach(function (form) { validateSale(form, false); });
+})();
+</script>
 <jsp:include page="/views/components/footer.jsp" />

@@ -14,6 +14,8 @@ public class SpecVga {
     private String pcieInterface;
     private Integer hdmiPorts;
     private Integer displayportPorts;
+    private String hdmiVersion;
+    private String displayportVersion;
     private String status;
 
     public SpecVga() {}
@@ -50,6 +52,10 @@ public class SpecVga {
 
     public Integer getDisplayportPorts() { return displayportPorts; }
     public void setDisplayportPorts(Integer displayportPorts) { this.displayportPorts = displayportPorts; }
+    public String getHdmiVersion() { return hdmiVersion; }
+    public void setHdmiVersion(String hdmiVersion) { this.hdmiVersion = hdmiVersion; }
+    public String getDisplayportVersion() { return displayportVersion; }
+    public void setDisplayportVersion(String displayportVersion) { this.displayportVersion = displayportVersion; }
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }

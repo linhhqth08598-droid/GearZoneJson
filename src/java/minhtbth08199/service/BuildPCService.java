@@ -45,7 +45,7 @@ public class BuildPCService {
         // sale_price = 0/null means no active sale; keep the same price rule as PC recommendation.
         double price = part.getSalePrice() != null && part.getSalePrice() > 0
                 ? part.getSalePrice() : (part.getBasePrice() == null ? 0d : part.getBasePrice());
-        try { details.removeOtherPartsInCategory(buildId, part.getCategoryId(), partId); details.upsert(buildId, partId, quantity, price); builds.updateTotal(buildId); refreshCompatibility(buildId); return builds.findById(buildId); }
+        try { if (part.getCategoryId() != 5) details.removeOtherPartsInCategory(buildId, part.getCategoryId(), partId); details.upsert(buildId, partId, quantity, price); builds.updateTotal(buildId); refreshCompatibility(buildId); return builds.findById(buildId); }
         catch (Exception e) { throw new IllegalStateException("Không thể cập nhật cấu hình", e); }
     }
     public PcBuilds removePart(int buildId, int partId) {
@@ -68,7 +68,7 @@ public class BuildPCService {
                 ? replacement.getSalePrice() : (replacement.getBasePrice() == null ? 0d : replacement.getBasePrice());
         try {
             if (oldPartId > 0) details.remove(buildId, oldPartId);
-            details.removeOtherPartsInCategory(buildId, replacement.getCategoryId(), newPartId);
+            if (replacement.getCategoryId() != 5) details.removeOtherPartsInCategory(buildId, replacement.getCategoryId(), newPartId);
             details.upsert(buildId, newPartId, quantity, price);
             builds.updateTotal(buildId);
             refreshCompatibility(buildId);
@@ -139,6 +139,16 @@ public class BuildPCService {
         Map<String, Integer> ids = compatibilityIds(selected);
         String key = compatibilityKey(categoryId);
         res.errorsBefore = compatibility.checkBuild(ids).getErrors().size();
+        if (categoryId == 5 || categoryId == 6) {
+            String prefix = categoryId == 5 ? "ssd" : "hdd";
+            for (Map.Entry<String, Integer> entry : ids.entrySet()) {
+                if (entry.getValue() != null && entry.getValue() == cur.getPartId()
+                        && (entry.getKey().equals(prefix) || entry.getKey().matches(prefix + "\\d+"))) {
+                    key = entry.getKey();
+                    break;
+                }
+            }
+        }
 
         Double maxPrice = null;
         Integer minPerf = null;
@@ -199,8 +209,12 @@ public class BuildPCService {
 
     private Map<String, Integer> compatibilityIds(List<BuildPartItem> selected) {
         Map<String, Integer> ids = new HashMap<>();
+        int ssdIndex = 0, hddIndex = 0;
         for (BuildPartItem item : selected) {
-            String key = compatibilityKey(item.getCategoryId());
+            int category = item.getCategoryId();
+            if (category == 5) { String key = ssdIndex == 0 ? "ssd" : "ssd" + ssdIndex; ssdIndex++; ids.put(key, item.getPartId()); ids.put(key + "Qty", item.getQuantity()); continue; }
+            if (category == 6) { String key = hddIndex == 0 ? "hdd" : "hdd" + hddIndex; hddIndex++; ids.put(key, item.getPartId()); ids.put(key + "Qty", item.getQuantity()); continue; }
+            String key = compatibilityKey(category);
             if (key != null) ids.put(key, item.getPartId());
         }
         return ids;
@@ -282,15 +296,7 @@ public class BuildPCService {
     }
 
     private void refreshCompatibility(int buildId) {
-        Map<String, Integer> ids = new HashMap<>();
-        for (BuildPartItem item : parts.findSelectedByBuildId(buildId)) {
-            String key = switch (item.getCategoryId()) {
-                case 1 -> "cpu"; case 2 -> "main"; case 3 -> "ram";
-                case 4 -> "vga"; case 5 -> "ssd"; case 6 -> "hdd"; case 7 -> "psu"; case 8 -> "case";
-                case 9 -> "cooler"; case 10 -> "monitor"; default -> null;
-            };
-            if (key != null) ids.put(key, item.getPartId());
-        }
+        Map<String, Integer> ids = compatibilityIds(parts.findSelectedByBuildId(buildId));
         CompatibilityResult result = compatibility.checkBuild(ids);
         builds.updateCompatibility(buildId, result.isCompatible());
     }

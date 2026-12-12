@@ -39,6 +39,10 @@ public class RecommendPCServlet extends HttpServlet {
 
     @Override protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         setOptions(request);
+        if ("optimizeBudgetOption".equals(request.getParameter("action"))) {
+            optimizeRecommendationBudget(request, response);
+            return;
+        }
         if ("chooseOption".equals(request.getParameter("action"))) {
             chooseRecommendation(request, response);
             return;
@@ -130,6 +134,47 @@ public class RecommendPCServlet extends HttpServlet {
     }
 
     @SuppressWarnings("unchecked")
+    private void optimizeRecommendationBudget(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+        HttpSession session = request.getSession();
+        Object pending = session.getAttribute("pendingRecommendationOptions");
+        try {
+            int index = Integer.parseInt(request.getParameter("optionIndex"));
+            if (!(pending instanceof List<?> list) || index < 0 || index >= list.size()
+                    || !(list.get(index) instanceof RecommendationOption option)) {
+                throw new IllegalArgumentException("Phương án gợi ý đã hết hạn. Hãy gửi lại nhu cầu.");
+            }
+            double targetBudget = parseBudget(request.getParameter("targetBudget"));
+            if (!Double.isFinite(targetBudget) || targetBudget < 3_000_000 || targetBudget > 500_000_000)
+                throw new IllegalArgumentException("Ngân sách tối ưu phải từ 3 triệu đến 500 triệu đồng.");
+            List<fourSome.model.Parts> optimizedParts = recommend.recommend(targetBudget, option.getPurpose(), "cost",
+                    option.getGame(), option.getRamGb(), option.getRefreshRateHz(), option.getGameIds(),
+                    option.getResolution(), option.getGraphicsPreset(), option.getStorageGb(), option.isWantsRgb(), option.getDesignStyle());
+            double total = optimizedParts.stream().mapToDouble(recommend::price).sum();
+            if (optimizedParts.isEmpty() || total > targetBudget + 0.01)
+                throw new IllegalArgumentException("Kho hiện tại chưa có phương án đầy đủ trong ngân sách vừa nhập.");
+            RecommendationOption optimized = new RecommendationOption("cost", "Tối ưu theo ngân sách", optimizedParts,
+                    targetBudget, option.getPurpose(), option.getGame(), option.getRamGb(), option.getRefreshRateHz(),
+                    option.getGameIds(), option.getResolution(), option.getGraphicsPreset(), option.getStorageGb(),
+                    option.isWantsRgb(), option.getDesignStyle(), total);
+            List<RecommendationOption> updated = new ArrayList<>();
+            for (Object item : list) updated.add((RecommendationOption) item);
+            updated.set(index, optimized);
+            session.setAttribute("pendingRecommendationOptions", updated);
+            request.setAttribute("recommendationOptions", updated);
+            request.setAttribute("optimizedMessage", "Đã điều chỉnh phương án theo ngân sách " + Math.round(targetBudget) + " ₫.");
+            request.getRequestDispatcher("/views/minhtbth08199/buildpc/recommend.jsp").forward(request, response);
+        } catch (IllegalArgumentException ex) {
+            request.setAttribute("error", ex.getMessage());
+            if (pending instanceof List<?>) request.setAttribute("recommendationOptions", pending);
+            request.getRequestDispatcher("/views/minhtbth08199/buildpc/recommend.jsp").forward(request, response);
+        } catch (RuntimeException ex) {
+            request.setAttribute("error", "Không thể tối ưu theo ngân sách vừa nhập. Vui lòng thử mức ngân sách khác.");
+            if (pending instanceof List<?>) request.setAttribute("recommendationOptions", pending);
+            request.getRequestDispatcher("/views/minhtbth08199/buildpc/recommend.jsp").forward(request, response);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
     private void chooseRecommendation(HttpServletRequest request, HttpServletResponse response) throws IOException {
         HttpSession session = request.getSession();
         Object pending = session.getAttribute("pendingRecommendationOptions");
@@ -182,7 +227,7 @@ public class RecommendPCServlet extends HttpServlet {
             int category = part.getCategoryId() == null ? 0 : part.getCategoryId();
             String key = switch (category) {
                 case 1 -> "cpu"; case 2 -> "main"; case 3 -> "ram"; case 4 -> "vga";
-                case 7 -> "psu"; case 8 -> "case"; case 9 -> "cooler"; default -> null;
+                case 5 -> "ssd"; case 6 -> "hdd"; case 7 -> "psu"; case 8 -> "case"; case 9 -> "cooler"; case 10 -> "monitor"; default -> null;
             };
             if (key != null) compatibilityIds.put(key, part.getPartId());
             total += recommend.price(part);
@@ -310,7 +355,15 @@ public class RecommendPCServlet extends HttpServlet {
             throw new IllegalArgumentException("Vui lòng nhập ngân sách hợp lệ.");
         }
         String cleaned = raw.trim().replaceAll("[\\s.,_₫đĐ]", "");
-        return Double.parseDouble(cleaned);
+        try {
+            double value = Double.parseDouble(cleaned);
+            if (!Double.isFinite(value)) {
+                throw new IllegalArgumentException("Ngân sách phải là số hợp lệ.");
+            }
+            return value;
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException("Ngân sách phải là số hợp lệ, từ 3 triệu đến 500 triệu đồng.");
+        }
     }
 
     private String normalizeGameChoice(String raw) {

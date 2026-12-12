@@ -201,7 +201,7 @@
 <c:if test="${not empty build}"><script>
     const ctx = '${pageContext.request.contextPath}', buildId =${build.buildId};
     const slots = [{id: 1, name: 'CPU', icon: 'fa-microchip', required: true}, {id: 2, name: 'Mainboard', icon: 'fa-server', required: true}, {id: 3, name: 'RAM', icon: 'fa-memory', required: true}, {id: 4, name: 'Card đồ họa', icon: 'fa-gamepad', required: true}, {id: 5, name: 'SSD', icon: 'fa-hard-drive', required: true}, {id: 6, name: 'HDD', icon: 'fa-database'}, {id: 7, name: 'Nguồn (PSU)', icon: 'fa-bolt', required: true}, {id: 8, name: 'Vỏ máy (Case)', icon: 'fa-box', required: true}, {id: 9, name: 'Tản nhiệt', icon: 'fa-fan'}, {id: 10, name: 'Màn hình', icon: 'fa-display'}, {id: 11, name: 'Phụ kiện gaming', icon: 'fa-keyboard'}];
-    let selected = {}, activeSlot = null, modal, searchTimer = null, partsRequestSeq = 0;
+    let selected = {}, selectedStorage = [], activeSlot = null, modal, searchTimer = null, partsRequestSeq = 0;
     const money = v => new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 0}).format(v || 0) + ' ₫';
     function el(t, c, x) {
         let e = document.createElement(t);
@@ -217,8 +217,30 @@
         let n = 0;
         slots.forEach(s => {
             let i = selected[s.id];
-            if (i && s.required)
-                n++;
+            if (s.id === 5) {
+                const items = selectedStorage || [];
+                if (items.length && s.required) n++;
+                let col = el('div', 'col-md-6'), card = el('div', 'component-card p-3'), head = el('div', 'd-flex gap-3 align-items-start'), icon = el('div', 'component-icon');
+                icon.innerHTML = '<i class="fas ' + s.icon + '"></i>';
+                let info = el('div', 'flex-grow-1');
+                info.append(el('div', 'name', s.name + ' *'), el('div', 'selection text-truncate', items.length ? items.length + ' ổ lưu trữ đã chọn' : 'Chưa chọn ổ lưu trữ'));
+                head.append(icon, info); card.append(head);
+                items.forEach(item => {
+                    let line = el('div', 'd-flex justify-content-between align-items-center gap-2 border-top mt-2 pt-2');
+                    let label = el('div', 'small flex-grow-1', item.name + ' · ' + money(item.price * item.quantity) + ' · SL ' + item.quantity);
+                    if (item.stockShortage || item.availableQuantity < item.quantity) label.classList.add('text-danger');
+                    let rm = el('button', 'btn btn-sm btn-outline-secondary', 'Xóa'); rm.type = 'button';
+                    rm.onclick = ev => { ev.stopPropagation(); removePart(item.id); };
+                    line.append(label, rm); card.append(line);
+                });
+                let foot = el('div', 'd-flex justify-content-between align-items-center mt-3 pt-2 border-top');
+                const sum = items.reduce((v, item) => v + item.price * item.quantity, 0);
+                foot.append(el('small', items.length ? 'text-danger fw-bold' : 'text-muted', items.length ? money(sum) : 'Chọn ổ lưu trữ'));
+                let add = el('button', 'btn btn-sm btn-gear', '+ Thêm ổ cứng'); add.type = 'button';
+                add.onclick = ev => { ev.stopPropagation(); openPicker(s); }; foot.append(add); card.append(foot);
+                card.onclick = () => openPicker(s); col.append(card); root.append(col); return;
+            }
+            if (i && s.required) n++;
             let col = el('div', 'col-md-6'), card = el('div', 'component-card p-3'), head = el('div', 'd-flex gap-3 align-items-start'), icon = el('div', 'component-icon');
             icon.innerHTML = '<i class="fas ' + s.icon + '"></i>';
             let info = el('div', 'flex-grow-1');
@@ -280,7 +302,7 @@
         box.replaceChildren();
         box.className = 'alert small py-2 ' + (errors.length ? 'alert-danger'
                 : missingRequired.length ? 'alert-info'
-                : warnings.length ? 'alert-warning' : 'alert-success');
+                : (warnings.length || !inventoryReady) ? 'alert-warning' : 'alert-success');
         errors.forEach(x => box.append(el('div', 'mb-1', 'Không tương thích: ' + x)));
         if (missingRequired.length) {
             box.append(el('div', 'mb-1 fw-semibold',
@@ -324,7 +346,11 @@
     }
     function state(d) {
         selected = {};
-        d.items.forEach(x => selected[x.categoryId] = x);
+        selectedStorage = [];
+        d.items.forEach(x => {
+            if (x.categoryId === 5) { selectedStorage.push(x); if (!selected[5]) selected[5] = x; }
+            else selected[x.categoryId] = x;
+        });
         document.getElementById('total').textContent = money(d.totalPrice);
         showCompatibility(d.compatibility, d.inventoryReady);
         showBudgetAnalysis(d);
@@ -511,9 +537,11 @@
                     a.append(input);
                     q = input
                 }
-                let b = el('button', 'btn btn-sm btn-gear', 'Chọn');
-                b.type = 'button';
-                b.onclick = () => choose(p.id, q.value);
+                let selectable = p.selectable !== false && Number(p.availableQuantity || 0) > 0;
+                info.append(el('div', selectable ? 'text-success small' : 'text-danger small fw-bold', (p.stockStatus || (selectable ? 'Còn hàng' : 'Hết hàng')) + ' · khả dụng ' + Number(p.availableQuantity || 0)));
+                let b = el('button', selectable ? 'btn btn-sm btn-gear' : 'btn btn-sm btn-outline-secondary', selectable ? 'Chọn' : 'Hết hàng');
+                b.type = 'button'; b.disabled = !selectable;
+                if (selectable) b.onclick = () => choose(p.id, q.value);
                 a.append(b);
                 row.append(info, a);
                 l.append(row)

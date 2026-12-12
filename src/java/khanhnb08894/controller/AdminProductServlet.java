@@ -567,15 +567,19 @@ public class AdminProductServlet extends HttpServlet {
                 String pcieIf = trimOrEmpty(request.getParameter("pcieInterface"));
                 int hdmi = FormInput.parseInt(request.getParameter("hdmiPorts"), "Số cổng HDMI", 0, 10);
                 int dp = FormInput.parseInt(request.getParameter("displayportPorts"), "Số cổng DisplayPort", 0, 10);
+                String hdmiVersion = trimOrEmpty(request.getParameter("hdmiVersion"));
+                String displayportVersion = trimOrEmpty(request.getParameter("displayportVersion"));
                 if (gpuChipset.isEmpty() || vramType.isEmpty() || powerConn.isEmpty() || pcieIf.isEmpty()) {
                     throw new IllegalArgumentException("Vui lòng nhập đầy đủ thông số VGA/GPU.");
                 }
+                if ((hdmi > 0 && hdmiVersion.isEmpty()) || (dp > 0 && displayportVersion.isEmpty()))
+                    throw new IllegalArgumentException("Vui lòng nhập phiên bản cho từng cổng xuất hình VGA đang có.");
                 if (isUpdate) {
-                    if (!vgaDAO.updateFull(partId, gpuChipset, vram, vramType, recPsu, tgp, powerConn, lengthMm, pcieIf, hdmi, dp)) {
-                        requireSpecWrite(vgaDAO.insertFull(partId, gpuChipset, vram, vramType, recPsu, tgp, powerConn, lengthMm, pcieIf, hdmi, dp), "VGA", partId);
+                    if (!vgaDAO.updateFull(partId, gpuChipset, vram, vramType, recPsu, tgp, powerConn, lengthMm, pcieIf, hdmi, dp, hdmiVersion, displayportVersion)) {
+                        requireSpecWrite(vgaDAO.insertFull(partId, gpuChipset, vram, vramType, recPsu, tgp, powerConn, lengthMm, pcieIf, hdmi, dp, hdmiVersion, displayportVersion), "VGA", partId);
                     }
                 } else {
-                    requireSpecWrite(vgaDAO.insertFull(partId, gpuChipset, vram, vramType, recPsu, tgp, powerConn, lengthMm, pcieIf, hdmi, dp), "VGA", partId);
+                    requireSpecWrite(vgaDAO.insertFull(partId, gpuChipset, vram, vramType, recPsu, tgp, powerConn, lengthMm, pcieIf, hdmi, dp, hdmiVersion, displayportVersion), "VGA", partId);
                 }
             } else if (categoryId == 5 || categoryId == 6) {
                 String storageType = request.getParameter("storageType");
@@ -654,6 +658,8 @@ public class AdminProductServlet extends HttpServlet {
                     int dp = parseOrDefault(request.getParameter("displayportPorts"), 1);
                     String hdmiVer = request.getParameter("hdmiVersion");
                     String dpVer = request.getParameter("displayportVersion");
+                    if ((hdmi > 0 && trimOrEmpty(hdmiVer).isEmpty()) || (dp > 0 && trimOrEmpty(dpVer).isEmpty()))
+                        throw new IllegalArgumentException("Vui lòng nhập phiên bản HDMI/DisplayPort của màn hình.");
                     if (isUpdate) {
                         if (!monitorDAO.updateFull(partId, screenSize.trim(), res, hz, panel, respMs, sync, hdmi, dp, hdmiVer, dpVer)) {
                             requireSpecWrite(monitorDAO.insertFull(partId, screenSize.trim(), res, hz, panel, respMs, sync, hdmi, dp, hdmiVer, dpVer), "Monitor", partId);
@@ -782,13 +788,14 @@ public class AdminProductServlet extends HttpServlet {
                 {"vramType", "Loại VRAM"}, {"recommendedPsuWatts", "Nguồn đề xuất"},
                 {"tgpWatts", "TGP"}, {"lengthMm", "Chiều dài card"},
                 {"powerConnectors", "Đầu cấp nguồn"}, {"pcieInterface", "Giao tiếp PCIe"},
-                {"hdmiPorts", "Số cổng HDMI"}, {"displayportPorts", "Số cổng DisplayPort"}
+                {"hdmiPorts", "Số cổng HDMI"}, {"displayportPorts", "Số cổng DisplayPort"},
+                {"hdmiVersion", "Phiên bản HDMI VGA"}, {"displayportVersion", "Phiên bản DisplayPort VGA"}
             }; break;
             case 5: case 6: req = new String[][]{{"capacityGb", "Dung lượng ổ cứng"}}; break;
             case 7: req = new String[][]{{"wattage", "Công suất nguồn"}}; break;
-            case 8: req = new String[][]{{"caseFormFactor", "Mainboard hỗ trợ"}}; break;
-            case 9: req = new String[][]{{"coolerType", "Loại tản"}}; break;
-            case 10: req = new String[][]{{"screenSize", "Kích thước màn hình"}}; break;
+            case 8: req = new String[][]{{"caseFormFactor", "Mainboard hỗ trợ"}, {"maxVgaLengthMm", "Chiều dài VGA tối đa"}, {"maxCpuCoolerHeightMm", "Chiều cao tản tối đa"}}; break;
+            case 9: req = new String[][]{{"coolerType", "Loại tản"}, {"heightMm", "Chiều cao tản"}, {"supportedSockets", "Socket hỗ trợ"}}; break;
+            case 10: req = new String[][]{{"screenSize", "Kích thước màn hình"}, {"hdmiPorts", "Số cổng HDMI"}, {"displayportPorts", "Số cổng DisplayPort"}, {"hdmiVersion", "Phiên bản HDMI màn hình"}, {"displayportVersion", "Phiên bản DisplayPort màn hình"}}; break;
             case 11: req = new String[][]{{"gearType", "Loại thiết bị"}}; break;
             default: return;
         }
@@ -1029,6 +1036,11 @@ public class AdminProductServlet extends HttpServlet {
                 }
             }
         }catch(Exception e){e.printStackTrace();}
+
+        for(Integer pid:ids){
+            List<String> videos=mediaDAO.getVideosByPartId(pid);
+            if(videos!=null&&!videos.isEmpty())specByPart.computeIfAbsent(pid,k->new java.util.HashMap<>()).put("video_url",videos.get(0));
+        }
 
         boolean firstPart = true;
         for (Integer pid : ids) {
