@@ -41,5 +41,8 @@ RUN cd webapps/ROOT && jar -xf /tmp/ROOT.war && rm /tmp/ROOT.war
 # Tạo sẵn thư mục dữ liệu
 RUN mkdir -p /usr/local/tomcat/GearZoneDataJson
 
+# Tắt hẳn cổng shutdown 8005 ngay trong bước build image
+RUN sed -i 's/port="8005"/port="-1"/g' /usr/local/tomcat/conf/server.xml
+
 # Chạy trực tiếp bằng /bin/sh: tạo 3 file .properties, đổi port Tomcat và khởi động catalina.sh
-CMD ["/bin/sh", "-c", "printf '%s\\n' \"$EMAIL_PROPERTIES\" > /usr/local/tomcat/webapps/ROOT/WEB-INF/classes/email.properties && printf '%s\\n' \"$GITHUB_PROPERTIES\" > /usr/local/tomcat/webapps/ROOT/WEB-INF/classes/github.properties && printf '%s\\n' \"$PAYOS_PROPERTIES\" > /usr/local/tomcat/webapps/ROOT/WEB-INF/classes/payos.properties && sed -i \"s/<Connector port=\\\"8080\\\"/<Connector port=\\\"${PORT:-8080}\\\"/g\" /usr/local/tomcat/conf/server.xml && exec catalina.sh run"]
+CMD ["/bin/sh", "-c", "printf '%s\\n' \"$EMAIL_PROPERTIES\" > /usr/local/tomcat/webapps/ROOT/WEB-INF/classes/email.properties && printf '%s\\n' \"$GITHUB_PROPERTIES\" > /usr/local/tomcat/webapps/ROOT/WEB-INF/classes/github.properties && printf '%s\\n' \"$PAYOS_PROPERTIES\" > /usr/local/tomcat/webapps/ROOT/WEB-INF/classes/payos.properties && sed -i \"s/port=\\\"8080\\\"/port=\\\"${PORT:-8080}\\\"/g\" /usr/local/tomcat/conf/server.xml && exec catalina.sh run"]
