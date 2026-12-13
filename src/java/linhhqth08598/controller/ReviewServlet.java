@@ -91,9 +91,14 @@ public class ReviewServlet extends HttpServlet {
         review.setPartId(partId);
         String oid = request.getParameter("orderId");
         if (oid != null && oid.matches("\\d+")) review.setOrderId(Integer.parseInt(oid));
-        review.setQualityRating(Double.parseDouble(request.getParameter("qualityRating"))); // giữ nguyên 4.5 (decimal(2,1))
+        String quality = request.getParameter("qualityRating");
+        try { review.setQualityRating(quality == null || quality.isBlank() ? 0d : Double.parseDouble(quality)); }
+        catch (NumberFormatException invalid) { review.setQualityRating(0d); }
         String perf = request.getParameter("performanceRating");
-        if (perf != null && perf.matches("[1-5]")) review.setPerformanceRating(Integer.parseInt(perf));
+        if (perf != null && !perf.isBlank()) {
+            try { review.setPerformanceRating(Integer.parseInt(perf.trim())); }
+            catch (NumberFormatException invalid) { review.setPerformanceRating(0); }
+        }
         review.setComment(request.getParameter("comment"));
 
         String base64Image = null;

@@ -765,7 +765,7 @@ public class OrderService {
             int orderId=uow.insert("orders","order_id",order);
             for(int[] line:quantities){
                 int part=line[0],qty=line[1];
-                if(!inventory.reserve(uow,part,qty,orderId)){result.error="Sản phẩm "+names.get(part)+" không đủ tồn kho (còn "+inventory.getAvailable(uow,part)+").";return result;}
+                if(!inventory.reserve(uow,part,qty,orderId)){result.error="Sản phẩm "+names.get(part)+" không đủ tồn kho (cần "+qty+", còn khả dụng "+inventory.getAvailable(uow,part)+").";return result;}
                 JsonObject oi=new JsonObject();oi.addProperty("order_id",orderId);oi.addProperty("part_id",part);oi.addProperty("quantity",qty);
                 putMoney(oi,"unit_price",prices.get(part)[0]);putMoney(oi,"cost_price",prices.get(part)[1]);oi.addProperty("status","ACTIVE");
                 uow.insert("order_items","order_item_id",oi);

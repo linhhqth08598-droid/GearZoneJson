@@ -39,7 +39,7 @@ public class AdminPromotionServlet extends HttpServlet {
                 } catch (NumberFormatException e) { tab = "coupons"; }
                 if (!"usage".equals(tab)) request.setAttribute("coupons", service.listCoupons());
                 break;
-            case "broadcast": break;
+            case "broadcast": request.setAttribute("qaRecipients", service.listQaRecipients()); break;
             default: tab = "coupons"; request.setAttribute("coupons", service.listCoupons());
         }
         if ("coupons".equals(tab) || "promotions".equals(tab)) {
@@ -102,8 +102,18 @@ public class AdminPromotionServlet extends HttpServlet {
                 }
                 case "broadcast": {
                     tab = "broadcast";
-                    int n = service.broadcast(request.getParameter("title"), request.getParameter("content"));
-                    if (n < 0) err = "Vui lòng nhập tiêu đề và nội dung!"; else { ok = "Đã gửi thông báo khuyến mãi đến " + n + " khách hàng."; log(adminId, "PROMOTION_BROADCAST", null, ok); }
+                    String scope = request.getParameter("recipientScope");
+                    if ("QA".equalsIgnoreCase(scope)) {
+                        int qaUserId = Integer.parseInt(request.getParameter("qaUserId"));
+                        int n = service.broadcastToQaUser(request.getParameter("title"), request.getParameter("content"), qaUserId);
+                        if (n == -1) err = "Vui lòng nhập tiêu đề và nội dung!";
+                        else if (n == -2) err = "Chỉ được gửi riêng tới một tài khoản khách hàng QA đang hoạt động.";
+                        else if (n == 0) err = "Không gửi được thông báo tới tài khoản QA đã chọn.";
+                        else { ok = "Đã gửi thông báo IN-APP riêng tới tài khoản QA #" + qaUserId + ". Không gửi email và không phát tới khách hàng khác."; log(adminId, "PROMOTION_BROADCAST_QA", qaUserId, ok); }
+                    } else {
+                        int n = service.broadcast(request.getParameter("title"), request.getParameter("content"));
+                        if (n < 0) err = "Vui lòng nhập tiêu đề và nội dung!"; else { ok = "Đã gửi thông báo khuyến mãi đến " + n + " khách hàng."; log(adminId, "PROMOTION_BROADCAST", null, ok); }
+                    }
                     break;
                 }
                 default: err = "Thao tác không hợp lệ!";

@@ -191,7 +191,15 @@
                     <div class="col-md-4"><input type="text" name="chipset" placeholder="Chipset (VD: B760, Z790)" class="form-control"/></div>
                     <div class="col-md-4"><select name="formFactor" class="form-select"><option value="">-- Form Factor --</option><option value="ATX">ATX</option><option value="M-ATX">mATX</option><option value="ITX">ITX</option><option value="E-ATX">E-ATX</option></select></div>
                     <div class="col-md-6 mt-2"><select name="ramStandard" class="form-select"><option value="">-- Chuẩn RAM Mainboard --</option><option value="DDR4">DDR4</option><option value="DDR5">DDR5</option></select></div>
-                    <div class="col-md-6 mt-2"><input type="number" name="ramSlots" placeholder="Số khe RAM" class="form-control"/></div>
+                    <div class="col-md-6 mt-2"><input type="number" name="ramSlots" placeholder="Số khe RAM" class="form-control"/>
+                    <div class="col-md-3 mt-2"><input type="number" name="maxRamSpeedMhz" min="1" placeholder="RAM t?i ?a (MHz)" class="form-control"/></div>
+                    <div class="col-md-3 mt-2"><input type="number" name="maxRamCapacityGb" min="1" placeholder="RAM t?i ?a (GB)" class="form-control"/></div>
+                    <div class="col-md-3 mt-2"><input type="number" name="m2SlotsCount" min="0" max="20" placeholder="Số khe M.2" class="form-control"/></div>
+                    <div class="col-md-3 mt-2"><select name="supportsNvme" class="form-select"><option value="">-- NVMe --</option><option value="true">Có hỗ trợ NVMe</option><option value="false">Không hỗ trợ NVMe</option></select></div>
+                    <div class="col-md-3 mt-2"><input type="number" name="sataPortsCount" min="0" max="30" placeholder="S? c?ng SATA" class="form-control"/></div>
+                    <div class="col-md-3 mt-2"><input type="text" name="pcieGeneration" placeholder="PCIe Gen (VD: 4.0 / 5.0)" class="form-control"/></div>
+                    <div class="col-md-6 mt-2"><input type="text" name="cpuPowerConnectors" placeholder="Đầu cấp nguồn CPU (VD: 8+4 pin)" class="form-control"/></div>
+                    <div class="col-md-6 mt-2"><input type="text" name="supportedCpuGenerations" placeholder="Thế hệ CPU hỗ trợ" class="form-control"/></div></div>
                 </div>
             </div>
 
@@ -390,7 +398,7 @@
                 </div>
                 <div class="col-md-8">
                     <label class="form-label fw-semibold">URL video giới thiệu (YouTube / MP4, không tải file):</label>
-                    <input type="url" name="videoUrl" class="form-control" maxlength="2000" placeholder="https://www.youtube.com/watch?v=... hoặc https://.../video.mp4"/>
+                    <input type="url" name="videoUrl" class="form-control" maxlength="2000" value="<c:out value='${editVideoUrl}'/>" placeholder="https://www.youtube.com/watch?v=... hoặc https://.../video.mp4"/>
                 </div>
             </div>
 
@@ -440,8 +448,8 @@
   if(field.type==='checkbox'||field.type==='hidden')return;
   var wrapper=field.closest('[class*="col-"]')||field.parentElement;if(!wrapper||wrapper.querySelector(':scope > label'))return;
   var label=document.createElement('label');label.className='form-label small text-muted mb-1';
-  label.textContent=field.getAttribute('data-label')||field.getAttribute('placeholder')||({socketId:'Socket',cores:'Số nhân (Cores)',threads:'Số luồng (Threads)',wattage:'Công suất (W)',efficiencyRating:'Chứng nhận hiệu suất',modularType:'Loại cáp nguồn'}[field.name]||field.name);
-  if(['cores','threads','baseClock','boostClock','tdp','supportedRamType','benchmarkScore','chipset','formFactor','ramStandard','ramSlots'].indexOf(field.name)>=0){label.innerHTML=label.textContent+' <span class="text-danger">*</span>';}
+  label.textContent=field.name==='socketId'?(field.closest('#mainboardSpecs')?'Socket Mainboard':'Socket CPU'):(field.getAttribute('data-label')||field.getAttribute('placeholder')||({cores:'Số nhân (Cores)',threads:'Số luồng (Threads)',wattage:'Công suất (W)',efficiencyRating:'Chứng nhận hiệu suất',modularType:'Loại cáp nguồn'}[field.name]||field.name));
+  if(['socketId','cores','threads','baseClock','boostClock','tdp','supportedRamType','benchmarkScore','chipset','formFactor','ramStandard','ramSlots'].indexOf(field.name)>=0){label.innerHTML=label.textContent+' <span class="text-danger">*</span>';}
   var anchor=field.parentElement&&field.parentElement.classList.contains('input-group')?field.parentElement:field;wrapper.insertBefore(label,anchor);
  });
 })();

@@ -162,6 +162,22 @@ public class CartService {
                 res.ok = false; res.message = "Không tìm thấy cấu hình của bạn!"; return res;
             }
             JsonArray parts = uow.table("parts"), inventory = uow.table("inventory");
+            // Validate the complete build before writing any cart rows; never add a partial build.
+            Map<Integer, Integer> requested = new LinkedHashMap<>();
+            for (JsonElement e : uow.table("pc_build_details")) {
+                JsonObject bd = e.getAsJsonObject();
+                if (intOr0(bd, "build_id") == buildId && "ACTIVE".equals(str(bd, "status"))) requested.merge(intOr0(bd, "part_id"), intOr0(bd, "quantity"), Integer::sum);
+            }
+            List<String> blocked = new ArrayList<>();
+            for (Map.Entry<Integer,Integer> entry : requested.entrySet()) {
+                JsonObject p = row(parts, "part_id", entry.getKey());
+                String name = p == null ? ("Linh kiện #" + entry.getKey()) : str(p, "part_name");
+                int currentQty = 0;
+                for (JsonElement ce : uow.table("cart_items")) { JsonObject c = ce.getAsJsonObject(); if (intOr0(c,"user_id")==userId && intOr0(c,"part_id")==entry.getKey() && "ACTIVE".equals(str(c,"status"))) currentQty += intOr0(c,"quantity"); }
+                int avail = available(inventory, entry.getKey());
+                if (p == null || !"ACTIVE".equals(str(p,"status")) || avail < currentQty + entry.getValue()) blocked.add(name + " (cần " + entry.getValue() + ", còn khả dụng " + Math.max(0, avail-currentQty) + ")");
+            }
+            if (!blocked.isEmpty()) { res.ok = false; res.shortages.addAll(blocked); res.message = "Không thể thêm cấu hình vì tồn kho không đủ: " + String.join("; ", blocked); return res; }
             int added = 0;
             for (JsonElement e : uow.table("pc_build_details")) {
                 JsonObject bd = e.getAsJsonObject();

@@ -189,6 +189,8 @@ public class AdminProductServlet extends HttpServlet {
                     Parts editPart = partsDAO.findById(editId);
                     if (editPart != null) {
                         request.setAttribute("editPart", editPart);
+                        List<String> existingVideos = mediaDAO.getVideosByPartId(editId);
+                        request.setAttribute("editVideoUrl", existingVideos == null || existingVideos.isEmpty() ? "" : existingVideos.get(0));
                     }
                 } catch (NumberFormatException ignored) {
                 }
@@ -781,8 +783,8 @@ public class AdminProductServlet extends HttpServlet {
         String[][] req;
         switch (categoryId) {
             case 1: req = new String[][]{{"socketId", "Socket CPU"}, {"cores", "Số nhân"}, {"threads", "Số luồng"}, {"baseClock", "Xung cơ bản"}, {"boostClock", "Xung tối đa"}, {"tdp", "TDP"}, {"supportedRamType", "Chuẩn RAM CPU hỗ trợ"}, {"benchmarkScore", "Điểm hiệu năng"}}; break;
-            case 2: req = new String[][]{{"socketId", "Socket Mainboard"}, {"chipset", "Chipset"}, {"formFactor", "Form Factor"}, {"ramStandard", "Chuẩn RAM"}, {"ramSlots", "Số khe RAM"}}; break;
-            case 3: req = new String[][]{{"ddrType", "Chuẩn RAM"}, {"capacityGb", "Dung lượng RAM"}}; break;
+            case 2: req = new String[][]{{"socketId","Socket Mainboard"},{"chipset","Chipset"},{"formFactor","Form Factor"},{"ramStandard","Chuẩn RAM"},{"ramSlots","Số khe RAM"},{"maxRamSpeedMhz","RAM tối đa (MHz)"},{"maxRamCapacityGb","RAM tối đa (GB)"},{"m2SlotsCount","Số khe M.2"},{"supportsNvme","Hỗ trợ NVMe"},{"pcieGeneration","PCIe generation"},{"sataPortsCount","Số cổng SATA"},{"supportedCpuGenerations","Thế hệ CPU hỗ trợ"}}; break;
+            case 3: req = new String[][]{{"ddrType","Chuẩn RAM"},{"capacityGb","Dung lượng RAM"},{"busSpeedMhz","Tốc độ Bus RAM"},{"moduleCount","Số thanh RAM"}}; break;
             case 4: req = new String[][]{
                 {"gpuChipset", "GPU Chipset"}, {"vramCapacityGb", "Dung lượng VRAM"},
                 {"vramType", "Loại VRAM"}, {"recommendedPsuWatts", "Nguồn đề xuất"},
@@ -791,8 +793,8 @@ public class AdminProductServlet extends HttpServlet {
                 {"hdmiPorts", "Số cổng HDMI"}, {"displayportPorts", "Số cổng DisplayPort"},
                 {"hdmiVersion", "Phiên bản HDMI VGA"}, {"displayportVersion", "Phiên bản DisplayPort VGA"}
             }; break;
-            case 5: case 6: req = new String[][]{{"capacityGb", "Dung lượng ổ cứng"}}; break;
-            case 7: req = new String[][]{{"wattage", "Công suất nguồn"}}; break;
+            case 5: case 6: req = new String[][]{{"storageType","Loại ổ cứng"},{"formFactor","Form Factor ổ cứng"},{"interface","Chuẩn giao tiếp ổ cứng"},{"capacityGb","Dung lượng ổ cứng"}}; break;
+            case 7: req = new String[][]{{"wattage","Công suất nguồn"},{"efficiencyRating","Chứng nhận hiệu suất"}}; break;
             case 8: req = new String[][]{{"caseFormFactor", "Mainboard hỗ trợ"}, {"maxVgaLengthMm", "Chiều dài VGA tối đa"}, {"maxCpuCoolerHeightMm", "Chiều cao tản tối đa"}}; break;
             case 9: req = new String[][]{{"coolerType", "Loại tản"}, {"heightMm", "Chiều cao tản"}, {"supportedSockets", "Socket hỗ trợ"}}; break;
             case 10: req = new String[][]{{"screenSize", "Kích thước màn hình"}, {"hdmiPorts", "Số cổng HDMI"}, {"displayportPorts", "Số cổng DisplayPort"}, {"hdmiVersion", "Phiên bản HDMI màn hình"}, {"displayportVersion", "Phiên bản DisplayPort màn hình"}}; break;
@@ -819,6 +821,32 @@ public class AdminProductServlet extends HttpServlet {
             String ram = trimOrEmpty(request.getParameter("ramStandard"));
             if (!"DDR4".equalsIgnoreCase(ram) && !"DDR5".equalsIgnoreCase(ram)) throw new IllegalArgumentException("Chuẩn RAM Mainboard chỉ được chọn DDR4 hoặc DDR5.");
             FormInput.parseInt(request.getParameter("ramSlots"), "Số khe RAM", 1, 16);
+        FormInput.parseInt(request.getParameter("maxRamSpeedMhz"), "RAM tối đa", 1, 20000);
+            FormInput.parseInt(request.getParameter("maxRamCapacityGb"), "Dung lượng RAM tối đa", 1, 2048);
+            FormInput.parseInt(request.getParameter("m2SlotsCount"), "Số khe M.2", 0, 20);
+            FormInput.parseInt(request.getParameter("sataPortsCount"), "Số cổng SATA", 0, 30);
+            if (!"true".equalsIgnoreCase(trimOrEmpty(request.getParameter("supportsNvme")))
+                    && !"false".equalsIgnoreCase(trimOrEmpty(request.getParameter("supportsNvme"))))
+                throw new IllegalArgumentException("Vui lòng chọn rõ Mainboard có hỗ trợ NVMe hay không.");
+}
+        else if (categoryId == 3) {
+            FormInput.parseInt(request.getParameter("capacityGb"), "Dung lượng RAM", 1, 2048);
+            FormInput.parseInt(request.getParameter("busSpeedMhz"), "Tốc độ Bus RAM", 1, 20000);
+            FormInput.parseInt(request.getParameter("moduleCount"), "Số thanh RAM", 1, 16);
+        } else if (categoryId == 5 || categoryId == 6) {
+            String expected = categoryId == 6 ? "HDD" : "SSD";
+            if (!expected.equalsIgnoreCase(trimOrEmpty(request.getParameter("storageType"))))
+                throw new IllegalArgumentException("Loại ổ cứng phải khớp danh mục " + expected + ".");
+            if (trimOrEmpty(request.getParameter("interface")).isEmpty() || trimOrEmpty(request.getParameter("formFactor")).isEmpty())
+                throw new IllegalArgumentException("Vui lòng nhập chuẩn giao tiếp và Form Factor ổ cứng.");
+        } else if (categoryId == 7) {
+            FormInput.parseInt(request.getParameter("wattage"), "Công suất nguồn", 50, 3000);
+        } else if (categoryId == 9) {
+            String coolerType = trimOrEmpty(request.getParameter("coolerType"));
+            if (!"AIR".equalsIgnoreCase(coolerType) && !"AIO_LIQUID".equalsIgnoreCase(coolerType))
+                throw new IllegalArgumentException("Loại tản nhiệt chỉ được là AIR hoặc AIO_LIQUID.");
+            if ("AIR".equalsIgnoreCase(coolerType))
+                FormInput.parseInt(request.getParameter("heightMm"), "Chiều cao tản nhiệt", 1, 500);
         }
     }
 
@@ -1036,6 +1064,12 @@ public class AdminProductServlet extends HttpServlet {
                 }
             }
         }catch(Exception e){e.printStackTrace();}
+
+        for (Parts part : partsList) {
+            if (part != null && part.getCategoryId() == 1 && part.getGamingPerformanceScore() != null) {
+                specByPart.computeIfAbsent(part.getPartId(), k -> new java.util.HashMap<>()).put("benchmark_score", String.valueOf(part.getGamingPerformanceScore()));
+            }
+        }
 
         for(Integer pid:ids){
             List<String> videos=mediaDAO.getVideosByPartId(pid);

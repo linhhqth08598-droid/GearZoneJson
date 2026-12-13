@@ -61,7 +61,10 @@ public class UpgradePCService {
         private List<String> purchaseList = new ArrayList<>();
         private List<Parts> purchaseParts = new ArrayList<>();
         private List<Parts> additionalSuggestedParts = new ArrayList<>();
+        private List<String> reusableComponents = new ArrayList<>();
 
+        public List<String> getReusableComponents() { return reusableComponents; }
+        public void setReusableComponents(List<String> values) { reusableComponents = values == null ? new ArrayList<>() : values; }
         public List<Parts> getAdditionalSuggestedParts() { return additionalSuggestedParts; }
         public void setAdditionalSuggestedParts(List<Parts> parts) { additionalSuggestedParts = parts == null ? new ArrayList<>() : parts; }
         public List<Parts> getPurchaseParts() { return purchaseParts; }
@@ -290,19 +293,14 @@ public class UpgradePCService {
             analysis.setBottleneckSummary("CPU (" + cpuScore + ") và VGA (" + vgaScore + ") tương đối cân bằng; ưu tiên nâng cấp " + categoryLabel(bottleneckCat) + " theo ngân sách.");
         }
         analysis.setBottleneckCategory(categoryLabel(bottleneckCat));
-        // Linh kien o nhom nghen co chai la doi tuong can nang cap, khong liet ke vao danh sach tai su dung.
-        for (Map.Entry<Integer, Parts> e : map.entrySet()) {
-            if (e.getKey() != bottleneckCat) {
-                analysis.getReusableComponents().add(categoryLabel(e.getKey()) + ": " + e.getValue().getPartName());
-            }
-        }
-
+        // Danh sách tái sử dụng được tính riêng cho từng phương án sau khi áp dụng toàn bộ linh kiện thay thế.
         double budget = pc.getUpgradeBudget() != null ? pc.getUpgradeBudget() : 0.0;
         List<UpgradeRecommendations> savedRecs = recDAO.findByCurrentPcId(pc.getCurrentPcId());
         List<UpgradePlanOption> plans = buildPlanOptions(pc, map, bottleneckCat, budget, totalScore);
         for (UpgradePlanOption opt : plans) {
             populatePurchaseList(opt, map);
         }
+        if (budget > 0) plans.removeIf(opt -> opt.getEstimatedCost() > budget + 0.01);
         for (UpgradePlanOption opt : plans) {
             for (UpgradeRecommendations r : savedRecs) {
                 if (opt.getPlanType().equalsIgnoreCase(r.getPlanType())) {
@@ -338,9 +336,11 @@ public class UpgradePCService {
             else{JsonObject r=JsonTableAccess.find(rams,"part_id",ram.getPartId());if(r==null)analysis.getCapacityUpgradeNotes().add("UC182: Thiếu thông số RAM.");
                 else{int q=pc.getCurrentRamQuantity()==null?1:Math.max(1,pc.getCurrentRamQuantity()),installed=jInt(r,"capacity_gb")*q,used=jInt(r,"module_count")*q;String ddr=jStr(b,"ram_standard"),rd=jStr(r,"ddr_type");
                     analysis.getCapacityUpgradeNotes().add(ddr==null||!ddr.equalsIgnoreCase(rd==null?"":rd)?"UC182: Chuẩn RAM không tương thích Mainboard.":"UC182: RAM đang dùng "+installed+"/"+max+" GB và "+used+"/"+slots+" khe.");}}
-            Parts disk=map.get(5);if(disk==null)analysis.getCapacityUpgradeNotes().add("UC185: Chưa có ổ lưu trữ hiện tại.");
-            else{JsonObject x=JsonTableAccess.find(storages,"part_id",disk.getPartId());if(x==null)analysis.getCapacityUpgradeNotes().add("UC185: Thiếu thông số ổ lưu trữ.");
-                else analysis.getCapacityUpgradeNotes().add((sata>0||m2>0&&nvme)?"UC185: Mainboard có cổng lưu trữ; cần kiểm tra khe còn trống trước khi nâng cấp.":"UC185: Chưa xác định được cổng lưu trữ phù hợp.");}
+            Parts disk=map.get(5);int installedM2=0;String diskLabel="Chưa có ổ lưu trữ M.2 đang gắn";
+            if(disk!=null){JsonObject x=JsonTableAccess.find(storages,"part_id",disk.getPartId());if(x==null)analysis.getCapacityUpgradeNotes().add("UC185: Thiếu thông số ổ lưu trữ.");
+                else{String form=jStr(x,"form_factor"),iface=jStr(x,"interface");boolean isM2=(form!=null&&form.toUpperCase(java.util.Locale.ROOT).contains("M.2"))||(iface!=null&&iface.toUpperCase(java.util.Locale.ROOT).contains("NVME")&&form!=null&&form.toUpperCase(java.util.Locale.ROOT).contains("M2"));if(isM2){installedM2=1;diskLabel="Đang gắn 1 ổ M.2 ("+disk.getPartName()+")";}}}
+            if(m2>0){int freeM2=Math.max(0,m2-installedM2);analysis.getCapacityUpgradeNotes().add("UC185: Số khe M.2 trống = "+m2+" (tổng) - "+installedM2+" (đang dùng) = "+freeM2+" khe. "+diskLabel+".");}
+            else analysis.getCapacityUpgradeNotes().add("UC185: Mainboard chưa khai báo số khe M.2 (m2_slots_count), không thể xác định khe còn trống.");
         }catch(Exception e){analysis.getCapacityUpgradeNotes().add("UC182/UC185: Không đọc được thông số JSON: "+e.getMessage());}
     }
     /** UC196: build a purchase list for this plan only; never merge mutually exclusive plans. */
@@ -365,27 +365,6 @@ public class UpgradePCService {
             items.add("Nâng cấp bổ sung " + categoryLabel(extra.getCategoryId()) + ": " + extra.getPartName());
         }
 
-        // Complete missing mandatory groups with the lowest-priced in-stock candidate
-        // that remains compatible with the parts already selected for this plan.
-        int[] requiredCategories = {1, 2, 3, 4, 5, 7, 8};
-        for (int categoryId : requiredCategories) {
-            if (workingMap.containsKey(categoryId)) continue;
-            Parts selected = null;
-            for (Parts candidate : buildPartsDAO.findAvailable(categoryId, "", 5000)) {
-                if (effectivePrice(candidate) > 0 && isUpgradeCandidateCompatible(workingMap, categoryId, candidate)) {
-                    selected = candidate;
-                    break;
-                }
-            }
-            if (selected != null) {
-                workingMap.put(categoryId, selected);
-                purchaseParts.add(selected);
-                items.add("Mua bổ sung " + categoryLabel(categoryId) + ": " + selected.getPartName());
-            } else {
-                items.add("Chưa tìm được linh kiện " + categoryLabel(categoryId) + " còn hàng và tương thích; cần chọn thủ công.");
-            }
-        }
-
         double purchaseCost = 0.0;
         int projected = option.getProjectedScore();
         for (Parts part : purchaseParts) {
@@ -394,6 +373,16 @@ public class UpgradePCService {
                 if (!currentMap.containsKey(part.getCategoryId())) projected += scoreOf(part);
             }
         }
+        // Reuse is calculated per option from the final post-upgrade map, not from the original PC.
+        List<String> reusable = new ArrayList<>();
+        for (Map.Entry<Integer, Parts> entry : currentMap.entrySet()) {
+            Parts retained = workingMap.get(entry.getKey());
+            if (retained != null && retained.getPartId() != null
+                    && retained.getPartId().equals(entry.getValue().getPartId())) {
+                reusable.add(categoryLabel(entry.getKey()) + ": " + entry.getValue().getPartName());
+            }
+        }
+        option.setReusableComponents(reusable);
         option.setPurchaseParts(purchaseParts);
         option.setPurchaseList(items);
         option.setEstimatedCost(purchaseCost);
@@ -435,6 +424,9 @@ public class UpgradePCService {
                 break;
             }
         }
+        if (chosen != null && pc.getUpgradeBudget() != null && pc.getUpgradeBudget() > 0
+                && chosen.getEstimatedCost() > pc.getUpgradeBudget() + 0.01)
+            throw new IllegalArgumentException("Phương án vượt ngân sách nâng cấp đã nhập.");
         if (chosen == null || chosen.getSuggestedPart() == null) {
             throw new IllegalArgumentException("Không tìm thấy phương án nâng cấp phù hợp.");
         }
@@ -461,7 +453,7 @@ public class UpgradePCService {
             }
             String cartError = cartService.addParts(userId, purchasePartIds);
             if (cartError != null) {
-                throw new IllegalStateException("?? t?o c?u h?nh n?ng c?p nh?ng ch?a th?m ???c gi? h?ng: " + cartError);
+                throw new IllegalStateException("Đã tạo cấu hình nâng cấp nhưng chưa thêm được giỏ hàng: " + cartError);
             }
         }
 
@@ -528,23 +520,20 @@ public class UpgradePCService {
         Parts balancedPick = null;
         Parts highPick = null;
 
+        List<Parts> affordableOptions = new ArrayList<>();
         for (Parts p : higherOptions) {
-            double cost = effectivePrice(p);
-            if (savingPick == null && (budget <= 0 || cost <= budget * 0.75)) {
-                savingPick = p;
-            }
-            if (balancedPick == null && (budget <= 0 || cost <= budget)) {
-                balancedPick = p;
-            }
-            if (budget <= 0 || cost <= budget * 1.2) {
-                highPick = p;
-            }
+            if (budget <= 0 || effectivePrice(p) <= budget + 0.01) affordableOptions.add(p);
         }
-        if (balancedPick == null && !higherOptions.isEmpty()) {
-            balancedPick = higherOptions.get(0);
+        if (affordableOptions.size() == 1) {
+            balancedPick = affordableOptions.get(0);
+        } else if (affordableOptions.size() == 2) {
+            savingPick = affordableOptions.get(0);
+            highPick = affordableOptions.get(1);
+        } else if (affordableOptions.size() >= 3) {
+            savingPick = affordableOptions.get(0);
+            balancedPick = affordableOptions.get(affordableOptions.size() / 2);
+            highPick = affordableOptions.get(affordableOptions.size() - 1);
         }
-        if (savingPick == null) savingPick = balancedPick;
-        if (highPick == null) highPick = balancedPick;
 
         // Khi CPU/VGA đã đạt trần kho, tìm RAM có dung lượng cao hơn và tương thích.
         if (balancedPick == null && (bottleneckCat == 1 || bottleneckCat == 4)
@@ -599,11 +588,15 @@ public class UpgradePCService {
                 }
             }
         }
-        result.add(toOption("SAVING", "Tiết kiệm", bottleneckCat, currentTarget, savingPick, currentTotalScore, analysisBottleneck(bottleneckCat)));
-        result.add(toOption("BALANCED", "Cân bằng hiệu năng", bottleneckCat, currentTarget, balancedPick, currentTotalScore, analysisBottleneck(bottleneckCat)));
-        UpgradePlanOption highPlan = toOption("HIGH_PERFORMANCE", "Hiệu năng cao", bottleneckCat, currentTarget, highPick, currentTotalScore, analysisBottleneck(bottleneckCat));
-        result.add(highPlan);
-        if (bottleneckCat == 3 && highPick != null && currentMap.get(5) != null) {
+        if (savingPick != null) result.add(toOption("SAVING", "Tiết kiệm", bottleneckCat, currentTarget, savingPick, currentTotalScore, analysisBottleneck(bottleneckCat)));
+        if (balancedPick != null && (savingPick == null || !balancedPick.getPartId().equals(savingPick.getPartId())))
+            result.add(toOption("BALANCED", "Cân bằng hiệu năng", bottleneckCat, currentTarget, balancedPick, currentTotalScore, analysisBottleneck(bottleneckCat)));
+        if (highPick != null && (savingPick == null || !highPick.getPartId().equals(savingPick.getPartId()))
+                && (balancedPick == null || !highPick.getPartId().equals(balancedPick.getPartId())))
+            result.add(toOption("HIGH_PERFORMANCE", "Hiệu năng tối đa", bottleneckCat, currentTarget, highPick, currentTotalScore, analysisBottleneck(bottleneckCat)));
+        UpgradePlanOption highPlan = null;
+        for (UpgradePlanOption candidate : result) if ("HIGH_PERFORMANCE".equals(candidate.getPlanType())) highPlan = candidate;
+        if (bottleneckCat == 3 && highPlan != null && highPick != null && currentMap.get(5) != null) {
             try {
                 Parts currentDisk = currentMap.get(5);
                 JsonObject currentDiskSpec = JsonTableAccess.find(JsonTableAccess.rows("spec_storage"), "part_id", currentDisk.getPartId());
@@ -651,7 +644,7 @@ public class UpgradePCService {
             ramPlan.setProjectedScore(dualScore);
             ramPlan.setEstimatedGainPercent(currentTotalScore > 0
                     ? Math.round((dualScore - currentTotalScore) * 10000.0 / currentTotalScore) / 100.0 : 0.0);
-            result.set(0, ramPlan);
+            if (result.isEmpty()) result.add(ramPlan); else result.set(0, ramPlan);
         }
         return result;
     }

@@ -235,6 +235,11 @@ public class AdminSupportServlet extends HttpServlet {
                 response.sendError(HttpServletResponse.SC_FORBIDDEN);
                 return;
             }
+            if ("/admin/consultation".equals(request.getServletPath())
+                    && !canAccessConsultation(session, supportService.findTicket(ticketId))) {
+                response.sendError(HttpServletResponse.SC_FORBIDDEN);
+                return;
+            }
             String status = request.getParameter("status");
             if ("/admin/consultation".equals(returnPath) && ("CLOSED".equals(status) || "RESOLVED".equals(status))) status = "IN_PROGRESS";
             String assigneeRaw = request.getParameter("assignedStaffId");

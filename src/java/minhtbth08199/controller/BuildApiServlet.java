@@ -45,12 +45,14 @@ public class BuildApiServlet extends HttpServlet {
                         .append(",\"stockStatus\":\"").append(available > 0 ? "Còn hàng" : "Hết hàng").append("\"}");
                 }
                 out.print(json.append("]}").toString());
+
                 return;
             }
             if ("/suggest".equals(request.getPathInfo())) {
                 int buildId = intParameter(request, "buildId");
                 requireAccess(request, buildId);
-                out.print(suggestJson(builds.suggest(buildId, intParameter(request, "categoryId"), request.getParameter("mode"))));
+                out.print(suggestJson(builds.suggest(buildId, intParameter(request, "categoryId"), request.getParameter("mode"),
+                        request.getParameter("currentPartId") == null ? null : intParameter(request, "currentPartId"))));
                 return;
             }
             if ("/cost".equals(request.getPathInfo())) {
@@ -110,7 +112,22 @@ public class BuildApiServlet extends HttpServlet {
                     minPerf = Integer.parseInt(request.getParameter("minPerf").trim());
                 }
                 minhtbth08199.service.RecommendPCService recService = new minhtbth08199.service.RecommendPCService();
-                List<Parts> alts = recService.findReplacementCandidates(categoryId, currentPartId, mode, maxPrice, minPerf, 8);
+                Map<String,Integer> currentIds = new HashMap<>();
+                int ssdIndex = 0, hddIndex = 0;
+                for (BuildPartItem selected : builds.getSelectedParts(buildId)) {
+                    int cat = selected.getCategoryId();
+                    String key = switch(cat) {
+                        case 1 -> "cpu"; case 2 -> "main"; case 3 -> "ram"; case 4 -> "vga";
+                        case 5 -> ssdIndex++ == 0 ? "ssd" : "ssd" + (ssdIndex - 1);
+                        case 6 -> hddIndex++ == 0 ? "hdd" : "hdd" + (hddIndex - 1);
+                        case 7 -> "psu"; case 8 -> "case"; case 9 -> "cooler"; case 10 -> "monitor";
+                        default -> null;
+                    };
+                    if (key != null) currentIds.put(key, selected.getPartId());
+                    if (cat == 3) currentIds.put("ramQty", selected.getQuantity());
+                    if (cat == 5 || cat == 6) currentIds.put(key + "Qty", selected.getQuantity());
+                }
+                List<Parts> alts = recService.findReplacementCandidates(categoryId, currentPartId, mode, maxPrice, minPerf, 8, currentIds);
                 StringBuilder json = new StringBuilder("{\"items\":[");
                 for (Parts part : alts) {
                     if (json.charAt(json.length() - 1) != '[') json.append(',');
@@ -121,7 +138,9 @@ public class BuildApiServlet extends HttpServlet {
                         .append("\",\"price\":").append(pPrice)
                         .append(",\"score\":").append(score).append('}');
                 }
-                out.print(json.append("]}").toString());
+                if (alts.isEmpty()) json.append("],\"message\":\"Không có linh kiện cùng danh mục còn hàng và tương thích với toàn bộ cấu hình hiện tại. Hãy kiểm tra socket, chuẩn giao tiếp, kích thước, đầu nguồn và tồn kho.\"}");
+                else json.append("]}");
+                out.print(json.toString());
                 return;
             }
             response.setStatus(HttpServletResponse.SC_NOT_FOUND);
@@ -199,6 +218,7 @@ public class BuildApiServlet extends HttpServlet {
                 .append(",\"quantity\":").append(r.quantity).append('}')
                 .append(",\"remainingBudget\":").append(Math.round(r.remainingBudget))
                 .append(",\"errorsBefore\":").append(r.errorsBefore)
+.append(",\"message\":\"").append(escape(r.message)).append("\"")
                 .append(",\"items\":[");
         boolean first = true;
         for (BuildPCService.Suggestion s : r.items) {
@@ -209,6 +229,7 @@ public class BuildApiServlet extends HttpServlet {
                 .append("\",\"price\":").append(Math.round(s.price))
                 .append(",\"score\":").append(s.score)
                 .append(",\"scoreDelta\":").append(s.scoreDelta)
+.append(",\"performancePercent\":").append(r.currentScore > 0 ? Math.round(s.score * 1000.0 / r.currentScore) / 10.0 : 0)
                 .append(",\"saving\":").append(Math.round(s.saving))
                 .append(",\"errorsAfter\":").append(s.errorsAfter).append('}');
         }

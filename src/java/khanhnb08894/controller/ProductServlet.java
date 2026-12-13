@@ -129,10 +129,12 @@ public class ProductServlet extends HttpServlet {
                 response.sendRedirect(request.getContextPath() + "/home");
             }
         } else {
+            String filterValidationError = validateNumericFilters(request);
+            request.setAttribute("filterError", filterValidationError);
             Integer categoryId = parsePosInt(request.getParameter("categoryId"));
             Integer brandId = parsePosInt(request.getParameter("brandId"));
-            Double minPrice = parsePosDouble(request.getParameter("minPrice"));
-            Double maxPrice = parsePosDouble(request.getParameter("maxPrice"));
+            Double minPrice = parsePriceFilter(request.getParameter("minPrice"));
+            Double maxPrice = parsePriceFilter(request.getParameter("maxPrice"));
             String kw = request.getParameter("q");
             if (kw == null || kw.trim().isEmpty()) {
                 kw = request.getParameter("keyword");
@@ -166,6 +168,7 @@ public class ProductServlet extends HttpServlet {
                     minBaseClockGhz, minBoostClockGhz, minRamBusMhz, minGamingScore,
                     maxVgaTgpWatts, minStorageGb, storageInterface, minPsuWattage,
                     caseSize, coolerType, sortBy);
+            if (filterValidationError != null) filtered = new java.util.ArrayList<>();
 
             Integer pageSizeParam = parsePosInt(request.getParameter("pageSize"));
             int pageSize = pageSizeParam != null ? Math.min(pageSizeParam, 100) : Constants.DEFAULT_PAGE_SIZE;
@@ -249,6 +252,44 @@ public class ProductServlet extends HttpServlet {
             sb.append("&");
         }
         sb.append(key).append("=").append(URLEncoder.encode(s, StandardCharsets.UTF_8));
+    }
+
+    private String validateNumericFilters(HttpServletRequest request) {
+        String[] names = {"minPrice","maxPrice","minRating","ramGb","vramGb","minCores","minThreads",
+            "minBaseClockGhz","minBoostClockGhz","minRamBusMhz","minGamingScore","maxVgaTgpWatts",
+            "minStorageGb","minPsuWattage"};
+        for (String name : names) {
+            String raw = request.getParameter(name);
+            if (raw == null || raw.trim().isEmpty()) continue;
+            String value = raw.trim();
+            if (value.startsWith("-")) return "Bộ lọc " + name + " không được nhận giá trị âm.";
+            try {
+                if ("minPrice".equals(name) || "maxPrice".equals(name)) {
+                    if (parsePriceFilter(value) == null) return "Giá trị bộ lọc " + name + " không hợp lệ.";
+                } else {
+                    double number = Double.parseDouble(value.replace(",", ""));
+                    if (!Double.isFinite(number) || number < 0)
+                        return "Bộ lọc " + name + " không được nhận giá trị âm.";
+                }
+            } catch (NumberFormatException ex) {
+                return "Giá trị bộ lọc " + name + " không hợp lệ.";
+            }
+        }
+        Double min = parsePriceFilter(request.getParameter("minPrice"));
+        Double max = parsePriceFilter(request.getParameter("maxPrice"));
+        if (min != null && max != null && min > max)
+            return "Giá tối thiểu phải nhỏ hơn hoặc bằng giá tối đa.";
+        return null;
+    }
+
+    private Double parsePriceFilter(String raw) {
+        if (raw == null || raw.trim().isEmpty()) return null;
+        String value = raw.trim();
+        if (!value.matches("[0-9.,\\s]+")) return null;
+        String digits = value.replaceAll("[^0-9]", "");
+        if (digits.isEmpty()) return null;
+        try { return Double.parseDouble(digits); }
+        catch (NumberFormatException ex) { return null; }
     }
 
     private Integer parsePosInt(String raw) {

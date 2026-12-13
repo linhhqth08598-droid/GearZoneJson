@@ -1,4 +1,4 @@
-<%@page contentType="text/html" pageEncoding="UTF-8"%>
+<%@page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
 
@@ -100,14 +100,16 @@
                                                 Đơn hàng: <strong><c:out value="${w.orderCode}"/></strong>
                                             </div>
                                         </div>
-                                        <span class="badge fs-6 ${w.isValid ? 'bg-success' : (w.status == 'RETURNED' ? 'bg-warning text-dark' : 'bg-secondary')}">
-                                            ${w.isValid ? 'Đang được bảo hành' : (w.status == 'RETURNED' ? 'Đã hoàn trả - thu hồi bảo hành' : 'Hết hạn / Không hiệu lực')}
+                                        <span class="badge fs-6 ${w.isValid ? 'bg-success' : (w.status == 'RETURNED' ? 'bg-warning text-dark' : (w.warrantyState == 'Chưa đến ngày hiệu lực' ? 'bg-info text-dark' : 'bg-secondary'))}">
+                                            <c:out value="${w.warrantyState}"/>
                                         </span>
                                     </div>
                                     <div class="row g-2 small">
                                         <div class="col-md-4"><span class="text-muted">Số Serial:</span> <strong><c:out value="${w.serialNumber}"/></strong></div>
-                                        <div class="col-md-4"><span class="text-muted">Ngày kích hoạt:</span> <strong><fmt:formatDate value="${w.startDate}" pattern="dd/MM/yyyy"/></strong></div>
-                                        <div class="col-md-4"><span class="text-muted">Hạn bảo hành đến:</span> <strong class="text-danger"><fmt:formatDate value="${w.endDate}" pattern="dd/MM/yyyy"/></strong> (${w.warrantyMonths} tháng)</div>
+                                        <div class="col-md-4"><span class="text-muted">Ngày bắt đầu hiệu lực:</span> <strong><c:choose><c:when test="${not empty w.startDate}"><fmt:formatDate value="${w.startDate}" pattern="dd/MM/yyyy"/></c:when><c:otherwise>Chưa có dữ liệu</c:otherwise></c:choose></strong></div>
+                                        <div class="col-md-4"><span class="text-muted">Hạn bảo hành đến:</span> <strong class="text-danger"><c:choose><c:when test="${not empty w.endDate}"><fmt:formatDate value="${w.endDate}" pattern="dd/MM/yyyy"/></c:when><c:otherwise>Chưa có dữ liệu</c:otherwise></c:choose></strong> (<c:out value="${w.warrantyMonths}"/> tháng)</div>
+                                        <div class="col-md-6"><span class="text-muted">Thương hiệu:</span> <strong><c:out value="${w.brandName}" default="Chưa cập nhật"/></strong></div>
+                                        <div class="col-md-6"><span class="text-muted">Chính sách bảo hành:</span> <strong><c:out value="${w.warrantyPolicy}" default="Theo chính sách tiêu chuẩn của hãng"/></strong></div>
                                     </div>
                                 </div>
                             </div>

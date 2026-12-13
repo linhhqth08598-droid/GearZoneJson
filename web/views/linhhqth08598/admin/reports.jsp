@@ -53,13 +53,15 @@
                         <h4 class="fw-bold mb-1"><c:out value="${current.title}"/></h4>
                         <p class="text-secondary mb-0"><c:out value="${current.note}"/></p>
                     </div>
+                    <c:if test="${empty requestScope.error}">
                     <a class="btn btn-success"
                        href="${pageContext.request.contextPath}/admin/export?type=${current.key}&from=${from}&to=${to}">
                         <i class="fas fa-file-excel me-1"></i> Xuất Excel
                     </a>
+                    </c:if>
                 </div>
 
-                <c:if test="${current.dated}">
+                <c:if test="${showDateFilter}">
                     <form method="GET" action="${pageContext.request.contextPath}/admin/report" class="row g-2 align-items-end mb-4">
                         <input type="hidden" name="type" value="${current.key}">
                         <div class="col-sm-4">
@@ -77,6 +79,7 @@
                     </form>
                 </c:if>
 
+                <c:if test="${empty requestScope.error}">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle">
                         <thead class="table-light">
@@ -106,6 +109,7 @@
                         </tbody>
                     </table>
                 </div>
+                </c:if>
             </div>
         </div>
     </div>

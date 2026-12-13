@@ -41,6 +41,7 @@ public class ReportService {
     private static void add(String k,String g,String t,String n,boolean d,String... h){REPORTS.put(k,new Report(k,g,t,n,d,h));}
     static {
         add("brand_parts",G_STOCK,"Linh kiện theo thương hiệu","Số linh kiện đang bán và tổng tồn kho.",false,"Thương hiệu","Số linh kiện","Tổng tồn kho");
+        add("category_parts",G_STOCK,"Linh kiện theo danh mục","Số linh kiện đang bán và tổng tồn kho theo danh mục.",false,"Danh mục","Số linh kiện","Tổng tồn kho");
         add("in_stock",G_STOCK,"Linh kiện còn hàng","Khả dụng = tồn kho - đã giữ.",false,"Linh kiện","Tồn kho","Đã giữ","Khả dụng");
         add("out_of_stock",G_STOCK,"Linh kiện hết hàng","Khả dụng nhỏ hơn hoặc bằng 0.",false,"Linh kiện","Tồn kho","Đã giữ","Ngưỡng cảnh báo");
         add("best_seller",G_STOCK,"Linh kiện bán chạy (Top 20)","Số lượng bán trong khoảng ngày.",true,"Linh kiện","Số lượng bán");
@@ -167,6 +168,20 @@ public class ReportService {
                 Map<Integer,double[]> agg=new HashMap<>();for(JsonObject p:parts)if("ACTIVE".equalsIgnoreCase(s(p,"status"))){double[] a=agg.computeIfAbsent(i(p,"brand_id"),z->new double[2]);a[0]++;}
                 for(JsonObject x:inventory){double[] a=agg.computeIfAbsent(i(partBy.getOrDefault(i(x,"part_id"),new JsonObject()),"brand_id"),z->new double[2]);a[1]+=i(x,"stock_quantity");}
                 for(var e:agg.entrySet()){JsonObject b=brandBy.get(e.getKey());put(out,b==null?"":s(b,"brand_name"),(int)e.getValue()[0],e.getValue()[1]);}break;
+            }
+            case "category_parts": {
+                Map<Integer,double[]> agg=new HashMap<>();
+                for(JsonObject p:parts) if("ACTIVE".equalsIgnoreCase(s(p,"status")))
+                    agg.computeIfAbsent(i(p,"category_id"),z->new double[2])[0]++;
+                for(JsonObject x:inventory) {
+                    JsonObject part=partBy.get(i(x,"part_id"));
+                    if(part!=null) agg.computeIfAbsent(i(part,"category_id"),z->new double[2])[1]+=i(x,"stock_quantity");
+                }
+                for(var e:agg.entrySet()) {
+                    JsonObject category=catBy.get(e.getKey());
+                    put(out,category==null?"":s(category,"category_name"),(int)e.getValue()[0],e.getValue()[1]);
+                }
+                break;
             }
             case "in_stock": case "out_of_stock": case "inventory_all":
                 for(JsonObject x:inventory){JsonObject p=partBy.get(i(x,"part_id"));if(p==null)continue;int stock=i(x,"stock_quantity"),reserved=i(x,"reserved_quantity"),damaged=i(x,"damaged_quantity"),available=Math.max(0,stock-reserved-damaged);

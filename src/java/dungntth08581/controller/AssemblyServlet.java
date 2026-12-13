@@ -52,7 +52,19 @@ public class AssemblyServlet extends HttpServlet {
             request.getRequestDispatcher("/views/dungntth08581/user/assembly_detail.jsp").forward(request, response);
             return;
         }
-        java.util.List<java.util.Map<String,Object>> assemblies = new java.util.ArrayList<>(reviewService.getAssemblies(user.getUserId()));
+        java.util.List<java.util.Map<String,Object>> assemblies = new java.util.ArrayList<>();
+        for (AssemblyService.Row row : service.listForUser(user.getUserId())) {
+            java.util.Map<String,Object> item = new java.util.LinkedHashMap<>();
+            item.put("assemblyId", row.assemblyId);
+            item.put("type", row.type);
+            item.put("status", row.status);
+            item.put("scheduledDateFilter", row.scheduledDate == null ? "" : row.scheduledDate.toLocalDateTime().toString());
+            item.put("scheduledDate", row.scheduledDate == null ? "" : row.scheduledDate.toLocalDateTime().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
+            item.put("createdAt", row.createdAt == null ? "" : row.createdAt.toString());
+            item.put("rating", row.customerRating);
+            item.put("feedback", row.feedback);
+            assemblies.add(item);
+        }
         String keyword = request.getParameter("keyword") == null ? "" : request.getParameter("keyword").trim().toLowerCase(java.util.Locale.ROOT);
         String from = request.getParameter("from") == null ? "" : request.getParameter("from").trim();
         String to = request.getParameter("to") == null ? "" : request.getParameter("to").trim();

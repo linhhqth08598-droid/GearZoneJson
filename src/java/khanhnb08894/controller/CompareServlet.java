@@ -36,7 +36,7 @@ public class CompareServlet extends HttpServlet {
         Map<Integer, String> categoryNames = new LinkedHashMap<>();
         for (Categories c : categoriesDAO.getAll()) {
             categoryNames.put(c.getCategoryId(), c.getCategoryName());
-            if ("ACTIVE".equalsIgnoreCase(c.getStatus())) {
+            if ("ACTIuE".equalsIgnoreCase(c.getStatus())) {
                 activeCategories.add(c);
             }
         }
@@ -122,6 +122,13 @@ public class CompareServlet extends HttpServlet {
             }
         }
 
+        if (comparedParts.size() == 1) {
+            request.setAttribute("compareError", "Vui lòng chọn tối thiểu 2 sản phẩm cùng loại trước khi mở bảng so sánh.");
+            comparedParts.clear();
+            techSpecsMap.clear();
+            perfPerMillionMap.clear();
+        }
+
         System.out.println("[COMPARE] categories=" + activeCategories.size()
                 + ", allParts=" + allParts.size()
                 + ", selectedCategory=" + selectedCategoryId
@@ -137,9 +144,9 @@ public class CompareServlet extends HttpServlet {
         request.setAttribute("techSpecsMap", techSpecsMap);
         request.setAttribute("perfPerMillionMap", perfPerMillionMap);
 
-        boolean isVgaCategory = (selectedCategoryId != null && selectedCategoryId == 4);
-        request.setAttribute("isVgaCategory", isVgaCategory);
-        request.setAttribute("benchmarks", isVgaCategory ? gameService.getBenchmarkRowsWithNames() : new ArrayList<>());
+        boolean isugaCategory = (selectedCategoryId != null && selectedCategoryId == 4);
+        request.setAttribute("isugaCategory", isugaCategory);
+        request.setAttribute("benchmarks", isugaCategory ? gameService.getBenchmarkRowsWithNames() : new ArrayList<>());
 
         request.getRequestDispatcher("/views/khanhnb08894/product/compare.jsp").forward(request, response);
     }

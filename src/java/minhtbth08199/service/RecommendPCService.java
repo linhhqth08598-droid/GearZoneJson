@@ -157,6 +157,8 @@ public class RecommendPCService {
         }
         String cleanMode = mode == null ? "BALANCED" : mode.trim().toUpperCase(java.util.Locale.ROOT);
         List<Parts> out = new ArrayList<>();
+        double currentPrice = 0d; int currentScore = 0;
+        try { for (JsonElement e : JsonTableAccess.rows("parts")) { JsonObject row=e.getAsJsonObject(); if(row.has("part_id")&&!row.get("part_id").isJsonNull()&&row.get("part_id").getAsInt()==excludePartId){ currentPrice=row.has("sale_price")&&!row.get("sale_price").isJsonNull()?row.get("sale_price").getAsDouble():row.get("base_price").getAsDouble(); currentScore=row.has("gaming_performance_score")&&!row.get("gaming_performance_score").isJsonNull()?row.get("gaming_performance_score").getAsInt():0; break; } } } catch(Exception ignored) {}
         try {
             for (Parts p : catalog.findAvailable(categoryId, "", 5000)) {
                 if (p.getPartId() == null || p.getPartId() == excludePartId) continue;
@@ -164,22 +166,52 @@ public class RecommendPCService {
                 int score = p.getGamingPerformanceScore() == null ? 0 : p.getGamingPerformanceScore();
                 if (maxPrice != null && Double.isFinite(maxPrice) && maxPrice > 0 && price > maxPrice) continue;
                 if (minPerfScore != null && minPerfScore > 0 && score < minPerfScore) continue;
+                if (("EQUAL_PERF_CHEAPER".equals(cleanMode) || "CHEAPER".equals(cleanMode)) && currentPrice > 0 && price >= currentPrice) continue;
+                if (("EQUAL_PERF_CHEAPER".equals(cleanMode) || "CHEAPER".equals(cleanMode)) && currentScore > 0 && score < Math.ceil(currentScore * 0.85d)) continue;
                 out.add(p);
             }
-            if ("LOWER_COST".equals(cleanMode) || "SAVING".equals(cleanMode) || "EQUAL_PERF_CHEAPER".equals(cleanMode)) {
+            if ("LOWER_COST".equals(cleanMode) || "SAVING".equals(cleanMode) || ("EQUAL_PERF_CHEAPER".equals(cleanMode) || "CHEAPER".equals(cleanMode))) {
                 out.sort(java.util.Comparator.comparingDouble(this::price)
                         .thenComparing(Parts::getGamingPerformanceScore, java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())));
             } else {
                 out.sort(java.util.Comparator.comparingInt((Parts p) -> p.getGamingPerformanceScore() == null ? 0 : p.getGamingPerformanceScore()).reversed()
                         .thenComparingDouble(this::price));
             }
-            return out.subList(0, Math.min(out.size(), Math.max(1, Math.min(limit, 20))));
+            return out.subList(0, Math.min(out.size(), Math.max(1, Math.min(limit, 5000))));
         } catch (Exception e) {
             e.printStackTrace();
             return out;
         }
     }
 
+    /** Candidate replacement validated against every other component in the current build. */
+    public List<Parts> findReplacementCandidates(int categoryId, int excludePartId, String mode,
+            Double maxPrice, Integer minPerfScore, int limit, Map<String,Integer> selectedPartIds) {
+        List<Parts> candidates = findReplacementCandidates(categoryId, excludePartId, mode, maxPrice, minPerfScore, 5000);
+        Map<String,Integer> base = selectedPartIds == null ? new HashMap<>() : new HashMap<>(selectedPartIds);
+        String slot = switch(categoryId) {
+            case 1 -> "cpu"; case 2 -> "main"; case 3 -> "ram"; case 4 -> "vga";
+            case 5 -> "ssd"; case 6 -> "hdd"; case 7 -> "psu"; case 8 -> "case";
+            case 9 -> "cooler"; case 10 -> "monitor"; default -> null;
+        };
+        if (slot == null) return List.of();
+        String existingKey = slot;
+        if (categoryId == 5 || categoryId == 6) {
+            for (Map.Entry<String,Integer> e : base.entrySet()) if (e.getValue() != null && e.getValue() == excludePartId) { existingKey=e.getKey(); break; }
+        }
+        base.remove(existingKey);
+        List<Parts> valid = new ArrayList<>();
+        CompatibilityService checker = new CompatibilityService();
+        for (Parts candidate : candidates) {
+            if (candidate == null || candidate.getPartId() == null || candidate.getPartId() == excludePartId) continue;
+            if (catalog.availableQuantity(candidate.getPartId()) <= 0) continue;
+            Map<String,Integer> trial = new HashMap<>(base);
+            trial.put(existingKey, candidate.getPartId());
+            if (categoryId == 3) trial.put("ramQty", 1);
+            if (checker.checkBuildForAvailability(trial).getErrors().isEmpty()) valid.add(candidate);
+        }
+        return valid.subList(0, Math.min(valid.size(), Math.max(1, Math.min(limit, 5000))));
+    }
     public double calculateReplacementSavings(Parts currentPart, Parts replacementPart) {
         if (currentPart == null || replacementPart == null) {
             return 0.0;

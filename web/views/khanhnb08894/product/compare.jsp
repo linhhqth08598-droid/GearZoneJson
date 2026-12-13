@@ -63,6 +63,7 @@
     <c:choose>
         <c:when test="${empty comparedParts}">
             <div class="alert alert-info rounded-4">
+                <c:if test="${not empty compareError}"><strong><c:out value="${compareError}"/></strong></c:if>
                 Hãy chọn từ 2 đến 3 linh kiện cùng loại (<strong><c:out value="${categoryNames[selectedCategoryId]}"/></strong>) để so sánh giá, hiệu năng, hiệu năng/giá và thông số kỹ thuật.
             </div>
         </c:when>

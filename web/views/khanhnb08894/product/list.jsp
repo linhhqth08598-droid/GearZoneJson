@@ -18,7 +18,8 @@
 
     <div class="card shadow-sm border-0 rounded-4 mb-4">
         <div class="card-body p-3 p-md-4">
-            <form action="${pageContext.request.contextPath}/product" method="GET" class="row g-3 align-items-end">
+            <c:if test="${not empty filterError}"><div class="alert alert-danger" role="alert"><c:out value="${filterError}"/></div></c:if>
+            <form id="productFilterForm" action="${pageContext.request.contextPath}/product" method="GET" class="row g-3 align-items-end">
                 <div class="col-md-3">
                     <label class="form-label fw-semibold">Từ khóa</label>
                     <input type="text" name="q" value="<c:out value='${param.q}'/>" class="form-control" placeholder="Tên hoặc mã SKU...">
@@ -191,4 +192,21 @@
     </c:if>
 </div>
 
+<script>
+(function () {
+ var form=document.getElementById('productFilterForm'); if(!form)return;
+ form.addEventListener('submit',function(event){
+  var min=form.querySelector('[name="minPrice"]'),max=form.querySelector('[name="maxPrice"]');
+  function num(el){return Number(String(el&&el.value||'').replace(/[^0-9-]/g,''))||0;}
+  var invalid=false,message='';
+  form.querySelectorAll('input').forEach(function(el){
+   if(!el.name||!/^(minPrice|maxPrice|minRating|ramGb|vramGb|minCores|minThreads|minBaseClockGhz|minBoostClockGhz|minRamBusMhz|minGamingScore|maxVgaTgpWatts|minStorageGb|minPsuWattage)$/.test(el.name))return;
+   var raw=String(el.value||'').trim();
+   if(raw&&raw.charAt(0)==='-'){invalid=true;message='Giá trị bộ lọc không được âm.';}
+  });
+  if(min&&max&&num(min)>0&&num(max)>0&&num(min)>num(max)){invalid=true;message='Giá tối thiểu phải nhỏ hơn hoặc bằng giá tối đa.';}
+  if(invalid){event.preventDefault();window.alert(message);}
+ });
+})();
+</script>
 <jsp:include page="/views/components/footer.jsp" />

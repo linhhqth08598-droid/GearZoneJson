@@ -14,7 +14,8 @@
 
     <div class="card border-0 shadow-sm rounded-4 mb-3"><div class="card-body p-4">
         <div><strong>Dịch vụ:</strong> <c:out value="${a.typeLabel}"/> – <fmt:formatNumber value="${a.fee}" type="number" maxFractionDigits="0"/> ₫</div>
-        <div><strong>Ngày hẹn:</strong> <fmt:formatDate value="${a.scheduledDate}" pattern="dd/MM/yyyy HH:mm"/></div>
+        <div><strong>Ngày hẹn:</strong> <fmt:formatDate value="${a.scheduledDate}" pattern="dd/MM/yyyy"/></div>
+        <div><strong>Khung giờ hẹn:</strong> <fmt:formatDate value="${a.scheduledDate}" pattern="HH:mm"/></div>
         <div><strong>Kỹ thuật viên:</strong> <c:out value="${empty a.technicianName ? 'chưa phân công' : a.technicianName}"/></div>
         <c:if test="${not empty a.note}"><div><strong>Ghi chú:</strong> <c:out value="${a.note}"/></div></c:if>
     </div></div>

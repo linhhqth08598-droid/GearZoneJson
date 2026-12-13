@@ -108,10 +108,8 @@ public class ProductService {
                 if (maxVgaTgpWatts != null && maxVgaTgpWatts > 0
                         && (vga == null || number(vga, "tgp_watts") <= 0 || number(vga, "tgp_watts") > maxVgaTgpWatts)) continue;
                 if (minStorageGb != null && minStorageGb > 0
-                        && (!"SSD".equalsIgnoreCase(text(storage, "storage_type"))
-                        || number(storage, "capacity_gb") < minStorageGb)) continue;
-                if (has(storageInterface) && (!"SSD".equalsIgnoreCase(text(storage, "storage_type"))
-                        || !contains(text(storage, "interface"), lower(storageInterface)))) continue;
+                        && (storage == null || number(storage, "capacity_gb") < minStorageGb)) continue;
+                if (has(storageInterface) && (storage == null || !contains(text(storage, "interface"), lower(storageInterface)))) continue;
                 if (minPsuWattage != null && minPsuWattage > 0 && number(psu, "wattage") < minPsuWattage) continue;
                 if (has(caseSize) && !csvContains(text(pcCase, "supported_motherboards"), caseSize)) continue;
                 if (has(coolerType) && !equalsIgnoreCase(text(cooler, "cooler_type"), coolerType)) continue;

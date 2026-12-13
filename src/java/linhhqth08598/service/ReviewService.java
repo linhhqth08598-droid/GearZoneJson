@@ -17,7 +17,7 @@ public class ReviewService {
             return "Điểm chất lượng phải từ 1 đến 5 sao (bước 0,5)!";
         }
         if (review.getPerformanceRating() != null && (review.getPerformanceRating() < 1 || review.getPerformanceRating() > 5)) {
-            return "Điểm hiệu năng phải từ 1 đến 5 sao!";
+            return "Điểm hiệu năng phải từ 1 đến 5 sao. Hệ thống đã từ chối đánh giá ngoài phạm vi!";
         }
         if (review.getComment() == null || review.getComment().trim().isEmpty()) {
             return "Vui lòng nhập nhận xét của bạn!";

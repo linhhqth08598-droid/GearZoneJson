@@ -335,6 +335,12 @@
         summary.append(el('div', 'fw-semibold', 'Ngân sách: ' + money(d.estimatedBudget)));
         summary.append(el('div', '', (remaining < 0 ? 'Vượt ' : 'Còn ') + money(Math.abs(remaining)) + ' · đã dùng ' + usedPercent + '%'));
         box.append(summary);
+        if (remaining < 0) {
+            const lower = el('button', 'btn btn-sm btn-outline-danger w-100 mb-2', 'Hạ cấu hình về đúng ngân sách');
+            lower.type = 'button';
+            lower.addEventListener('click', () => autoLowerBudget(d));
+            box.append(lower);
+        }
         const names = {1: 'CPU', 2: 'Mainboard', 3: 'RAM', 4: 'Card đồ họa', 5: 'SSD', 6: 'HDD', 7: 'Nguồn', 8: 'Vỏ máy', 9: 'Tản nhiệt', 10: 'Màn hình', 11: 'Phụ kiện'};
         (d.categoryTotals || []).forEach(row => {
             const percent = d.totalPrice > 0 ? Math.round(row.amount / d.totalPrice * 100) : 0;
@@ -343,6 +349,47 @@
             line.append(el('span', 'fw-semibold', money(row.amount) + ' · ' + percent + '%'));
             box.append(line);
         });
+    }
+    async function autoLowerBudget(snapshot) {
+        const budget = Number(snapshot.estimatedBudget || 0);
+        if (!(budget > 0)) return;
+        const button = document.querySelector('#budgetAnalysis button');
+        if (button) { button.disabled = true; button.textContent = 'Đang tối ưu cấu hình…'; }
+        try {
+            let current = snapshot;
+            const candidates = [...(snapshot.items || [])].sort((a, b) => (b.price * b.quantity) - (a.price * a.quantity));
+            for (const item of candidates) {
+                if (Number(current.totalPrice) <= budget) break;
+                const suggestion = await api(ctx + '/api/build/suggest?buildId=' + buildId
+                    + '&categoryId=' + item.categoryId + '&currentPartId=' + item.id + '&mode=CHEAPER');
+                const cheaper = (suggestion.items || [])
+                    .filter(x => Number(x.price) > 0 && Number(x.price) < Number(item.price))
+                    .sort((a, b) => a.price - b.price);
+                if (!cheaper.length) continue;
+                const selectedAlternative = cheaper[0];
+                current = await api(ctx + '/api/build/replace', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
+                    body: new URLSearchParams({
+                        buildId: String(buildId),
+                        oldPartId: String(item.id),
+                        newPartId: String(selectedAlternative.id),
+                        quantity: String(item.quantity || 1)
+                    })
+                });
+                state(current);
+            }
+            if (Number(current.totalPrice) > budget) {
+                notice('Đã thay các linh kiện có phương án rẻ hơn tương thích và còn hàng, nhưng vẫn chưa thể đạt ngân sách. Cần tăng ngân sách hoặc thay đổi mục tiêu cấu hình.');
+            } else {
+                notice('Đã tự động hạ cấu hình xuống trong ngân sách ' + money(budget) + '. Tiết kiệm ' + money(Math.max(0, Number(snapshot.totalPrice) - Number(current.totalPrice))) + '. Vui lòng kiểm tra lại thông số trước khi lưu.');
+            }
+        } catch (error) {
+            notice(error.message || 'Không thể tự động tối ưu ngân sách.');
+        } finally {
+            const fresh = await api(ctx + '/api/build/state?buildId=' + buildId).catch(() => null);
+            if (fresh) state(fresh);
+        }
     }
     function state(d) {
         selected = {};
@@ -390,7 +437,7 @@
         nt.classList.add('d-none');
         list.replaceChildren(el('div', 'text-center py-4 text-muted', 'Đang tìm linh kiện phù hợp…'));
         try {
-            const d = await api(ctx + '/api/build/suggest?buildId=' + buildId + '&categoryId=' + altSlot.id + '&mode=' + mode);
+            const d = await api(ctx + '/api/build/suggest?buildId=' + buildId + '&categoryId=' + altSlot.id + '&currentPartId=' + altCurrent.id + '&mode=' + mode);
             list.replaceChildren();
             let hint = '';
             if (mode === 'STRONGER')
@@ -400,7 +447,7 @@
             if (hint)
                 list.append(el('div', 'small text-muted mb-2', hint));
             if (!d.items.length) {
-                list.append(el('div', 'alert alert-light border mb-0', 'Không có linh kiện thay thế phù hợp.'));
+                list.append(el('div', 'alert alert-light border mb-0', (d.message || 'Không có linh kiện thay thế phù hợp.')));
                 return;
             }
             d.items.forEach(x => {
@@ -409,7 +456,7 @@
                 info.append(el('div', 'fw-semibold', x.name));
                 const diff = x.saving > 0 ? 'Tiết kiệm ' + money(x.saving) : (x.saving < 0 ? 'Tốn thêm ' + money(-x.saving) : 'Giá bằng nhau');
                 const dp = x.scoreDelta > 0 ? '+' + x.scoreDelta : String(x.scoreDelta);
-                let line = money(x.price) + ' · Điểm hiệu năng ' + x.score + ' (' + dp + ') · ' + diff;
+                let line = 'Giá cũ ' + money(altCurrent.price) + ' → giá mới ' + money(x.price) + ' · ' + diff + ' · hiệu năng ' + Number(x.performancePercent || 0).toFixed(1) + '% (' + dp + ' điểm)';
                 if (mode === 'FIX')
                     line += ' · còn ' + x.errorsAfter + ' lỗi';
                 info.append(el('div', 'small ' + (x.saving > 0 ? 'text-success' : 'text-muted'), line));

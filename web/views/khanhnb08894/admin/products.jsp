@@ -4,7 +4,16 @@
 <%@ taglib uri="jakarta.tags.functions" prefix="fn" %>
 
 <jsp:include page="/views/components/admin_header.jsp" />
-<jsp:include page="/views/components/admin_sidebar.jsp" />
+<jsp:include page="/views/components/admin_sidebar.jsp" /><style>
+body.modal-open { overflow: hidden !important; }
+#addProductModal .modal-dialog, #editProductModal .modal-dialog { max-height: 90vh; }
+#addProductModal .modal-content, #editProductModal .modal-content { display:flex; flex-direction:column; max-height:90vh; overflow:hidden; }
+#addProductModal .modal-content > form, #editProductModal .modal-content > form { display:flex; flex:1 1 auto; flex-direction:column; min-height:0; max-height:90vh; overflow:hidden; }
+#addProductModal .modal-header, #editProductModal .modal-header, #addProductModal .modal-footer, #editProductModal .modal-footer { flex:0 0 auto; }
+#addProductModal .modal-body, #editProductModal .modal-body { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+#editProductModal .input-group-sm > .form-select, #editProductModal .input-group-sm > .btn { height:31px; }
+#editProductModal .input-group-sm > .btn { padding-top:.2rem; padding-bottom:.2rem; }
+</style>
 
 <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
     <h1 class="h2"><i class="fas fa-box-open me-2"></i>Quản lý Linh kiện</h1>
@@ -352,13 +361,13 @@
                         <h6 class="fw-bold text-secondary mb-2"><i class="fas fa-microchip me-1"></i> Thông số chi tiết CPU</h6>
                         <div class="row g-2">
                             <div class="col-md-4">
-                                <label class="form-label small text-muted mb-1 d-block">Socket CPU</label>
+                                <label class="form-label small text-muted mb-1 d-block">Socket CPU <span class="text-danger">*</span></label>
                                 <div class="input-group input-group-sm">
-                                    <select name="socketId" class="form-select">
+                                    <select name="socketId" class="form-select form-select-sm">
                                         <option value="">-- Chọn Socket --</option>
                                         <c:forEach var="socket" items="${sockets}"><c:if test="${socket.status == 'ACTIVE'}"><option value="${socket.socketId}">#${socket.socketId} — <c:out value="${socket.socketName}"/></option></c:if></c:forEach>
                                     </select>
-                                    <button type="button" class="btn btn-outline-primary" data-quick-add-socket title="Thêm nhanh Socket"><i class="fas fa-plus"></i></button>
+                                    <button type="button" class="btn btn-outline-primary btn-sm" data-quick-add-socket title="Thêm nhanh Socket"><i class="fas fa-plus"></i></button>
                                 </div>
                             </div>
                             <div class="col-md-4"><input type="number" name="cores" placeholder="Số nhân" class="form-control form-control-sm"/></div>
@@ -366,6 +375,8 @@
                             <div class="col-md-4"><input type="text" name="baseClock" placeholder="Xung cơ bản (GHz)" class="form-control form-control-sm"/></div>
                             <div class="col-md-4"><input type="text" name="boostClock" placeholder="Xung tối đa (GHz)" class="form-control form-control-sm"/></div>
                             <div class="col-md-4"><input type="number" name="tdp" placeholder="TDP (W)" class="form-control form-control-sm"/></div>
+                            <div class="col-md-4"><label class="form-label small mb-1">Loại RAM hỗ trợ <span class="text-danger">*</span></label><select name="supportedRamType" class="form-select form-select-sm" required><option value="">-- Chọn DDR4 / DDR5 --</option><option value="DDR4">DDR4</option><option value="DDR5">DDR5</option></select></div>
+                            <div class="col-md-4"><label class="form-label small mb-1">Điểm hiệu năng Benchmark <span class="text-danger">*</span></label><input type="number" name="benchmarkScore" min="1" max="100" step="1" required placeholder="1–100" class="form-control form-control-sm"/></div>
                         </div>
                     </div>
 
@@ -373,13 +384,13 @@
                         <h6 class="fw-bold text-secondary mb-2"><i class="fas fa-chess-board me-1"></i> Thông số chi tiết Mainboard</h6>
                         <div class="row g-2">
                             <div class="col-md-4">
-                                <label class="form-label small text-muted mb-1 d-block">Socket Mainboard</label>
+                                <label class="form-label small text-muted mb-1 d-block">Socket Mainboard <span class="text-danger">*</span></label>
                                 <div class="input-group input-group-sm">
-                                    <select name="socketId" class="form-select">
+                                    <select name="socketId" class="form-select form-select-sm">
                                         <option value="">-- Chọn Socket --</option>
                                         <c:forEach var="socket" items="${sockets}"><c:if test="${socket.status == 'ACTIVE'}"><option value="${socket.socketId}">#${socket.socketId} — <c:out value="${socket.socketName}"/></option></c:if></c:forEach>
                                     </select>
-                                    <button type="button" class="btn btn-outline-primary" data-quick-add-socket title="Thêm nhanh Socket"><i class="fas fa-plus"></i></button>
+                                    <button type="button" class="btn btn-outline-primary btn-sm" data-quick-add-socket title="Thêm nhanh Socket"><i class="fas fa-plus"></i></button>
                                 </div>
                             </div>
                             <div class="col-md-4"><input type="text" name="chipset" placeholder="Chipset (B760, Z790...)" class="form-control form-control-sm"/></div>
@@ -567,6 +578,7 @@
             var hidden = window.getComputedStyle(sec).display === 'none';
             sec.querySelectorAll('input, select, textarea').forEach(function (f) {
                 f.disabled = hidden;
+                if (sec.id === 'editCpuSpecs' && (f.name === 'supportedRamType' || f.name === 'benchmarkScore')) f.required = !hidden;
             });
         });
     }
@@ -602,6 +614,8 @@
         setVal('editCpuSpecs', 'baseClock', spec.base_clock_ghz);
         setVal('editCpuSpecs', 'boostClock', spec.boost_clock_ghz);
         setVal('editCpuSpecs', 'tdp', spec.tdp_watts);
+        setVal('editCpuSpecs', 'supportedRamType', spec.supported_ram_type);
+        setVal('editCpuSpecs', 'benchmarkScore', spec.benchmark_score);
 
         setVal('editMainboardSpecs', 'socketId', spec.socket_id);
         setVal('editMainboardSpecs', 'chipset', spec.chipset);

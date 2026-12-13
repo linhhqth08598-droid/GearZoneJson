@@ -45,7 +45,7 @@ public class BuildPCService {
         // sale_price = 0/null means no active sale; keep the same price rule as PC recommendation.
         double price = part.getSalePrice() != null && part.getSalePrice() > 0
                 ? part.getSalePrice() : (part.getBasePrice() == null ? 0d : part.getBasePrice());
-        try { if (part.getCategoryId() != 5) details.removeOtherPartsInCategory(buildId, part.getCategoryId(), partId); details.upsert(buildId, partId, quantity, price); builds.updateTotal(buildId); refreshCompatibility(buildId); return builds.findById(buildId); }
+        try { if (part.getCategoryId() != 5 && part.getCategoryId() != 6) details.removeOtherPartsInCategory(buildId, part.getCategoryId(), partId); details.upsert(buildId, partId, quantity, price); builds.updateTotal(buildId); refreshCompatibility(buildId); return builds.findById(buildId); }
         catch (Exception e) { throw new IllegalStateException("Không thể cập nhật cấu hình", e); }
     }
     public PcBuilds removePart(int buildId, int partId) {
@@ -64,11 +64,37 @@ public class BuildPCService {
         if (replacement == null) {
             throw new IllegalArgumentException("Linh kiện thay thế không tồn tại, đã ngừng bán hoặc hết hàng");
         }
+        List<BuildPartItem> currentItems = parts.findSelectedByBuildId(buildId);
+        if (oldPartId > 0) {
+            BuildPartItem oldItem = currentItems.stream().filter(x -> x.getPartId() == oldPartId).findFirst().orElse(null);
+            if (oldItem == null || oldItem.getCategoryId() != replacement.getCategoryId())
+                throw new IllegalArgumentException("Chỉ được thay bằng linh kiện cùng danh mục với linh kiện hiện tại.");
+        }
+        Map<String,Integer> trial = compatibilityIds(currentItems);
+        String slot = compatibilityKey(replacement.getCategoryId());
+        if (replacement.getCategoryId() == 5 || replacement.getCategoryId() == 6) {
+            String prefix = replacement.getCategoryId() == 5 ? "ssd" : "hdd";
+            for (Map.Entry<String,Integer> entry : trial.entrySet()) {
+                if (entry.getValue() != null && entry.getValue() == oldPartId
+                        && (entry.getKey().equals(prefix) || entry.getKey().matches(prefix + "\\\\d+"))) { slot = entry.getKey(); break; }
+            }
+            if (slot == null) slot = prefix;
+        }
+        if (oldPartId > 0) {
+            final int oldId = oldPartId;
+            trial.entrySet().removeIf(e -> e.getValue() != null && e.getValue() == oldId);
+        }
+        if (slot != null) trial.put(slot, newPartId);
+        if (replacement.getCategoryId() == 3) trial.put("ramQty", quantity);
+        if (replacement.getCategoryId() == 5 || replacement.getCategoryId() == 6) trial.put(slot + "Qty", quantity);
+        List<String> replacementErrors = compatibility.checkBuildForAvailability(trial).getErrors();
+        if (!replacementErrors.isEmpty())
+            throw new IllegalArgumentException("Linh kiện thay thế không tương thích với cấu hình hiện tại: " + String.join(" ", replacementErrors));
         double price = replacement.getSalePrice() != null && replacement.getSalePrice() > 0
                 ? replacement.getSalePrice() : (replacement.getBasePrice() == null ? 0d : replacement.getBasePrice());
         try {
             if (oldPartId > 0) details.remove(buildId, oldPartId);
-            if (replacement.getCategoryId() != 5) details.removeOtherPartsInCategory(buildId, replacement.getCategoryId(), newPartId);
+            if (replacement.getCategoryId() != 5 && replacement.getCategoryId() != 6) details.removeOtherPartsInCategory(buildId, replacement.getCategoryId(), newPartId);
             details.upsert(buildId, newPartId, quantity, price);
             builds.updateTotal(buildId);
             refreshCompatibility(buildId);
@@ -104,6 +130,7 @@ public class BuildPCService {
 
     public static class SuggestionResult {
         public int currentPartId, currentScore, quantity, errorsBefore;
+        public String message;
         public String currentName;
         public double currentPrice, remainingBudget = -1;   // -1: cấu hình chưa đặt ngân sách
         public List<Suggestion> items = new java.util.ArrayList<>();
@@ -114,7 +141,7 @@ public class BuildPCService {
      *             STRONGER: hiệu năng tốt hơn, trong ngân sách còn dư (UC 130, 166, 169);
      *             FIX: linh kiện làm giảm lỗi tương thích của cấu hình (UC 93).
      */
-    public SuggestionResult suggest(int buildId, int categoryId, String mode) {
+    public SuggestionResult suggest(int buildId, int categoryId, String mode, Integer currentPartId) {
         PcBuilds build = builds.findById(buildId);
         if (build == null) throw new IllegalArgumentException("Cấu hình không tồn tại");
         String m = mode == null ? SUGGEST_CHEAPER : mode.trim().toUpperCase(java.util.Locale.ROOT);
@@ -123,7 +150,11 @@ public class BuildPCService {
 
         List<BuildPartItem> selected = parts.findSelectedByBuildId(buildId);
         BuildPartItem cur = null;
-        for (BuildPartItem i : selected) if (i.getCategoryId() == categoryId) { cur = i; break; }
+        for (BuildPartItem i : selected) {
+            if (i.getCategoryId() == categoryId && (currentPartId == null || currentPartId <= 0 || i.getPartId() == currentPartId)) {
+                cur = i; break;
+            }
+        }
         if (cur == null) throw new IllegalArgumentException("Bạn chưa chọn linh kiện ở nhóm này");
 
         SuggestionResult res = new SuggestionResult();
@@ -138,11 +169,22 @@ public class BuildPCService {
 
         Map<String, Integer> ids = compatibilityIds(selected);
         String key = compatibilityKey(categoryId);
-        res.errorsBefore = compatibility.checkBuild(ids).getErrors().size();
         if (categoryId == 5 || categoryId == 6) {
             String prefix = categoryId == 5 ? "ssd" : "hdd";
             for (Map.Entry<String, Integer> entry : ids.entrySet()) {
-                if (entry.getValue() != null && entry.getValue() == cur.getPartId()
+                if (entry.getKey().startsWith(prefix) && !entry.getKey().endsWith("Qty")
+                        && entry.getValue() != null && java.util.Objects.equals(entry.getValue(), cur.getPartId())) {
+                    key = entry.getKey();
+                    break;
+                }
+            }
+        }
+        java.util.Set<String> errorsBeforeSet = new java.util.HashSet<>(compatibility.checkBuild(ids).getErrors());
+        res.errorsBefore = errorsBeforeSet.size();
+        if (categoryId == 5 || categoryId == 6) {
+            String prefix = categoryId == 5 ? "ssd" : "hdd";
+            for (Map.Entry<String, Integer> entry : ids.entrySet()) {
+                if (entry.getValue() != null && java.util.Objects.equals(entry.getValue(), cur.getPartId())
                         && (entry.getKey().equals(prefix) || entry.getKey().matches(prefix + "\\d+"))) {
                     key = entry.getKey();
                     break;
@@ -156,7 +198,7 @@ public class BuildPCService {
         if (SUGGEST_CHEAPER.equals(m)) {
             recMode = "LOWER_COST";
             maxPrice = Math.max(1, res.currentPrice - 1);
-            minPerf = Math.max(0, res.currentScore - EQUIVALENT_SCORE_TOLERANCE);
+            minPerf = res.currentScore > 0 ? (int)Math.ceil(res.currentScore * 0.85d) : 0;
         } else if (SUGGEST_STRONGER.equals(m)) {
             recMode = "HIGHER_PERF";
             minPerf = res.currentScore + 1;
@@ -166,16 +208,19 @@ public class BuildPCService {
         List<Parts> candidates = new RecommendPCService().findReplacementCandidates(
                 categoryId, cur.getPartId(), recMode, maxPrice, minPerf, 20);
         for (Parts p : candidates) {
-            double price = p.getSalePrice() != null ? p.getSalePrice() : p.getBasePrice();
+            double price = p.getSalePrice() != null && p.getSalePrice() > 0 ? p.getSalePrice() : (p.getBasePrice() == null ? 0d : p.getBasePrice());
             int score = p.getGamingPerformanceScore() == null ? 0 : p.getGamingPerformanceScore();
-            if (SUGGEST_CHEAPER.equals(m) && price >= res.currentPrice) continue;
+            if (SUGGEST_CHEAPER.equals(m) && (price >= res.currentPrice || (res.currentScore > 0 && score < Math.ceil(res.currentScore * 0.85d)))) continue;
             if (SUGGEST_STRONGER.equals(m) && score <= res.currentScore) continue;
 
             int errAfter = res.errorsBefore;
             if (key != null) {
                 Map<String, Integer> test = new HashMap<>(ids);
                 test.put(key, p.getPartId());
-                errAfter = compatibility.checkBuild(test).getErrors().size();
+                java.util.List<String> errorsAfter = compatibility.checkBuildForAvailability(test).getErrors();
+                errAfter = errorsAfter.size();
+                boolean introducesNewError = errorsAfter.stream().anyMatch(error -> !errorsBeforeSet.contains(error));
+                if (!errorsAfter.isEmpty()) continue;
             }
             if (SUGGEST_FIX.equals(m) ? errAfter >= res.errorsBefore : errAfter > res.errorsBefore) continue;
 

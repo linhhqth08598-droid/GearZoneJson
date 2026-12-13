@@ -46,12 +46,6 @@
                             <span class="badge bg-danger"><c:out value="${analysis.bottleneckCategory}"/></span>
                         </p>
                         <p class="mb-2"><c:out value="${analysis.bottleneckSummary}"/></p>
-                        <c:if test="${not empty analysis.reusableComponents}">
-                            <div class="small text-muted mb-2">
-                                <strong>Linh kiện có thể tiếp tục sử dụng:</strong>
-                                <c:out value="${analysis.reusableComponents}"/>
-                            </div>
-                        </c:if>
                         <c:if test="${not empty analysis.compatibilityNotes}">
                             <div class="alert alert-secondary py-2 mb-2 small">
                                 <strong>Lưu ý kiểm tra tương thích / PSU:</strong>
@@ -132,6 +126,19 @@
                                     </ul>
                                 </div>
                             </c:if>
+                            <div class="border rounded p-2 mb-3 small">
+                                <strong><i class="fas fa-recycle me-1"></i>Linh kiện có thể tiếp tục sử dụng trong phương án này</strong>
+                                <c:choose>
+                                    <c:when test="${not empty plan.reusableComponents}">
+                                        <ul class="mb-0 ps-3 mt-1">
+                                            <c:forEach var="reusable" items="${plan.reusableComponents}">
+                                                <li><c:out value="${reusable}"/></li>
+                                            </c:forEach>
+                                        </ul>
+                                    </c:when>
+                                    <c:otherwise><div class="text-muted mt-1">Không có linh kiện cũ nào được giữ lại.</div></c:otherwise>
+                                </c:choose>
+                            </div>
 
                             <ul class="list-group list-group-flush small mb-3">
                                 <li class="list-group-item d-flex justify-content-between px-0">

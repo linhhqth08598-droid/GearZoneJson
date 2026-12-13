@@ -150,8 +150,27 @@ public class CompatibilityService {
         }
         if(m!=null&&cs!=null){
             String ff=s(m,"form_factor"),allowed=s(cs,"supported_motherboards");
-            if(ff!=null&&allowed!=null&&!containsDelimitedToken(allowed,ff))
-                r.addError("Form Factor Mainboard không được Case hỗ trợ.");
+            if(ff!=null&&allowed!=null&&!caseSupportsFormFactor(allowed,ff)) r.addError("Form Factor Mainboard "+ff+" không được Case hỗ trợ (Case hỗ trợ: "+allowed+").");
+        }
+        if(pw!=null&&cs!=null){
+            String psuForm=s(pw,"form_factor"),casePsu=s(cs,"supported_psu_form_factors");
+            if(psuForm!=null&&casePsu!=null&&!containsDelimitedToken(casePsu,psuForm)) r.addError("Chuẩn nguồn "+psuForm+" không được Case hỗ trợ (Case hỗ trợ: "+casePsu+").");
+        }
+        if(vg!=null&&m!=null){
+            String gpuPcie=s(vg,"pcie_interface"),boardPcie=s(m,"pcie_generation");
+            int[] gv=parsePortVersion(gpuPcie), bv=parsePortVersion(boardPcie);
+            if(gv!=null&&bv!=null&&(gv[0]!=bv[0]||gv[1]!=bv[1])) r.addWarning("Chuẩn PCIe VGA ("+gpuPcie+") khác Mainboard ("+boardPcie+"); thiết bị hoạt động theo chuẩn thấp hơn và có thể bị giới hạn băng thông.");
+        }
+        if(vg!=null&&pw!=null){
+            String connectors=s(vg,"power_connectors");
+            boolean needs16=connectors!=null&&(connectors.toLowerCase(Locale.ROOT).contains("16-pin")||connectors.toLowerCase(Locale.ROOT).contains("12vhpwr")||connectors.toLowerCase(Locale.ROOT).contains("12v-2x6"));
+            int needs8=countConnectorGroups(connectors);
+            if(needs16&&!bool(pw,"has_12vhpwr")) r.addError("PSU thiếu đầu cấp nguồn 16-pin 12VHPWR/12V-2x6 cho VGA.");
+            if(!needs16&&needs8>n(pw,"pcie_connectors_count")) r.addError("PSU chỉ có "+n(pw,"pcie_connectors_count")+" đầu PCIe 8-pin, VGA cần "+needs8+" đầu.");
+        }
+        if(m!=null&&pw!=null){
+            int epsRequired=countConnectorGroups(s(m,"cpu_power_connectors"));
+            if(epsRequired>n(pw,"eps_connectors_count")) r.addError("PSU chỉ có "+n(pw,"eps_connectors_count")+" đầu EPS CPU, Mainboard yêu cầu "+epsRequired+" đầu.");
         }
         if(m!=null){
             int m2Count=0,sataCount=0;
@@ -182,8 +201,8 @@ public class CompatibilityService {
                 r.addError("Số ổ SATA cần dùng vượt quá số cổng SATA của Mainboard ("+sataCount+"/"+n(m,"sata_ports_count")+").");
         }
         validateDisplayOutputs(r,vg,mn);
-        int systemWatt=(c==null?0:n(c,"tdp_watts"))+(vg==null?0:n(vg,"tgp_watts"))+100;
-        int recommended=(int)Math.ceil(systemWatt*1.2);r.setPowerEstimate(systemWatt,recommended);
+        int systemWatt=Math.max(0,c==null?0:n(c,"tdp_watts"))+Math.max(0,vg==null?0:n(vg,"tgp_watts"))+100;
+        int recommended=(int)Math.ceil(systemWatt*1.25);r.setPowerEstimate(systemWatt,recommended);
         if(pw!=null&&n(pw,"wattage")>0&&n(pw,"wattage")<recommended)r.addError("Công suất PSU thấp hơn mức khuyến nghị khoảng "+recommended+"W.");
         applyConfiguredRules(r,parts);
         if(logConflicts&&!r.getErrors().isEmpty())saveConflictLog(userId,buildId,cpu,main,vga,psu,pcCase,String.join(" | ",r.getErrors()));
@@ -214,7 +233,29 @@ public class CompatibilityService {
         if(!m.find())return null;
         try{return new int[]{Integer.parseInt(m.group(1)),Integer.parseInt(m.group(2))};}catch(Exception e){return null;}
     }
-    private boolean containsToken(String values,String token){return values.toLowerCase(Locale.ROOT).contains(token.toLowerCase(Locale.ROOT));}
+    private boolean bool(JsonObject o,String key){try{return o!=null&&o.has(key)&&!o.get(key).isJsonNull()&&o.get(key).getAsBoolean();}catch(Exception e){return false;}}
+    private int countConnectorGroups(String raw){
+        if(raw==null||raw.isBlank())return 0;
+        java.util.regex.Matcher mult=java.util.regex.Pattern.compile("([1-9])\\s*x\\s*(?:8|4)\\s*[- ]?pin",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(raw);
+        if(mult.find())try{return Integer.parseInt(mult.group(1));}catch(Exception ignored){}
+        java.util.regex.Matcher pair=java.util.regex.Pattern.compile("(8|4)\\s*\\+\\s*(8|4)").matcher(raw);
+        if(pair.find())return 2;
+        java.util.regex.Matcher one=java.util.regex.Pattern.compile("(?:^|[^0-9])(?:8|4)\\s*[- ]?pin",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(raw);
+        int count=0;while(one.find())count++;return count;
+    }
+    private boolean caseSupportsFormFactor(String supported,String form){
+        if(supported==null||form==null)return true;
+        String ff=form.trim().toUpperCase(Locale.ROOT);
+        boolean atx=false,matx=false,itx=false;
+        for(String token:supported.toUpperCase(Locale.ROOT).split("[,;/\\\\s]+")){
+            if(token.equals("ATX")||token.equals("E-ATX"))atx=true;
+            else if(token.equals("M-ATX")||token.equals("MATX"))matx=true;
+            else if(token.equals("ITX")||token.equals("MINI-ITX"))itx=true;
+        }
+        if(atx)return true;
+        if(matx&&(ff.equals("M-ATX")||ff.equals("MATX")||ff.equals("ITX")||ff.equals("MINI-ITX")))return true;
+        return itx&&(ff.equals("ITX")||ff.equals("MINI-ITX"));
+    }    private boolean containsToken(String values,String token){return values.toLowerCase(Locale.ROOT).contains(token.toLowerCase(Locale.ROOT));}
     private boolean containsDelimitedToken(String values,String token){
         if(values==null||token==null)return false;
         for(String item:values.split("[,;/]")){

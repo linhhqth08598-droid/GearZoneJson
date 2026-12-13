@@ -211,9 +211,16 @@
     <%-- ================= GỬI THÔNG BÁO (UC 250) ================= --%>
     <c:if test="${tab == 'broadcast'}">
         <div class="card border-0 shadow-sm rounded-4" style="max-width:720px"><div class="card-body p-3">
-            <h5 class="fw-bold mb-3">Gửi thông báo khuyến mãi đến tất cả khách hàng</h5>
-            <form action="${base}" method="POST" onsubmit="return confirm('Gửi thông báo này đến toàn bộ khách hàng?');">
+            <h5 class="fw-bold mb-3">Gửi thông báo khuyến mãi</h5>
+            <form action="${base}" method="POST" id="promotionBroadcastForm" onsubmit="return confirmPromotionBroadcast();">
                 <input type="hidden" name="action" value="broadcast">
+                <div class="mb-3"><label class="form-label small mb-1">Đối tượng nhận *</label>
+                    <select name="recipientScope" id="recipientScope" class="form-select"><option value="ALL">Tất cả khách hàng (broadcast)</option><option value="QA">Chỉ tài khoản QA / Cá nhân chỉ định</option></select>
+                </div>
+                <div class="mb-3" id="qaRecipientBox" hidden><label class="form-label small mb-1">Tài khoản QA nhận thông báo *</label>
+                    <select name="qaUserId" id="qaUserId" class="form-select"><option value="">-- Chọn một tài khoản QA --</option><c:forEach var="qa" items="${qaRecipients}"><option value="${qa.userId}">#${qa.userId} · <c:out value="${qa.fullName}"/> (<c:out value="${qa.email}"/>)</option></c:forEach></select>
+                    <div class="form-text">Chế độ QA chỉ tạo thông báo IN-APP cho đúng một tài khoản; không gửi email và không broadcast.</div>
+                </div>
                 <div class="mb-2"><label class="form-label small mb-1">Tiêu đề *</label><input name="title" class="form-control" maxlength="150" required></div>
                 <div class="mb-3"><label class="form-label small mb-1">Nội dung *</label><textarea name="content" class="form-control" rows="4" maxlength="1000" required></textarea></div>
                 <button class="btn btn-primary" type="submit"><i class="fas fa-paper-plane me-1"></i>Gửi</button>
@@ -269,6 +276,24 @@
             });
         });
     });
+
+    var recipientScope = $('recipientScope'), qaRecipientBox = $('qaRecipientBox'), qaUserId = $('qaUserId');
+    function syncBroadcastRecipient() {
+        if (!recipientScope || !qaRecipientBox || !qaUserId) return;
+        var qaOnly = recipientScope.value === 'QA';
+        qaRecipientBox.hidden = !qaOnly;
+        qaUserId.required = qaOnly;
+        if (!qaOnly) qaUserId.value = '';
+    }
+    if (recipientScope) recipientScope.addEventListener('change', syncBroadcastRecipient);
+    syncBroadcastRecipient();
+    window.confirmPromotionBroadcast = function () {
+        var qaOnly = recipientScope && recipientScope.value === 'QA';
+        if (qaOnly && (!qaUserId || !qaUserId.value)) { alert('Vui lòng chọn một tài khoản QA nhận thông báo.'); return false; }
+        return confirm(qaOnly
+            ? 'Chỉ gửi thông báo IN-APP tới đúng tài khoản QA đã chọn? Không gửi email và không gửi tới khách hàng khác.'
+            : 'Gửi thông báo này đến toàn bộ khách hàng?');
+    };
 
     var kind = $('pKind');
     if (kind) {

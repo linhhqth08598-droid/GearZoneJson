@@ -75,7 +75,7 @@ public class WarrantyService {
         JsonObject order=JsonTableAccess.find(JsonTableAccess.rows("orders"),"order_id",orderId);
         if(order==null)throw new IllegalArgumentException("Không tìm thấy đơn hàng #"+orderId);
         String orderStatus=s(order,"order_status");
-        if(!"COMPLETED".equalsIgnoreCase(orderStatus))
+        if(!"COMPLETED".equalsIgnoreCase(orderStatus) && !"DELIVERED".equalsIgnoreCase(orderStatus))
             throw new IllegalStateException("Chỉ kích hoạt thời hạn bảo hành khi khách xác nhận nhận hàng hoặc đơn tự hoàn tất sau 5 ngày.");
         boolean paid=false;
         for(JsonElement paymentElement:JsonTableAccess.rows("payments")){
@@ -139,7 +139,8 @@ public class WarrantyService {
         JsonObject order = JsonTableAccess.find(JsonTableAccess.rows("orders"), "order_id", orderId);
         JsonObject part = JsonTableAccess.find(JsonTableAccess.rows("parts"), "part_id", partId);
         if (order == null || part == null) throw new IllegalStateException("Không tìm thấy đơn hàng hoặc linh kiện đổi.");
-        if (!"COMPLETED".equalsIgnoreCase(s(order, "order_status")))
+        if (!"COMPLETED".equalsIgnoreCase(s(order, "order_status"))
+                && !"DELIVERED".equalsIgnoreCase(s(order, "order_status")))
             throw new IllegalStateException("Đơn hàng chưa được xác nhận nhận hàng.");
         boolean paid = false;
         for (JsonElement pe : JsonTableAccess.rows("payments")) {
@@ -188,10 +189,33 @@ public class WarrantyService {
         return issued;
     }
 
+    private java.time.LocalDate warrantyLocalDate(Date value) {
+        return value == null ? null : value.toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+    }
+
+    private boolean isWarrantyDateRangeValid(Date start, Date end, Date now) {
+        if (start == null || end == null || now == null) return false;
+        java.time.LocalDate today = warrantyLocalDate(now);
+        java.time.LocalDate startDay = warrantyLocalDate(start);
+        java.time.LocalDate endDay = warrantyLocalDate(end);
+        // Ngày kết thúc được tính trọn ngày, không hết hạn ngay từ 00:00 đầu ngày đó.
+        return !today.isBefore(startDay) && !today.isAfter(endDay);
+    }
+
     public List<HashMap<String,Object>> lookupPublicWarranty(String keyword){
         if(keyword==null||keyword.trim().isEmpty())return new ArrayList<>();
-        List<HashMap<String,Object>> rows=eWarrantiesDAO.searchPublic(keyword.trim());Date now=new Date();
-        for(HashMap<String,Object> row:rows){Date end=(Date)row.get("endDate");row.put("isValid","ACTIVE".equalsIgnoreCase((String)row.get("status"))&&end!=null&&!end.before(now));}return rows;
+        List<HashMap<String,Object>> rows=eWarrantiesDAO.searchPublic(keyword.trim());
+        Date now=new Date();
+        for(HashMap<String,Object> row:rows){
+            Date start=(Date)row.get("startDate");
+            Date end=(Date)row.get("endDate");
+            boolean active="ACTIVE".equalsIgnoreCase((String)row.get("status"));
+            boolean valid=active&&isWarrantyDateRangeValid(start,end,now);
+            row.put("isValid",valid);
+            java.time.LocalDate today=warrantyLocalDate(now);
+            row.put("warrantyState",!active?"Phiếu bảo hành không còn hiệu lực":start==null?"Thiếu ngày bắt đầu bảo hành":today.isBefore(warrantyLocalDate(start))?"Chưa đến ngày hiệu lực":end==null?"Thiếu ngày kết thúc bảo hành":today.isAfter(warrantyLocalDate(end))?"Đã hết hạn bảo hành":"Đang được bảo hành");
+        }
+        return rows;
     }
     /** Tự bù phiếu còn thiếu khi tra cứu serial của đơn đã giao; không phát hành trước khi giao. */
     public boolean ensureWarrantyForSoldSerial(String serial){
@@ -264,8 +288,9 @@ public class WarrantyService {
             Object rawId=row.get("warrantyId");
             if (!(rawId instanceof Number)) return true;
             EWarranties warranty=eWarrantiesDAO.findById(((Number)rawId).intValue());
+            Date now = new Date();
             return warranty==null || !"ACTIVE".equalsIgnoreCase(warranty.getStatus())
-                    || warranty.getEndDate()==null || warranty.getEndDate().before(new Date())
+                    || !isWarrantyDateRangeValid(warranty.getStartDate(),warranty.getEndDate(),now)
                     || !isWarrantyOwnedByUser(warranty.getWarrantyId(),userId);
         });
         return rows;
@@ -310,7 +335,9 @@ public class WarrantyService {
         catch(Exception invalidDate){ return "Ngày hẹn không hợp lệ."; }
         EWarranties w=eWarrantiesDAO.findById(warrantyId);if(w==null)return "Không tìm thấy phiếu bảo hành.";
         if(!isWarrantyOwnedByUser(warrantyId,userId))return "Chỉ được gửi yêu cầu cho Serial thuộc đơn hàng đã hoàn thành của chính bạn.";
-        if(!"ACTIVE".equalsIgnoreCase(w.getStatus())||w.getEndDate()==null||w.getEndDate().before(new Date()))return "Phiếu bảo hành đã hết hạn hoặc không còn hiệu lực.";
+        Date now = new Date();
+        if(!"ACTIVE".equalsIgnoreCase(w.getStatus())
+                ||!isWarrantyDateRangeValid(w.getStartDate(),w.getEndDate(),now))return "Phiếu bảo hành chưa đến ngày hiệu lực, đã hết hạn hoặc không còn hiệu lực.";
         if(claimsDAO.hasActiveClaim(warrantyId))return "Phiếu bảo hành này đang có một yêu cầu khác chưa hoàn tất.";
         try{
             WarrantyClaims c=new WarrantyClaims();c.setWarrantyId(warrantyId);c.setUserId(userId);
@@ -479,7 +506,8 @@ public class WarrantyService {
     private boolean isWarrantyOwnedByUser(int warrantyId,int userId){
         try{for(JsonElement e:JsonTableAccess.rows("e_warranties")){JsonObject w=e.getAsJsonObject();if(n(w,"warranty_id")!=warrantyId)continue;
             for(JsonElement oe:JsonTableAccess.rows("orders")){JsonObject o=oe.getAsJsonObject();if(n(o,"order_id")==n(w,"order_id")&&n(o,"user_id")==userId
-                    && "COMPLETED".equalsIgnoreCase(s(o,"order_status")))return true;}}}catch(Exception e){e.printStackTrace();}return false;
+                    && ("COMPLETED".equalsIgnoreCase(s(o,"order_status"))
+                    || "DELIVERED".equalsIgnoreCase(s(o,"order_status"))))return true;}}}catch(Exception e){e.printStackTrace();}return false;
     }
     private void sendNotification(int userId,String type,String title,String content,String refType,int refId){
         try{JsonObject o=new JsonObject();o.addProperty("user_id",userId);o.addProperty("notification_type",type);o.addProperty("title",title);o.addProperty("content",content);

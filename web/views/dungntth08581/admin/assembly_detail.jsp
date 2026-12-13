@@ -49,7 +49,8 @@
                 <div><strong>Khách:</strong> <c:out value="${a.customerName}"/> – <c:out value="${a.phone}"/></div>
                 <div><strong>Hình thức:</strong> <c:out value="${a.typeLabel}"/></div>
                 <div><strong>Nguồn:</strong> <c:if test="${not empty a.orderId}">Đơn #${a.orderId} </c:if><c:if test="${not empty a.buildId}">Cấu hình #${a.buildId}</c:if></div>
-                <div><strong>Ngày hẹn:</strong> <fmt:formatDate value="${a.scheduledDate}" pattern="dd/MM/yyyy HH:mm"/></div>
+                <div><strong>Ngày hẹn:</strong> <fmt:formatDate value="${a.scheduledDate}" pattern="dd/MM/yyyy"/></div>
+                <div><strong>Khung giờ hẹn:</strong> <fmt:formatDate value="${a.scheduledDate}" pattern="HH:mm"/></div>
                 <div><strong>Phí:</strong> <fmt:formatNumber value="${a.fee}" type="number" maxFractionDigits="0"/> ₫</div>
                 <c:if test="${not empty a.note}"><div><strong>Ghi chú:</strong> <c:out value="${a.note}"/></div></c:if>
             </div></div>
@@ -210,26 +211,27 @@
                 <c:when test="${a.status == 'TESTING'}">
                 <form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="row g-2 m-0">
                     <input type="hidden" name="id" value="${a.assemblyId}"><input type="hidden" name="action" value="saveReport"><input type="hidden" name="detail" value="1">
-                    <div class="col-md-6"><label class="form-label small text-muted mb-1">Khởi động (UC 260)</label>
+                    <div class="col-md-6"><label class="form-label small text-muted mb-1">Khởi động (UC 260) <span class="text-danger">*</span></label>
                         <select name="boot" class="form-select">
                             <option value="1" ${not empty report && report.bootPassed == true ? 'selected' : (empty report && fullTestApplicable ? 'selected' : '')}>Đạt</option>
                             <option value="0" ${not empty report && report.bootPassed == false ? 'selected' : ''}>Không đạt</option>
                             <c:if test="${not fullTestApplicable}"><option value="NA" ${empty report || empty report.bootPassed ? 'selected' : ''}>N/A – Không áp dụng</option></c:if>
                         </select></div>
-                    <div class="col-md-6"><label class="form-label small text-muted mb-1">Test ổn định (UC 263)</label>
+                    <div class="col-md-6"><label class="form-label small text-muted mb-1">Test ổn định (UC 263) <span class="text-danger">*</span></label>
                         <div class="input-group"><select name="stable" class="form-select">
                             <option value="1" ${not empty report && report.stabilityPassed == true ? 'selected' : (empty report && fullTestApplicable ? 'selected' : '')}>Đạt</option>
                             <option value="0" ${not empty report && report.stabilityPassed == false ? 'selected' : ''}>Không đạt</option>
                             <c:if test="${not fullTestApplicable}"><option value="NA" ${empty report || empty report.stabilityPassed ? 'selected' : ''}>N/A</option></c:if>
                         </select>
-                        <input type="number" id="stableMin" name="stableMin" min="1" max="1440" class="form-control" placeholder="Minutes (required when PASS)" value="${report.stabilityMinutes}"></div></div>
+                        <label class="input-group-text" for="stableMin">Số phút kiểm tra <span class="text-danger">*</span></label>
+                        <input type="number" id="stableMin" name="stableMin" min="1" max="1440" step="1" class="form-control" placeholder="Số phút kiểm tra (> 0)" value="${report.stabilityMinutes}"></div></div>
                     <div class="col-12 small text-muted">Nhiệt độ: nhập số °C hoặc để trống/N/A khi không áp dụng. Với cấu hình đủ CPU + mainboard + RAM + PSU + VGA, bốn mức nhiệt độ và thời lượng test là bắt buộc.</div>
-                    <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1">CPU nghỉ °C</label><input type="text" inputmode="numeric" name="cpuIdle" class="form-control" placeholder="°C / N/A" value="${report.cpuIdle}"></div>
-                    <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1">CPU tải °C</label><input type="text" inputmode="numeric" name="cpuLoad" class="form-control" placeholder="°C / N/A" value="${report.cpuLoad}"></div>
-                    <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1">GPU nghỉ °C</label><input type="text" inputmode="numeric" name="gpuIdle" class="form-control" placeholder="°C / N/A" value="${report.gpuIdle}"></div>
-                    <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1">GPU tải °C</label><input type="text" inputmode="numeric" name="gpuLoad" class="form-control" placeholder="°C / N/A" value="${report.gpuLoad}"></div>
-                    <div class="col-md-6"><label class="form-label small text-muted mb-1">Cinebench – CPU (UC 264)</label><input type="text" inputmode="numeric" pattern="[0-9]*" name="cinebench" class="form-control" placeholder="VD: 15800 pts" value="${report.cinebench}"></div>
-                    <div class="col-md-6"><label class="form-label small text-muted mb-1">3DMark – GPU (UC 265)</label><input type="text" inputmode="numeric" pattern="[0-9]*" name="dmark" class="form-control" placeholder="VD: 24500 pts" value="${report.dmark}"></div>
+                    <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1">CPU nghỉ °C <span class="text-danger">*</span></label><input type="number" min="10" max="120" step="1" name="cpuIdle" class="form-control" placeholder="°C / N/A" value="${report.cpuIdle}"></div>
+                    <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1">CPU tải °C <span class="text-danger">*</span></label><input type="number" min="10" max="120" step="1" name="cpuLoad" class="form-control" placeholder="°C / N/A" value="${report.cpuLoad}"></div>
+                    <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1">GPU nghỉ °C <span class="text-danger">*</span></label><input type="number" min="10" max="120" step="1" name="gpuIdle" class="form-control" placeholder="°C / N/A" value="${report.gpuIdle}"></div>
+                    <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1">GPU tải °C <span class="text-danger">*</span></label><input type="number" min="10" max="120" step="1" name="gpuLoad" class="form-control" placeholder="°C / N/A" value="${report.gpuLoad}"></div>
+                    <div class="col-md-6"><label class="form-label small text-muted mb-1">Cinebench – CPU (UC 264) <span class="text-danger">*</span></label><input type="number" min="1" step="1" name="cinebench" class="form-control" placeholder="VD: 15800 pts" value="${report.cinebench}"></div>
+                    <div class="col-md-6"><label class="form-label small text-muted mb-1">3DMark – GPU (UC 265) <span class="text-danger">*</span></label><input type="number" min="1" step="1" name="dmark" class="form-control" placeholder="VD: 24500 pts" value="${report.dmark}"></div>
                     <div class="col-12"><label class="form-label small text-muted mb-1">Ghi chú (tối đa 500 ký tự)</label><input type="text" name="note" maxlength="500" class="form-control" value="<c:out value='${report.note}'/>"></div>
                     <div class="col-md-6"><label class="form-label small text-muted mb-1">Kết luận (UC 266) <span class="text-danger">*</span></label>
                         <select name="finalResult" class="form-select" required>
@@ -244,12 +246,24 @@
                         const stableSelect = document.querySelector('select[name="stable"]');
                         const stableMinutes = document.getElementById('stableMin');
                         const fullTestApplicable = ${fullTestApplicable ? 'true' : 'false'};
+                        const bootSelect = document.querySelector('select[name="boot"]');
+                        const requiredReportNames = ["cpuIdle","cpuLoad","gpuIdle","gpuLoad","cinebench","dmark"];
                         function syncStableMinutesRequired() {
                             if (!stableSelect || !stableMinutes) return;
-                            const required = fullTestApplicable && stableSelect.value === '1';
+                            stableSelect.required = fullTestApplicable;
+                            if (bootSelect) bootSelect.required = fullTestApplicable;
+                            if (reportForm) requiredReportNames.forEach(n => { if(reportForm.elements[n]) reportForm.elements[n].required = fullTestApplicable; });
+                            if (!stableSelect || !stableMinutes) return;
+                            const required = fullTestApplicable;
                             stableMinutes.required = required;
                             stableMinutes.min = '1';
                         }
+                        const reportForm = stableSelect ? stableSelect.form : null;
+                        if (reportForm) reportForm.addEventListener('submit', function (e) {
+                            const v = n => Number(reportForm.elements[n].value);
+                            if (fullTestApplicable && (v('cpuLoad') < v('cpuIdle') || v('gpuLoad') < v('gpuIdle'))) { e.preventDefault(); alert('Nhiệt độ khi tải phải lớn hơn hoặc bằng lúc nghỉ.'); }
+                            if (fullTestApplicable && reportForm.elements.finalResult.value === 'PASSED' && ['boot','stable'].some(n => reportForm.elements[n].value !== '1')) { e.preventDefault(); alert('Không thể kết luận Đạt khi có hạng mục Không đạt.'); }
+                        });
                         if (stableSelect) stableSelect.addEventListener('change', syncStableMinutesRequired);
                         syncStableMinutesRequired();
                     })();

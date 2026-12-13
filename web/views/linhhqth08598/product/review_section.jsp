@@ -50,7 +50,7 @@
                     <p class="text-muted mb-0"><i class="fas fa-info-circle me-1"></i>Bạn có thể đánh giá sau khi đã nhận hàng linh kiện này (mỗi đơn đánh giá 1 lần).</p>
                 </c:if>
                 <c:if test="${not empty sessionScope.loggedUser and canReview}">
-                    <form action="${pageContext.request.contextPath}/review" method="POST" enctype="multipart/form-data" onsubmit="prepareRating()">
+                    <form action="${pageContext.request.contextPath}/review" method="POST" enctype="multipart/form-data" onsubmit="return prepareRating()">
                         <input type="hidden" name="action" value="add">
                         <input type="hidden" name="partId" value="${part.partId}">
                         
@@ -202,8 +202,24 @@
 
     // Hàm chuẩn bị trước khi submit form (đảm bảo input ẩn có giá trị)
     function prepareRating() {
+        const form = document.querySelector('#reviews form[action$="/review"]');
         const hiddenRating = document.getElementById('selectedRating');
         const slider = document.getElementById('rating-slider');
+        const performance = form ? form.querySelector('[name="performanceRating"]') : null;
         if (hiddenRating && slider) hiddenRating.value = slider.value;
+        const qualityValue = Number(hiddenRating ? hiddenRating.value : NaN);
+        if (!Number.isFinite(qualityValue) || qualityValue < 1 || qualityValue > 5) {
+            alert('Điểm chất lượng phải từ 1 đến 5 sao.');
+            return false;
+        }
+        if (performance && performance.value !== '') {
+            const performanceValue = Number(performance.value);
+            if (!Number.isInteger(performanceValue) || performanceValue < 1 || performanceValue > 5) {
+                alert('Điểm hiệu năng phải từ 1 đến 5 sao.');
+                performance.focus();
+                return false;
+            }
+        }
+        return true;
     }
 </script>

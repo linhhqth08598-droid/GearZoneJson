@@ -28,26 +28,28 @@ public class AdminReportServlet extends HttpServlet {
         Report current = ReportService.getReport(type);
         if (current == null) current = reports.values().iterator().next();
 
-        LocalDate from = parseDate(request.getParameter("from"));
-        LocalDate to = parseDate(request.getParameter("to"));
-        if (from != null && to != null && from.isAfter(to)) {
-            request.setAttribute("error", "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.");
-            from = null;
-            to = null;
+        String fromValue = request.getParameter("from") == null ? "" : request.getParameter("from").trim();
+        String toValue = request.getParameter("to") == null ? "" : request.getParameter("to").trim();
+        LocalDate from = parseDate(fromValue);
+        LocalDate to = parseDate(toValue);
+        boolean invalidDateRange = from != null && to != null && from.isAfter(to);
+        if (invalidDateRange) {
+            request.setAttribute("error", "Khoảng ngày không hợp lệ: Từ ngày phải nhỏ hơn hoặc bằng Đến ngày.");
+        } else {
+            try {
+                ReportResult result = reportService.run(current.getKey(), from, to);
+                request.setAttribute("result", result);
+            } catch (Exception e) {
+                e.printStackTrace();
+                request.setAttribute("error", "Không lấy được dữ liệu báo cáo: " + e.getMessage());
+            }
         }
 
-        try {
-            ReportResult result = reportService.run(current.getKey(), from, to);
-            request.setAttribute("result", result);
-        } catch (Exception e) {
-            e.printStackTrace();
-            request.setAttribute("error", "Không lấy được dữ liệu báo cáo: " + e.getMessage());
-        }
-
+        request.setAttribute("showDateFilter", current.isDated() || invalidDateRange);
         request.setAttribute("reports", reports.values());
         request.setAttribute("current", current);
-        request.setAttribute("from", from == null ? "" : from.toString());
-        request.setAttribute("to", to == null ? "" : to.toString());
+        request.setAttribute("from", fromValue);
+        request.setAttribute("to", toValue);
         request.getRequestDispatcher("/views/linhhqth08598/admin/reports.jsp").forward(request, response);
     }
 

@@ -883,6 +883,45 @@ public class PromotionService {
     // THÔNG BÁO KHUYẾN MÃI HÀNG LOẠT (UC 250)
     // =====================================================================
 
+    /** Chỉ trả về các tài khoản QA customer đã được đánh dấu rõ trong email; không đưa nhân viên vào danh sách. */
+    public List<Map<String,Object>> listQaRecipients() {
+        List<Map<String,Object>> result = new ArrayList<>();
+        try {
+            for (JsonElement e : CACHE.get("users")) {
+                JsonObject u = e.getAsJsonObject();
+                String email = str(u, "email");
+                String normalized = email == null ? "" : email.toLowerCase(java.util.Locale.ROOT);
+                boolean qaCustomer = normalized.contains("qa.customer") || normalized.contains("gearzoneqa");
+                if (!ACTIVE.equals(str(u, "status")) || !qaCustomer) continue;
+                Map<String,Object> item = new HashMap<>();
+                item.put("userId", intOr0(u, "user_id"));
+                item.put("fullName", str(u, "full_name"));
+                item.put("email", email);
+                result.add(item);
+            }
+            result.sort((a,b) -> Integer.compare((Integer)a.get("userId"), (Integer)b.get("userId")));
+        } catch (Exception e) { e.printStackTrace(); }
+        return result;
+    }
+
+    /** Gửi riêng thông báo IN-APP tới đúng một tài khoản QA customer; tuyệt đối không gửi email/broadcast. */
+    public int broadcastToQaUser(String title, String content, int userId) {
+        if (blank(title) || blank(content)) return -1;
+        if (title.length() > 150) title = title.substring(0,150);
+        try {
+            JsonObject target = null;
+            for (JsonElement e : CACHE.get("users")) {
+                JsonObject u = e.getAsJsonObject();
+                if (intOr0(u,"user_id") == userId) { target = u; break; }
+            }
+            if (target == null || !ACTIVE.equals(str(target,"status"))) return -2;
+            String email = str(target,"email");
+            String normalized = email == null ? "" : email.toLowerCase(java.util.Locale.ROOT);
+            if (!(normalized.contains("qa.customer") || normalized.contains("gearzoneqa"))) return -2;
+            return new NotificationService().notifyPromotion(userId,title.trim(),content.trim()) ? 1 : 0;
+        } catch (Exception e) { e.printStackTrace(); return 0; }
+    }
+
     /** Gửi thông báo trong ứng dụng + email (nếu có SMTP) cho mọi khách hàng ACTIVE (bỏ qua nhân viên). Trả về số người đã gửi, -1 nếu thiếu nội dung. */
     public int broadcast(String title, String content) {
         if (blank(title) || blank(content)) return -1;
