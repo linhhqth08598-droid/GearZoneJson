@@ -45,6 +45,7 @@
         [/\bDEFECTIVE\b/g, 'Hàng lỗi'],
         [/\bSOLD\b/g, 'Đã bán'],
         [/\bACTIVE\b/g, 'Đang hoạt động'],
+        [/\bINACTIVE\b/g, 'Đã ẩn'],
         [/\bEXPIRED\b/g, 'Hết hạn'],
         [/\bRECEIVED\b/g, 'Đã nhận hàng'],
         [/\bIN_PROGRESS\b/g, 'Đang thực hiện'],
@@ -317,10 +318,86 @@
         });
     }
 
+    function applyFixedColumnGrid(root) {
+        if (!root || !root.querySelectorAll) return;
+        var tables = [];
+        if (root.tagName === 'TABLE') tables.push(root);
+        else tables = Array.prototype.slice.call(root.querySelectorAll('table'));
+        tables.forEach(function (table) {
+            table.style.tableLayout = 'fixed';
+            table.style.width = '100%';
+            var headerRow = table.querySelector('thead tr') || table.querySelector('tr');
+            if (!headerRow) return;
+            var cells = Array.prototype.slice.call(headerRow.cells || []);
+            if (!cells.length) return;
+            var actionIndex = -1;
+            var skuIndex = -1;
+            cells.forEach(function (cell, index) {
+                var label = (cell.textContent || '').trim().toLowerCase();
+                if (label.normalize) label = label.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                label = label.replace(/\u0111/g, 'd').replace(/[^a-z0-9# ]/g, ' ').replace(/\s+/g, ' ');
+                if (/(thao tac|action|chuc nang)/.test(label)) actionIndex = index;
+                if (/(ma sp|ma linh kien|sku|product code)/.test(label)) skuIndex = index;
+            });
+            var existing = table.querySelector(':scope > colgroup');
+            if (existing) {
+                var cols = Array.prototype.slice.call(existing.children);
+                if (actionIndex >= 0 && cols[actionIndex]) {
+                    var actionWidth = table.classList.contains('admin-products-table') ? 215 : 190;
+                    cols[actionIndex].style.width = actionWidth + 'px';
+                    cols[actionIndex].style.minWidth = (actionWidth - 10) + 'px';
+                    cells[actionIndex].style.width = actionWidth + 'px';
+                    cells[actionIndex].style.minWidth = (actionWidth - 10) + 'px';
+                    table.setAttribute('data-gz-action-column', 'true');
+                }
+                if (skuIndex >= 0 && cols[skuIndex]) cols[skuIndex].style.minWidth = '190px';
+                return;
+            }
+            if (table.classList.contains('spec-table')) return;
+            var weights = [];
+            cells.forEach(function (cell) {
+                var label = (cell.textContent || '').trim().toLowerCase();
+                if (label.normalize) label = label.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                label = label.replace(/\u0111/g, 'd').replace(/[^a-z0-9# ]/g, ' ').replace(/\s+/g, ' ');
+                var weight = 1;
+                if (/^(#|stt|id)$/.test(label)) weight = 0.62;
+                else if (/(ma |code|serial)/.test(label)) weight = 0.82;
+                else if (/(ten|san pham|linh kien|mo ta|dia chi|noi dung|khach hang|nha cung cap)/.test(label)) weight = 1.75;
+                else if (/(ngay|thoi gian|date|time|han)/.test(label)) weight = 1.18;
+                else if (/(gia|tien|tong|thanh toan|amount|price|so luong)/.test(label)) weight = 1.12;
+                else if (/(trang thai|status)/.test(label)) weight = 0.98;
+                else if (/(thao tac|action|chuc nang)/.test(label)) weight = 2.0;
+                var span = Math.max(1, cell.colSpan || 1);
+                for (var i = 0; i < span; i++) weights.push(weight / span);
+            });
+            var total = weights.reduce(function (sum, value) { return sum + value; }, 0);
+            if (!total || weights.length < 2) return;
+            var colgroup = document.createElement('colgroup');
+            weights.forEach(function (weight, index) {
+                var col = document.createElement('col');
+                col.style.width = (weight / total * 100).toFixed(4) + '%';
+                if (index === actionIndex) {
+                    var actionWidth = table.classList.contains('admin-products-table') ? 215 : 190;
+                    col.style.width = actionWidth + 'px';
+                    col.style.minWidth = (actionWidth - 10) + 'px';
+                    cells[index].style.width = actionWidth + 'px';
+                    cells[index].style.minWidth = (actionWidth - 10) + 'px';
+                    table.setAttribute('data-gz-action-column', 'true');
+                }
+                if (index === skuIndex) col.style.minWidth = '190px';
+                colgroup.appendChild(col);
+            });
+            table.insertBefore(colgroup, table.firstChild);
+            table.setAttribute('data-gz-fixed-columns', 'true');
+        });
+    }
+
     function initialize() {
+        if (!document.querySelector('.admin-wrapper, .admin-content')) document.body.classList.add('gz-user-page');
         addStyles();
         translateVisibleStatuses(document.body);
         markRequiredFields(document);
+        applyFixedColumnGrid(document);
         enhanceDataTables(document);
         normalizeTableRows(document);
         window.addEventListener('resize', function () { normalizeTableRows(document); });
@@ -332,6 +409,7 @@
                         else if (node.nodeType === Node.ELEMENT_NODE) {
                             translateVisibleStatuses(node);
                             markRequiredFields(node);
+                            applyFixedColumnGrid(node);
                             enhanceDataTables(node);
                             normalizeTableRows(node);
                         }
@@ -344,4 +422,217 @@
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize, {once: true});
     else initialize();
+
+
+    // Mark the customer layout synchronously before installing shared controls.
+    if (!document.querySelector('.admin-wrapper, .admin-content')) document.body.classList.add('gz-user-page');
+
+    /* Compact product and serial lists on customer order history. */
+    (function installOrderHistoryExpanders() {
+        function addToggle(container, hiddenItems, label) {
+            if (!hiddenItems.length || container.querySelector(':scope > .gz-order-expand-toggle')) return;
+            var expanded = false;
+            var button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'gz-order-expand-toggle';
+            button.setAttribute('aria-expanded', 'false');
+            function update() {
+                hiddenItems.forEach(function (item) { item.hidden = !expanded; });
+                button.textContent = expanded ? '\u25b2 Thu g\u1ecdn' : '\u25bc Xem th\u00eam ' + hiddenItems.length + ' ' + label;
+                button.setAttribute('aria-expanded', String(expanded));
+            }
+            button.addEventListener('click', function () { expanded = !expanded; update(); });
+            container.appendChild(button);
+            update();
+        }
+
+        function initializeOrderHistory(root) {
+            if (!document.body.classList.contains('gz-user-page')) return;
+            var scope = root && root.querySelectorAll ? root : document;
+            var lists = [];
+            if (scope.matches && scope.matches('.gz-order-history-items')) lists.push(scope);
+            scope.querySelectorAll('.gz-order-history-items').forEach(function (node) { lists.push(node); });
+            lists.forEach(function (list) {
+                if (list.dataset.gzCompactReady === '1') return;
+                list.dataset.gzCompactReady = '1';
+                var products = Array.prototype.slice.call(list.querySelectorAll(':scope > .gz-order-history-item'));
+                if (products.length > 1) addToggle(list, products.slice(1), 's\u1ea3n ph\u1ea9m kh\u00e1c');
+            });
+
+            var serialLists = [];
+            if (scope.matches && scope.matches('.gz-order-serial-list')) serialLists.push(scope);
+            scope.querySelectorAll('.gz-order-serial-list').forEach(function (node) { serialLists.push(node); });
+            serialLists.forEach(function (list) {
+                if (list.dataset.gzCompactReady === '1') return;
+                list.dataset.gzCompactReady = '1';
+                var serials = Array.prototype.slice.call(list.querySelectorAll('.gz-order-serial-entry'));
+                if (serials.length > 3) addToggle(list, serials.slice(3), 'm\u00e3 Serial');
+            });
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { initializeOrderHistory(document); }, { once: true });
+        else initializeOrderHistory(document);
+        if (window.MutationObserver) {
+            var observer = new MutationObserver(function (records) {
+                records.forEach(function (record) { record.addedNodes.forEach(function (node) {
+                    if (node.nodeType === Node.ELEMENT_NODE) initializeOrderHistory(node);
+                }); });
+            });
+            observer.observe(document.documentElement, { childList: true, subtree: true });
+        }
+    })();
+
+    /* Global AJAX pagination: swap only the page content, retaining shell and scroll. */
+    (function installAjaxPagination() {
+        var pending = false;
+        function contentRoot(doc) {
+            return doc.querySelector('main.admin-content') || doc.querySelector('.admin-content')
+                || doc.querySelector('main.flex-grow-1.w-100') || doc.querySelector('main');
+        }
+        document.addEventListener('click', function (event) {
+            var link = event.target && event.target.closest ? event.target.closest('a.page-link, .pagination a') : null;
+            if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            if (link.closest('.disabled') || !link.href) return;
+            var targetUrl;
+            try { targetUrl = new URL(link.href, window.location.href); } catch (ignore) { return; }
+            if (targetUrl.origin !== window.location.origin || targetUrl.pathname !== window.location.pathname) return;
+            if (!/(?:[?&])(?:page|pageNo|currentPage)=/i.test(targetUrl.search)) return;
+            event.preventDefault();
+            if (pending) return;
+            pending = true;
+            var scrollY = window.scrollY || window.pageYOffset || 0;
+            var currentRoot = contentRoot(document);
+            if (!currentRoot) { pending = false; window.location.href = targetUrl.href; return; }
+            currentRoot.setAttribute('aria-busy', 'true');
+            fetch(targetUrl.href, { method: 'GET', credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(function (response) {
+                    if (!response.ok) throw new Error('HTTP ' + response.status);
+                    return response.text();
+                })
+                .then(function (html) {
+                    var parsed = new DOMParser().parseFromString(html, 'text/html');
+                    var nextRoot = contentRoot(parsed);
+                    if (!nextRoot) throw new Error('Kh?ng t?m th?y v?ng n?i dung trang ??ch');
+                    currentRoot.innerHTML = nextRoot.innerHTML;
+                    currentRoot.removeAttribute('aria-busy');
+                    if (parsed.title) document.title = parsed.title;
+                    window.history.pushState({ gzAjaxPage: true }, '', targetUrl.href);
+                    applyFixedColumnGrid(currentRoot);
+                    translateVisibleStatuses(currentRoot);
+                    markRequiredFields(currentRoot);
+                    enhanceDataTables(currentRoot);
+                    normalizeTableRows(currentRoot);
+                    if (typeof window.bootstrap !== 'undefined') {
+                        currentRoot.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (node) {
+                            window.bootstrap.Tooltip.getOrCreateInstance(node);
+                        });
+                    }
+                    window.scrollTo(0, Math.min(scrollY, Math.max(0, document.documentElement.scrollHeight - window.innerHeight)));
+                    currentRoot.dispatchEvent(new CustomEvent('gz:pagination-updated', { bubbles: true, detail: { url: targetUrl.href } }));
+                })
+                .catch(function () { window.location.href = targetUrl.href; })
+                .finally(function () { pending = false; if (currentRoot) currentRoot.removeAttribute('aria-busy'); });
+        }, true);
+        window.addEventListener('popstate', function () {
+            if (window.location.pathname === location.pathname) window.location.reload();
+        });
+    })();
+
+    /* GearZone global navigation UX: retain vertical position and expose Back-to-Top. */
+    (function installGlobalNavigationUX() {
+        var scrollKey = 'gz_scroll_restore:' + window.location.pathname;
+        try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (ignore) {}
+
+        function rememberScroll() {
+            try {
+                sessionStorage.setItem(scrollKey, String(window.scrollY || window.pageYOffset || 0));
+                sessionStorage.setItem('gz_scroll_restore_time', String(Date.now()));
+            } catch (ignore) {}
+        }
+
+        // Delegated capture also covers pagination links created dynamically by JSP/JavaScript.
+        document.addEventListener('click', function (event) {
+            var target = event.target && event.target.closest ? event.target.closest('a,button,input[type="submit"]') : null;
+            if (!target) return;
+            var href = target.getAttribute('href') || '';
+            var isPageLink = /(?:[?&])page(?:=|%3D)/i.test(href)
+                || /(?:[?&])(?:page|tab)=/i.test(href)
+                || target.matches('.pagination a, [data-page], [data-tab-link]');
+            var isTabLink = /(?:[?&])tab=/i.test(href) || target.matches('[data-tab-link]');
+            if (isPageLink || isTabLink) rememberScroll();
+        }, true);
+
+        // Capture form submissions (including status updates) before navigation.
+        document.addEventListener('submit', function (event) {
+            if (event.target && event.target.tagName === 'FORM') rememberScroll();
+        }, true);
+
+        function restoreScroll() {
+            var saved = null;
+            try {
+                saved = sessionStorage.getItem(scrollKey);
+                if (saved !== null) sessionStorage.removeItem(scrollKey);
+            } catch (ignore) {}
+            if (saved === null || saved === '') return;
+            var y = Math.max(0, parseInt(saved, 10) || 0);
+            var restore = function () {
+                var maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+                window.scrollTo(0, Math.min(y, maxY));
+            };
+            requestAnimationFrame(restore);
+            window.setTimeout(restore, 80);
+            window.setTimeout(restore, 240);
+        }
+        if (document.readyState === 'complete') restoreScroll();
+        else window.addEventListener('load', restoreScroll, { once: true });
+        window.addEventListener('pageshow', function (event) { if (event.persisted) restoreScroll(); });
+
+        // One accessible floating control shared by all layouts that include the footer.
+        if (!document.getElementById('gzBackToTop')) {
+            var button = document.createElement('button');
+            button.type = 'button';
+            button.id = 'gzBackToTop';
+            button.className = 'gz-back-to-top';
+            var isCustomerPage = document.body.classList.contains('gz-user-page');
+            if (isCustomerPage) {
+                button.style.backgroundColor = '#ff4757';
+                button.style.borderColor = '#ff4757';
+                button.style.boxShadow = '0 5px 16px rgba(255, 71, 87, .25)';
+                button.style.opacity = '0';
+            }
+            button.setAttribute('aria-label', '\u004c\u00ean \u0111\u1ea7u trang');
+            button.setAttribute('title', '\u004c\u00ean \u0111\u1ea7u trang');
+            button.textContent = '\u2191';
+            button.addEventListener('mouseenter', function () {
+                if (isCustomerPage && button.classList.contains('is-visible')) button.style.opacity = '1';
+            });
+            button.addEventListener('mouseleave', function () {
+                if (isCustomerPage) button.style.opacity = button.classList.contains('is-visible') ? '.45' : '0';
+            });
+            button.addEventListener('click', function () {
+                var startY = window.scrollY || window.pageYOffset || 0;
+                var startedAt = null;
+                var duration = 650;
+                function easeOutCubic(progress) { return 1 - Math.pow(1 - progress, 3); }
+                function step(timestamp) {
+                    if (startedAt === null) startedAt = timestamp;
+                    var progress = Math.min(1, (timestamp - startedAt) / duration);
+                    window.scrollTo(0, Math.round(startY * (1 - easeOutCubic(progress))));
+                    if (progress < 1) window.requestAnimationFrame(step);
+                }
+                window.requestAnimationFrame(step);
+            });
+            document.body.appendChild(button);
+            var updateButton = function () {
+                var pageHeight = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+                var threshold = Math.min(400, Math.max(0, (pageHeight - window.innerHeight) * 0.5));
+                var visible = (window.scrollY || window.pageYOffset || 0) > threshold;
+                button.classList.toggle('is-visible', visible);
+                if (isCustomerPage) button.style.opacity = visible ? '.45' : '0';
+            };
+            window.addEventListener('scroll', updateButton, { passive: true });
+            window.addEventListener('resize', updateButton, { passive: true });
+            updateButton();
+        }
+    })();
+
 })();

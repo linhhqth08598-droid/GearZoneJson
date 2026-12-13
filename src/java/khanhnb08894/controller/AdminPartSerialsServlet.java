@@ -30,7 +30,7 @@ import java.util.Set;
 
 @WebServlet(name = "AdminPartSerialsServlet", urlPatterns = {"/admin/part-serials"})
 public class AdminPartSerialsServlet extends HttpServlet {
-    private static final int PAGE_SIZE = 100;
+    private static final int PAGE_SIZE = 20;
 
     private static String str(JsonObject o, String k) {
         return o == null || !o.has(k) || o.get(k).isJsonNull() ? null : o.get(k).getAsString();
@@ -73,7 +73,38 @@ public class AdminPartSerialsServlet extends HttpServlet {
         return requested.equalsIgnoreCase(actual);
     }
 
-    private void writeSerialJson(int partId, HttpServletResponse response) throws Exception {
+    private void writeSerialJson(int partId, String requestedStatus, String query, int requestedPage, HttpServletResponse response) throws Exception {
+        String status = requestedStatus == null ? "" : requestedStatus.trim().toUpperCase(Locale.ROOT);
+        if (!status.matches("|IN_STOCK|RESERVED|SOLD|RETURNED|DAMAGED|DEFECTIVE")) status = "";
+        if ("DEFECTIVE".equals(status)) status = "DAMAGED";
+        String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        int pageSize = PAGE_SIZE;
+        int page = Math.max(1, requestedPage);
+        int[] counts = new int[5];
+        List<JsonObject> matches = new ArrayList<>();
+        for (JsonElement element : JsonTableAccess.rows("part_serials")) {
+            if (!element.isJsonObject()) continue;
+            JsonObject serial = element.getAsJsonObject();
+            if (num(serial, "part_id") != partId) continue;
+            String state = str(serial, "status");
+            if ("IN_STOCK".equalsIgnoreCase(state)) counts[0]++;
+            else if ("RESERVED".equalsIgnoreCase(state)) counts[1]++;
+            else if ("DAMAGED".equalsIgnoreCase(state) || "DEFECTIVE".equalsIgnoreCase(state)) counts[2]++;
+            else if ("SOLD".equalsIgnoreCase(state)) counts[3]++;
+            else if ("RETURNED".equalsIgnoreCase(state)) counts[4]++;
+            if (!matchesStatus(status, state)) continue;
+            String serialNo = str(serial, "serial_number");
+            if (!q.isEmpty() && (serialNo == null || !serialNo.toLowerCase(Locale.ROOT).contains(q))) continue;
+            matches.add(serial);
+        }
+        matches.sort(Comparator.comparing((JsonObject o) -> str(o, "imported_at"), Comparator.nullsLast(String::compareTo))
+                .thenComparingInt(o -> num(o, "serial_id")));
+        int total = matches.size();
+        int pages = Math.max(1, (total + pageSize - 1) / pageSize);
+        page = Math.min(page, pages);
+        int from = Math.min(total, (page - 1) * pageSize);
+        int to = Math.min(total, from + pageSize);
+
         Map<Integer, String> orderCodes = new HashMap<>();
         for (JsonElement element : JsonTableAccess.rows("orders")) {
             if (element.isJsonObject()) orderCodes.put(num(element.getAsJsonObject(), "order_id"), str(element.getAsJsonObject(), "order_code"));
@@ -89,11 +120,8 @@ public class AdminPartSerialsServlet extends HttpServlet {
                 for (String serial : csv.split(",")) if (!serial.isBlank()) orderCodeBySerial.put(serial.trim().toUpperCase(Locale.ROOT), orderCode);
             }
         }
-        JsonArray result = new JsonArray();
-        for (JsonElement element : JsonTableAccess.rows("part_serials")) {
-            if (!element.isJsonObject()) continue;
-            JsonObject serial = element.getAsJsonObject();
-            if (num(serial, "part_id") != partId) continue;
+        JsonArray items = new JsonArray();
+        for (JsonObject serial : matches.subList(from, to)) {
             JsonObject row = new JsonObject();
             row.addProperty("serialId", num(serial, "serial_id"));
             row.addProperty("serialNumber", str(serial, "serial_number"));
@@ -101,9 +129,20 @@ public class AdminPartSerialsServlet extends HttpServlet {
             row.addProperty("importedAt", str(serial, "imported_at"));
             String serialNo = str(serial, "serial_number");
             row.addProperty("orderCode", serialNo == null ? null : orderCodeBySerial.get(serialNo.toUpperCase(Locale.ROOT)));
-            result.add(row);
+            items.add(row);
         }
+        JsonObject result = new JsonObject();
+        result.add("items", items);
+        result.addProperty("page", page);
+        result.addProperty("pageSize", pageSize);
+        result.addProperty("total", total);
+        result.addProperty("pages", pages);
+        JsonObject statusCounts = new JsonObject();
+        statusCounts.addProperty("IN_STOCK", counts[0]); statusCounts.addProperty("RESERVED", counts[1]);
+        statusCounts.addProperty("DAMAGED", counts[2]); statusCounts.addProperty("SOLD", counts[3]); statusCounts.addProperty("RETURNED", counts[4]);
+        result.add("counts", statusCounts);
         response.setContentType("application/json;charset=UTF-8");
+        response.setHeader("Cache-Control", "no-store");
         response.getWriter().write(new Gson().toJson(result));
     }
 
@@ -114,7 +153,11 @@ public class AdminPartSerialsServlet extends HttpServlet {
             try {
                 int jsonPartId = Integer.parseInt(request.getParameter("partId"));
                 if (jsonPartId <= 0) throw new NumberFormatException();
-                writeSerialJson(jsonPartId, response);
+                String jsonStatus = request.getParameter("status");
+                String jsonQuery = request.getParameter("q");
+                int jsonPage = 1;
+                try { jsonPage = Math.max(1, Integer.parseInt(request.getParameter("page"))); } catch (Exception ignored) { }
+                writeSerialJson(jsonPartId, jsonStatus, jsonQuery, jsonPage, response);
             } catch (Exception e) {
                 response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                 response.setContentType("application/json;charset=UTF-8");

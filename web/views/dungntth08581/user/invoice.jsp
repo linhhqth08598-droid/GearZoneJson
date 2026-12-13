@@ -11,13 +11,15 @@
         body { font-family: Arial, Helvetica, sans-serif; color: #222; max-width: 800px; margin: 24px auto; padding: 0 16px; }
         h1 { margin: 0; font-size: 26px; font-weight: 900; letter-spacing: 1px; color: #0f1117; } h1 span { color: #ff4757; }
         .brand { display: flex; align-items: center; gap: 12px; } .logo { width: 56px; height: 56px; object-fit: contain; } .muted { color: #666; font-size: 13px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 16px; }
-        th, td { border-bottom: 1px solid #ddd; padding: 8px; text-align: left; font-size: 14px; }
+        table { width: 100%; max-width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 16px; }
+        th, td { box-sizing: border-box; border-bottom: 1px solid #ddd; padding: 8px; text-align: left; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        td:nth-child(2) { white-space: normal; overflow-wrap: anywhere; }
         th.r, td.r { text-align: right; } .total td { font-weight: bold; font-size: 16px; border-bottom: none; }
         .head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #222; padding-bottom: 12px; }
         .actions { margin-top: 20px; } button { padding: 8px 16px; cursor: pointer; }
         @media print { * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .actions { display: none; } body { margin: 0; } }
     </style>
+<link rel="stylesheet" href="${pageContext.request.contextPath}/views/components/css/style.css?v=6">
 </head>
 <body>
     <div class="head">
@@ -36,6 +38,7 @@
        <strong>Thanh toán:</strong> <c:choose><c:when test="${payMethod == 'PAYOS'}">PayOS - đã thanh toán</c:when><c:otherwise>Khi nhận hàng (COD)</c:otherwise></c:choose></p>
 
     <table>
+        <colgroup><col style="width:7%"><col style="width:43%"><col style="width:18%"><col style="width:10%"><col style="width:22%"></colgroup>
         <thead><tr><th>#</th><th>Sản phẩm</th><th class="r">Đơn giá</th><th class="r">SL</th><th class="r">Thành tiền</th></tr></thead>
         <tbody>
             <c:forEach var="l" items="${lines}" varStatus="st">
@@ -60,5 +63,6 @@
 
     <p class="muted">Cảm ơn bạn đã mua hàng tại GearZone.</p>
     <div class="actions"><button onclick="window.print()">In hóa đơn</button></div>
+<script src="${pageContext.request.contextPath}/views/components/script/ui-enhancements.js?v=3"></script>
 </body>
 </html>

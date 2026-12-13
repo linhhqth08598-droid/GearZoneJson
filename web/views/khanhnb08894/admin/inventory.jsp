@@ -441,6 +441,7 @@
                     </table>
                 </div>
                 <div class="form-text mt-2">Chỉ Serial IN_STOCK mới có thể chuyển sang Hỏng/Lỗi; chỉ Serial DAMAGED mới có thể phục hồi. Serial RESERVED, SOLD và RETURNED được khóa để bảo toàn lịch sử đơn hàng.</div>
+                <nav id="inventorySerialPagination" class="d-flex justify-content-center align-items-center flex-wrap gap-1 mt-3" aria-label="Phân trang Serial"></nav>
             </div>
             <div class="modal-footer justify-content-between">
                 <a href="#" id="inventorySerialFullPage" class="btn btn-sm btn-outline-secondary">Mở trang Serial đầy đủ</a>
@@ -591,6 +592,9 @@
         var contextPath = '<%= request.getContextPath() %>';
         var currentPartId = null;
         var serials = [];
+        var serialPage = {page:1,pages:1,total:0,pageSize:20};
+        var serialRequestId = 0;
+        var searchTimer = null;
 
         function showMessage(text, isError) {
             message.textContent = text;
@@ -620,87 +624,87 @@
             selectAll.checked = boxes.length > 0 && checked === boxes.length;
             selectAll.indeterminate = checked > 0 && checked < boxes.length;
         }
-        function render() {
-            var wantedStatus = statusFilter.value;
-            var query = (search.value || '').trim().toLowerCase();
-            var visible = serials.filter(function (item) {
-                var state = String(item.status || '').toUpperCase();
-                var statusOk = !wantedStatus || (wantedStatus === 'DAMAGED'
-                    ? state === 'DAMAGED' || state === 'DEFECTIVE' : state === wantedStatus);
-                var searchOk = !query || String(item.serialNumber || '').toLowerCase().includes(query);
-                return statusOk && searchOk;
+        function renderPagination() {
+            var nav = document.getElementById('inventorySerialPagination');
+            if (!nav) return;
+            nav.replaceChildren();
+            function add(label, page, disabled, active) {
+                var button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'btn btn-sm ' + (active ? 'btn-primary' : 'btn-outline-secondary');
+                button.textContent = label;
+                button.disabled = !!disabled;
+                if (active) button.setAttribute('aria-current','page');
+                button.addEventListener('click', function () { loadSerials(page); });
+                nav.appendChild(button);
+            }
+            add('« Trước', serialPage.page - 1, serialPage.page <= 1, false);
+            var pages = [], current = serialPage.page, last = serialPage.pages;
+            pages.push(1);
+            for (var n=Math.max(2,current-1); n<=Math.min(last-1,current+1); n++) pages.push(n);
+            if (last > 1) pages.push(last);
+            var previous = 0;
+            pages.forEach(function (n) {
+                if (previous && n > previous + 1) {
+                    var dots=document.createElement('span'); dots.className='px-1 text-muted'; dots.textContent='?'; nav.appendChild(dots);
+                }
+                add(String(n), n, false, n===current); previous=n;
             });
+            add('Sau »', serialPage.page + 1, serialPage.page >= last, false);
+        }
+        function render() {
             tbody.replaceChildren();
-            summary.textContent = 'Hiển thị ' + visible.length + ' / ' + serials.length + ' Serial';
-            if (!visible.length) {
+            summary.textContent = 'Hiển thị ' + serials.length + ' / ' + serialPage.total + ' Serial - Trang ' + serialPage.page + '/' + serialPage.pages;
+            if (!serials.length) {
                 var empty = document.createElement('tr');
-                var cell = document.createElement('td');
-                cell.colSpan = 5;
+                var cell = document.createElement('td'); cell.colSpan = 5;
                 cell.className = 'text-center text-muted py-4';
                 cell.textContent = 'Không có Serial phù hợp bộ lọc.';
-                empty.appendChild(cell);
-                tbody.appendChild(empty);
-                updateSelection();
-                return;
+                empty.appendChild(cell); tbody.appendChild(empty);
+                updateSelection(); renderPagination(); return;
             }
-            visible.forEach(function (item) {
+            serials.forEach(function (item) {
                 var state = String(item.status || '').toUpperCase();
                 var row = document.createElement('tr');
-                var checkCell = document.createElement('td');
-                checkCell.className = 'text-center';
-                var check = document.createElement('input');
-                check.type = 'checkbox';
-                check.className = 'form-check-input serial-row-check';
-                check.value = item.serialId;
+                var checkCell = document.createElement('td'); checkCell.className = 'text-center';
+                var check = document.createElement('input'); check.type = 'checkbox';
+                check.className = 'form-check-input serial-row-check'; check.value = item.serialId;
                 check.disabled = !isSelectable(state) || !item.serialId;
-                check.addEventListener('change', updateSelection);
-                checkCell.appendChild(check);
-                row.appendChild(checkCell);
-
-                var serialCell = document.createElement('td');
-                var serialCode = document.createElement('code');
-                serialCode.textContent = item.serialNumber || '';
-                serialCell.appendChild(serialCode);
-                row.appendChild(serialCell);
-
-                var statusCell = document.createElement('td');
-                var badge = document.createElement('span');
-                badge.className = 'badge ' + statusClass(state);
-                badge.textContent = statusLabel(state);
-                statusCell.appendChild(badge);
-                row.appendChild(statusCell);
-
-                var dateCell = document.createElement('td');
-                dateCell.className = 'small text-muted';
-                if (item.importedAt) {
-                    var date = new Date(item.importedAt);
-                    dateCell.textContent = isNaN(date.getTime()) ? String(item.importedAt).replace('T', ' ')
-                        : date.toLocaleString('vi-VN');
-                } else dateCell.textContent = '—';
-                row.appendChild(dateCell);
-
-                var orderCell = document.createElement('td');
-                orderCell.className = 'small';
-                orderCell.textContent = item.orderCode || '—';
-                row.appendChild(orderCell);
-                tbody.appendChild(row);
+                check.addEventListener('change', updateSelection); checkCell.appendChild(check); row.appendChild(checkCell);
+                var serialCell = document.createElement('td'); var serialCode = document.createElement('code');
+                serialCode.textContent = item.serialNumber || ''; serialCell.appendChild(serialCode); row.appendChild(serialCell);
+                var statusCell = document.createElement('td'); var badge = document.createElement('span');
+                badge.className = 'badge ' + statusClass(state); badge.textContent = statusLabel(state);
+                statusCell.appendChild(badge); row.appendChild(statusCell);
+                var dateCell = document.createElement('td'); dateCell.className = 'small text-muted';
+                if (item.importedAt) { var date = new Date(item.importedAt); dateCell.textContent = isNaN(date.getTime()) ? String(item.importedAt).replace('T',' ') : date.toLocaleString('vi-VN'); }
+                else dateCell.textContent = '?'; row.appendChild(dateCell);
+                var orderCell = document.createElement('td'); orderCell.className = 'small';
+                orderCell.textContent = item.orderCode || '?'; row.appendChild(orderCell); tbody.appendChild(row);
             });
-            updateSelection();
+            updateSelection(); renderPagination();
         }
-        async function loadSerials() {
-            tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Đang tải Serial...</td></tr>';
+        async function loadSerials(page) {
+            var requestId = ++serialRequestId;
+            var requestedPage = page || 1;
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Đang tải trang Serial...</td></tr>';
             summary.textContent = 'Đang tải Serial...';
             try {
-                var response = await fetch(contextPath + '/admin/part-serials?partId='
-                    + encodeURIComponent(currentPartId) + '&format=json',
+                var params = new URLSearchParams({partId:currentPartId,format:'json',page:String(requestedPage),status:statusFilter.value,q:search.value.trim()});
+                var response = await fetch(contextPath + '/admin/part-serials?' + params.toString(),
                     {headers:{'Accept':'application/json'}, credentials:'same-origin'});
-                if (!response.ok) throw new Error('Không tải được danh sách Serial (HTTP ' + response.status + ').');
-                serials = await response.json();
+                if (!response.ok) throw new Error('Không tải được Serial (HTTP ' + response.status + ').');
+                var result = await response.json();
+                if (requestId !== serialRequestId) return;
+                serials = Array.isArray(result.items) ? result.items : [];
+                serialPage = {page:Number(result.page)||1,pages:Number(result.pages)||1,total:Number(result.total)||0,pageSize:Number(result.pageSize)||20};
                 render();
             } catch (error) {
+                if (requestId !== serialRequestId) return;
                 tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-4"></td></tr>';
                 tbody.querySelector('td').textContent = error.message;
                 summary.textContent = 'Không tải được dữ liệu.';
+                var nav=document.getElementById('inventorySerialPagination'); if(nav)nav.replaceChildren();
             }
         }
         document.querySelectorAll('.js-open-serial-modal').forEach(function (button) {
@@ -713,12 +717,16 @@
                 target.value = 'DAMAGED';
                 message.className = 'alert d-none py-2 small';
                 serials = [];
+                serialPage = {page:1,pages:1,total:0,pageSize:20};
                 modal.show();
-                loadSerials();
+                loadSerials(1);
             });
         });
-        statusFilter.addEventListener('change', render);
-        search.addEventListener('input', render);
+        statusFilter.addEventListener('change', function () { loadSerials(1); });
+        search.addEventListener('input', function () {
+            window.clearTimeout(searchTimer);
+            searchTimer = window.setTimeout(function () { loadSerials(1); }, 250);
+        });
         target.addEventListener('change', render);
         selectAll.addEventListener('change', function () {
             tbody.querySelectorAll('.serial-row-check:not(:disabled)').forEach(function (box) { box.checked = selectAll.checked; });
@@ -741,7 +749,7 @@
                 var result = await response.json();
                 if (!response.ok || !result.success) throw new Error(result.message || 'Không thể cập nhật Serial.');
                 showMessage(result.message, false);
-                await loadSerials();
+                await loadSerials(serialPage.page);
                 window.setTimeout(function () { window.location.reload(); }, 900);
             } catch (error) {
                 showMessage(error.message, true);

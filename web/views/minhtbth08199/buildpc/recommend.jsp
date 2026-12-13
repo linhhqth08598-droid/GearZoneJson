@@ -3,8 +3,7 @@
 <%@taglib prefix="fmt" uri="jakarta.tags.fmt"%>
 <jsp:include page="/views/components/header.jsp" />
 <jsp:include page="/views/components/sidebar.jsp" />
-<div class="container py-5">
- <div class="row justify-content-center"><div class="col-lg-9">
+<div class="container py-4 py-lg-5">
   <div class="p-4 p-md-5 rounded-4 text-white mb-4" style="background:linear-gradient(125deg,#151d2e,#29446c)">
    <span class="badge text-bg-danger mb-2">GEARZONE PC BUILDER</span><h1 class="fw-bold">Tìm cấu hình phù hợp</h1><a href="${pageContext.request.contextPath}/build-presets" class="btn btn-outline-light btn-sm mt-2"><i class="fas fa-clipboard-list me-1"></i>Xem cấu hình mẫu có sẵn</a>
    <p class="mb-0 text-white-50">Cho GearZone biết mục đích sử dụng và ngân sách để được gợi ý cấu hình.</p>
@@ -46,7 +45,7 @@
    <div class="col-md-6" data-wizard-step="3"><label class="form-label fw-semibold">Phong cách thiết kế</label><select class="form-select" name="designStyle"><option value="ANY" ${empty param.designStyle || param.designStyle == 'ANY' ? 'selected' : ''}>Không ưu tiên</option><option value="MINIMAL" ${param.designStyle == 'MINIMAL' ? 'selected' : ''}>Tối giản</option><option value="BLACK" ${param.designStyle == 'BLACK' ? 'selected' : ''}>Tông đen</option><option value="WHITE" ${param.designStyle == 'WHITE' ? 'selected' : ''}>Tông trắng</option><option value="RGB" ${param.designStyle == 'RGB' ? 'selected' : ''}>RGB</option></select></div>
     <div class="col-md-6" data-wizard-step="3"><label class="form-label fw-semibold">Ưu tiên</label><select class="form-select" name="priority"><option value="balanced" ${param.priority == 'gpu' || param.priority == 'cpu' || param.priority == 'cost' ? '' : 'selected'}>Cân bằng</option><option value="gpu" ${param.priority == 'gpu' ? 'selected' : ''}>Hiệu năng đồ họa</option><option value="cpu" ${param.priority == 'cpu' ? 'selected' : ''}>Hiệu năng CPU</option><option value="cost" ${param.priority == 'cost' ? 'selected' : ''}>Tối ưu chi phí</option></select></div>
     <div class="col-12" data-wizard-step="3"><div class="form-check"><input class="form-check-input" type="checkbox" name="rgb" value="true" id="rgb" ${param.rgb == 'true' ? 'checked' : ''}><label class="form-check-label" for="rgb">Ưu tiên linh kiện có RGB</label></div></div>
-    <div class="col-12 d-flex justify-content-between align-items-center mt-4"><button class="btn btn-outline-secondary" type="button" id="wizardPrev" disabled>Quay l&#7841;i</button><button class="btn btn-primary" type="button" id="wizardNext">Ti&#7871;p theo</button><button class="btn btn-danger btn-lg px-4 d-none" type="submit" id="wizardSubmit"><i class="fas fa-wand-magic-sparkles me-2"></i>Nhận gợi ý cấu hình</button></div>
+    <div class="col-12 d-flex justify-content-between align-items-center mt-4"><button class="btn btn-outline-secondary" type="button" id="wizardPrev" disabled>Quay l&#7841;i</button><button class="btn btn-gear" type="button" id="wizardNext">Ti&#7871;p theo</button><button class="btn btn-danger btn-lg px-4 d-none" type="submit" id="wizardSubmit"><i class="fas fa-wand-magic-sparkles me-2"></i>Nhận gợi ý cấu hình</button></div>
    </div></form>
   </div></div>
   <c:if test="${not empty recommendationOptions}">
@@ -56,10 +55,12 @@
 <div class="small fw-semibold mt-2 mb-1">Phân bổ ngân sách theo nhóm linh kiện</div><c:forEach var="allocation" items="${option.budgetAllocationPercentages}"><div class="d-flex align-items-center gap-2 small mb-1"><span class="text-muted" style="width:82px"><c:out value="${allocation.key}"/></span><div class="progress flex-grow-1" role="progressbar" aria-label="Tỷ trọng ${allocation.key}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${allocation.value}" style="height:8px"><div class="progress-bar" style="width:${allocation.value}%"></div></div><span class="text-muted text-end" style="width:36px"><c:out value="${allocation.value}"/>%</span></div></c:forEach><div class="small text-muted mb-1"><c:out value="${option.highestPricePartSummary}"/> · <c:out value="${option.cheapestPartSummary}"/> · <c:out value="${option.priceSpreadSummary}"/></div><div class="small mb-1 ${option.overBudget ? 'text-danger fw-semibold' : 'text-success'}"><c:out value="${option.budgetSummaryLine}"/> · <c:out value="${option.budgetMatchStatusText}"/></div><div class="small text-secondary mb-2">Gợi ý: <c:out value="${option.upgradeAdvice}"/> · <c:out value="${option.upgradePlanNote}"/></div><c:if test="${option.overBudget}"><div class="alert alert-warning py-1 px-2 small mb-2">Vượt ngân sách <fmt:formatNumber value="${option.totalPrice - option.budget}" type="number" groupingUsed="true"/> ₫</div></c:if><ul class="list-unstyled small flex-grow-1 mb-3"><c:forEach var="part" items="${option.parts}"><li class="d-flex justify-content-between gap-2 border-bottom py-2"><span class="text-truncate"><c:out value="${part.partName}"/></span><span class="text-nowrap"><fmt:formatNumber value="${part.salePrice != null ? part.salePrice : part.basePrice}" type="number" groupingUsed="true"/> ₫</span></li></c:forEach></ul><form method="post" action="${pageContext.request.contextPath}/recommend-pc" class="mb-2"><input type="hidden" name="action" value="optimizeBudgetOption"><input type="hidden" name="optionIndex" value="${loop.index}"><label class="form-label small text-muted mb-1">Ngân sách mục tiêu để tối ưu lại</label><div class="input-group"><input type="number" class="form-control form-control-sm" name="targetBudget" min="3000000" max="500000000" step="100000" value="${option.budget}" required><button class="btn btn-outline-primary btn-sm" type="submit">Tối ưu về mức này</button></div></form><form method="post" action="${pageContext.request.contextPath}/recommend-pc"><input type="hidden" name="action" value="chooseOption"><input type="hidden" name="optionIndex" value="${loop.index}"><button class="btn btn-danger w-100"><c:out value="${option.buildActionLabel}"/></button></form></div></div></div></c:forEach></div>
    </div>
   </c:if>
- </div></div>
 </div>
 <style>
-.recommend-game-list{max-height:150px;overflow-y:auto;border:1px solid #dce3ec;border-radius:.65rem;background:#f8fafc;padding:.35rem .55rem}
+.btn-gear{background:#ff4757;border-color:#ff4757;color:#fff}
+.btn-gear:hover,.btn-gear:focus{background:#e53b4d;border-color:#e53b4d;color:#fff}
+.recommend-game-list{border:1px solid #dce3ec;border-radius:.65rem;background:#f8fafc;padding:.35rem .55rem}
+.recommend-game-list.is-scrollable{max-height:240px;overflow-y:auto}
 .recommend-game-option{display:flex;align-items:center;gap:.55rem;padding:.45rem .35rem;border-radius:.4rem;cursor:pointer}
 .recommend-game-option:hover{background:#eef2f7}
 .recommend-game-option .form-check-input{margin:0;flex:0 0 auto}
@@ -126,6 +127,7 @@
     if (gameList) {
         const gameBoxes = Array.from(gameList.querySelectorAll('.recommend-game-checkbox'));
         const limitMessage = document.getElementById('recommendGameLimit');
+        gameList.classList.toggle('is-scrollable', gameBoxes.length >= 6);
         gameBoxes.forEach(function (box) {
             box.addEventListener('change', function () {
                 if (gameBoxes.filter(function (item) { return item.checked; }).length > 5) {

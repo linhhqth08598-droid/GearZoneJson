@@ -889,3 +889,169 @@ table tbody > tr > td button {
     max-height: 36px;
     vertical-align: middle;
 }
+
+
+/* GearZone shared pagination: consistent rounded controls across Admin and User. */
+.pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: .4rem;
+    margin-bottom: 0;
+}
+.pagination .page-item { margin: 0; }
+.pagination .page-link {
+    display: inline-flex;
+    min-width: 2.55rem;
+    min-height: 2.55rem;
+    align-items: center;
+    justify-content: center;
+    padding: .48rem .78rem;
+    border: 1px solid #d7dee8;
+    border-radius: .7rem !important;
+    background: #fff;
+    color: #64748b;
+    font-size: .92rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+    transition: color .15s ease, background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+}
+.pagination .page-link:hover {
+    z-index: 1;
+    border-color: #93b4f7;
+    background: #eff6ff;
+    color: #1d4ed8;
+    transform: translateY(-1px);
+}
+.pagination .page-item.active .page-link,
+.pagination .page-link[aria-current="page"] {
+    z-index: 2;
+    border-color: #2563eb;
+    background: #2563eb;
+    color: #fff;
+    box-shadow: 0 4px 10px rgba(37, 99, 235, .24);
+}
+.pagination .page-item.disabled .page-link {
+    border-color: #e2e8f0;
+    background: #f8fafc;
+    color: #a0aab8;
+    opacity: .8;
+    pointer-events: none;
+}
+.pagination .page-item.disabled .page-link:hover { transform: none; }
+
+
+/* =========================================================
+   GEARZONE GLOBAL DATA TABLE CONTRACT (Admin + Customer)
+   All tables use a fixed 100% grid so page/filter changes do not move column borders.
+   Columns without explicit widths are evenly allocated by the fixed table algorithm.
+   ========================================================= */
+:is(.admin-content, .user-content, main, .modal, body) table {
+    table-layout: fixed;
+    width: 100%;
+    max-width: 100%;
+}
+:is(.admin-content, .user-content, main, .modal, body) table th,
+:is(.admin-content, .user-content, main, .modal, body) table td {
+    box-sizing: border-box;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+:is(.admin-content, .user-content, main, .modal, body) .table-responsive {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+}
+:is(.admin-content, .user-content, main, .modal, body) table th > *,
+:is(.admin-content, .user-content, main, .modal, body) table td > * {
+    max-width: 100%;
+}
+/* Detail/spec tables retain readable multi-line values while keeping their column grid fixed. */
+:is(.admin-content, .user-content, main, .modal, body) table.spec-table th,
+:is(.admin-content, .user-content, main, .modal, body) table.spec-table td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+/* Explicitly sized first-row headers/columns remain authoritative under table-layout:fixed. */
+
+
+/* Global Back-to-Top control (shared customer/admin footer). */
+.gz-back-to-top {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 999;
+    display: inline-flex;
+    width: 40px;
+    height: 40px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid #2563eb;
+    border-radius: 10px;
+    background: #2563eb;
+    color: #fff;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1;
+    box-shadow: 0 5px 16px rgba(37, 99, 235, .25);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(8px);
+    transition: opacity .2s ease, visibility .2s ease, transform .2s ease, background-color .2s ease;
+}
+.gz-back-to-top.is-visible { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0); }
+/* Admin back-to-top: subtle while visible, full contrast on hover/focus. */
+body:not(.gz-user-page) .gz-back-to-top.is-visible { opacity: .45; }
+body:not(.gz-user-page) .gz-back-to-top.is-visible:hover,
+body:not(.gz-user-page) .gz-back-to-top.is-visible:focus-visible { opacity: 1; }
+
+.gz-back-to-top:hover { background: #1d4ed8; border-color: #1d4ed8; }
+.gz-back-to-top:focus-visible { outline: 3px solid rgba(59, 130, 246, .35); outline-offset: 3px; }
+@media (max-width: 575.98px) { .gz-back-to-top { right: 16px; bottom: 16px; } }
+
+
+/* Customer-only accent: match the Add-to-Cart red without changing Admin. */
+body.gz-user-page .pagination .page-item.active .page-link,
+body.gz-user-page .pagination .page-link[aria-current="page"] {
+    border-color: #ff4757;
+    background: #ff4757;
+    box-shadow: 0 4px 10px rgba(255, 71, 87, .24);
+}
+body.gz-user-page .gz-back-to-top {
+    border-color: #ff4757;
+    background: #ff4757;
+    box-shadow: 0 5px 16px rgba(255, 71, 87, .25);
+    opacity: 0;
+}
+body.gz-user-page .gz-back-to-top.is-visible { opacity: .45 !important; }
+body.gz-user-page .gz-back-to-top:hover,
+body.gz-user-page .gz-back-to-top:focus-visible { opacity: 1 !important; background: #ff2a3d; border-color: #ff2a3d; }
+body.gz-user-page .gz-back-to-top:focus-visible { outline-color: rgba(255, 71, 87, .35); }
+
+/* Compact expanders for customer order history. */
+.gz-order-expand-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    margin-top: .45rem;
+    padding: .25rem .55rem;
+    border: 0;
+    border-radius: .5rem;
+    background: #fff1f2;
+    color: #e11d48;
+    font-size: .82rem;
+    font-weight: 600;
+    line-height: 1.35;
+    cursor: pointer;
+}
+.gz-order-expand-toggle:hover { background: #ffe4e6; color: #be123c; }
+.gz-order-serial-entry { display: inline-block; margin: 0 .2rem .2rem 0; }
+.gz-order-history-item[hidden], .gz-order-serial-entry[hidden] { display: none !important; }

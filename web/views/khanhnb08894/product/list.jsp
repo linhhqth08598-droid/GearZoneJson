@@ -174,18 +174,28 @@
     </div>
 
     <c:if test="${totalPages > 1}">
-        <nav class="mt-4 d-flex justify-content-center" aria-label="Phân trang linh kiện">
+        <c:set var="startPage" value="${currentPage > 2 ? currentPage - 1 : 1}"/>
+        <c:set var="endPage" value="${currentPage + 1 < totalPages ? currentPage + 1 : totalPages}"/>
+        <nav class="mt-4 d-flex justify-content-center" aria-label="Ph&#226;n trang linh ki&#7879;n">
             <ul class="pagination mb-0">
                 <li class="page-item ${currentPage <= 1 ? 'disabled' : ''}">
-                    <a class="page-link" href="${paginationBaseUrl}${currentPage - 1}">Trước</a>
+                    <a class="page-link" href="${paginationBaseUrl}${currentPage - 1}">&laquo; Tr&#432;&#7899;c</a>
                 </li>
-                <c:forEach var="pg" begin="1" end="${totalPages}">
+                <c:if test="${startPage > 1}">
+                    <li class="page-item"><a class="page-link" href="${paginationBaseUrl}1">1</a></li>
+                    <c:if test="${startPage > 2}"><li class="page-item disabled"><span class="page-link">&#8230;</span></li></c:if>
+                </c:if>
+                <c:forEach var="pg" begin="${startPage}" end="${endPage}">
                     <li class="page-item ${pg == currentPage ? 'active' : ''}">
-                        <a class="page-link" href="${paginationBaseUrl}${pg}"><c:out value="${pg}"/></a>
+                        <a class="page-link" href="${paginationBaseUrl}${pg}" ${pg == currentPage ? 'aria-current="page"' : ''}><c:out value="${pg}"/></a>
                     </li>
                 </c:forEach>
+                <c:if test="${endPage < totalPages}">
+                    <c:if test="${endPage < totalPages - 1}"><li class="page-item disabled"><span class="page-link">&#8230;</span></li></c:if>
+                    <li class="page-item"><a class="page-link" href="${paginationBaseUrl}${totalPages}"><c:out value="${totalPages}"/></a></li>
+                </c:if>
                 <li class="page-item ${currentPage >= totalPages ? 'disabled' : ''}">
-                    <a class="page-link" href="${paginationBaseUrl}${currentPage + 1}">Sau</a>
+                    <a class="page-link" href="${paginationBaseUrl}${currentPage + 1}">Sau &raquo;</a>
                 </li>
             </ul>
         </nav>

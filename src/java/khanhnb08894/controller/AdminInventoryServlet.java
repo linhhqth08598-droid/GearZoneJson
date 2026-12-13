@@ -69,6 +69,10 @@ public class AdminInventoryServlet extends HttpServlet {
         }
         allInventory = new ArrayList<>(consolidatedInventory.values());
         List<Parts> allParts = partsDAO.getAllWithImages();
+        allParts.removeIf(part -> {
+            String code = part == null || part.getProductCode() == null ? "" : part.getProductCode().trim().toUpperCase(java.util.Locale.ROOT);
+            return code.startsWith("TEST_QA_") || code.startsWith("TEST_QA_FIXTURE_") || code.startsWith("QA_R12_");
+        });
 
         Map<Integer, Parts> partsById = new HashMap<>();
         Map<Integer, String> categoryNames = new LinkedHashMap<>();

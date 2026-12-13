@@ -5,7 +5,11 @@
 
 <jsp:include page="/views/components/admin_header.jsp" />
 <jsp:include page="/views/components/admin_sidebar.jsp" /><style>
-body.modal-open { overflow: hidden !important; }
+html.modal-open, body.modal-open { overflow: hidden !important; }
+html.gz-modal-scroll-locked, body.gz-modal-scroll-locked { overflow: hidden !important; }
+#editProductModal .edit-spec-section .input-group { display:flex; flex-wrap:nowrap; align-items:stretch; width:100%; }
+#editProductModal .edit-spec-section .input-group > .form-select { min-width:0; flex:1 1 auto; }
+#editProductModal .edit-spec-section .input-group > .btn { flex:0 0 34px; }
 #addProductModal .modal-dialog, #editProductModal .modal-dialog { max-height: 90vh; }
 #addProductModal .modal-content, #editProductModal .modal-content { display:flex; flex-direction:column; max-height:90vh; overflow:hidden; }
 #addProductModal .modal-content > form, #editProductModal .modal-content > form { display:flex; flex:1 1 auto; flex-direction:column; min-height:0; max-height:90vh; overflow:hidden; }
@@ -13,14 +17,16 @@ body.modal-open { overflow: hidden !important; }
 #addProductModal .modal-body, #editProductModal .modal-body { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
 #editProductModal .input-group-sm > .form-select, #editProductModal .input-group-sm > .btn { height:31px; }
 #editProductModal .input-group-sm > .btn { padding-top:.2rem; padding-bottom:.2rem; }
+ .admin-products-table td:nth-child(3) code{white-space:nowrap;overflow:visible;text-overflow:clip;font-size:.82rem}
+.admin-products-table td:nth-child(9) .d-flex{flex-wrap:nowrap;white-space:nowrap}
+.admin-products-table td:nth-child(9) .btn{white-space:nowrap;min-width:54px}
 </style>
 
 <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
     <h1 class="h2"><i class="fas fa-box-open me-2"></i>Quản lý Linh kiện</h1>
     <div class="d-flex gap-2">
         <a href="${pageContext.request.contextPath}/admin/product-form" class="btn btn-success">
-            <i class="fas fa-plus me-1"></i> Thêm linh kiện (đầy đủ thông số)
-        </a>
+            <i class="fas fa-plus me-1"></i> Th?m linh ki?n m?i</a>
     </div>
 </div>
 
@@ -94,7 +100,18 @@ body.modal-open { overflow: hidden !important; }
 <div class="card shadow-sm border-0 rounded-4">
     <div class="card-body p-4">
         <div class="table-responsive">
-            <table class="table table-hover align-middle">
+            <table class="table table-hover align-middle admin-products-table" style="table-layout:fixed;width:100%;min-width:1160px">
+                <colgroup>
+                    <col style="width:5%">
+                    <col style="width:5%">
+                    <col style="width:18%;min-width:210px>
+                    <col style="width:18%;min-width:210px">
+                    <col style="width:12%">
+                    <col style="width:7%">
+                    <col style="width:8%">
+                    <col style="width:8%">
+                    <col style="width:21%;min-width:215px">
+                </colgroup>
                 <thead class="table-light">
                     <tr>
                         <th>ID</th>
@@ -105,7 +122,7 @@ body.modal-open { overflow: hidden !important; }
                         <th class="text-center">Tồn kho</th>
                         <th>Bảo Hành</th>
                         <th>Trạng thái</th>
-                        <th class="text-center">Thao tác</th>
+                        <th class="text-center" style="width:215px;min-width:205px">Thao tác</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -798,7 +815,20 @@ body.modal-open { overflow: hidden !important; }
 })();
 </script>
 
-<script>(function(){document.querySelectorAll('#editProductModal .edit-spec-section input,#editProductModal .edit-spec-section select,#editProductModal .edit-spec-section textarea').forEach(function(f){if(f.type==='checkbox'||f.type==='hidden')return;var p=f.parentElement;if(!p||p.querySelector(':scope > label'))return;var l=document.createElement('label');l.className='form-label small text-muted mb-1';l.textContent=f.getAttribute('placeholder')||f.name;p.insertBefore(l,f);});})();</script>
+<script>(function(){document.querySelectorAll('#editProductModal .edit-spec-section input,#editProductModal .edit-spec-section select,#editProductModal .edit-spec-section textarea').forEach(function(f){if(f.type==='checkbox'||f.type==='hidden'||f.name==='socketId')return;var p=f.parentElement;if(!p||p.querySelector(':scope > label'))return;var l=document.createElement('label');l.className='form-label small text-muted mb-1';l.textContent=f.getAttribute('data-label')||f.getAttribute('placeholder')||f.name;p.insertBefore(l,f);});})();
+(function(){
+    var html=document.documentElement, body=document.body, saved=null;
+    document.addEventListener('show.bs.modal',function(){
+        if(!saved)saved={html:html.style.overflow,body:body.style.overflow};
+        html.classList.add('gz-modal-scroll-locked'); body.classList.add('gz-modal-scroll-locked');
+        document.documentElement.style.overflow = 'hidden'; document.body.style.overflow = 'hidden';
+    },true);
+    document.addEventListener('hidden.bs.modal',function(){
+        if(document.querySelector('.modal.show'))return;
+        html.classList.remove('gz-modal-scroll-locked'); body.classList.remove('gz-modal-scroll-locked');
+        if(saved){html.style.overflow=saved.html;body.style.overflow=saved.body;saved=null;}
+    },true);
+})();</script>
 <script>
 (function () {
     function amount(input) {

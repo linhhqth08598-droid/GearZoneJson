@@ -5,7 +5,12 @@
 <jsp:include page="/views/components/admin_header.jsp" />
 <jsp:include page="/views/components/admin_sidebar.jsp" />
 <style>
-    .benchmark-actions details > summary { width: 100%; text-align: center; list-style: none; }
+    .benchmark-actions { display:inline-flex !important; flex-direction:row !important; align-items:center !important; justify-content:center !important; gap:6px !important; flex-wrap:nowrap !important; white-space:nowrap; }
+    .admin-game-table th:last-child, .admin-game-table td:last-child { width:205px !important; min-width:205px !important; }
+    .admin-game-table td:last-child > .d-flex { display:inline-flex !important; flex-direction:row !important; align-items:center !important; justify-content:center !important; gap:6px !important; flex-wrap:nowrap !important; width:auto !important; }
+    .admin-game-table td:last-child form { display:inline-flex !important; width:auto !important; margin:0 !important; }
+    .admin-game-table td:last-child button { width:auto !important; min-width:64px; white-space:nowrap; }
+    .benchmark-actions details > summary { width:auto; text-align:center; list-style:none; }
     .benchmark-actions details > summary::-webkit-details-marker { display: none; }
     .benchmark-actions form { width: 100%; margin: 0 !important; }
     .benchmark-actions > form > button { width: 100%; }
@@ -133,7 +138,7 @@
     <div class="card-body p-4">
         <h5 class="fw-bold mb-3">Danh sách Game</h5>
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-hover align-middle mb-0 admin-game-table">
                 <thead class="table-light">
                     <tr>
                         <th>ID</th>
@@ -156,15 +161,15 @@
                             <td><c:out value="${g.minCpuScore}"/> / <c:out value="${g.recommendedCpuScore}"/></td>
                             <td><c:out value="${g.minGpuScore}"/> / <c:out value="${g.recommendedGpuScore}"/></td>
                             <td>
-                                <span class="badge ${g.status == 'ACTIVE' ? 'bg-success' : 'bg-secondary'}"><c:out value="${g.status}"/></span>
+                                <span class="badge ${g.status == 'ACTIVE' ? 'bg-success' : 'bg-secondary'}">${g.status == 'ACTIVE' ? 'Đang hoạt động' : 'Đã ẩn'}</span>
                             </td>
                             <td class="text-center">
-                                <div class="d-flex flex-column align-items-stretch gap-2">
+                                <div class="game-actions d-inline-flex align-items-center justify-content-center flex-nowrap gap-2">
                                 <button type="button" class="btn btn-sm btn-outline-primary w-100" data-bs-toggle="modal" data-bs-target="#editGame-${g.gameId}">S&#7917;a Game</button>
-                                <form action="${pageContext.request.contextPath}/admin/game" method="POST" class="d-inline">
+                                <form action="${pageContext.request.contextPath}/admin/game" method="POST" class="d-inline-flex m-0">
                                     <input type="hidden" name="action" value="toggleStatus">
                                     <input type="hidden" name="gameId" value="${g.gameId}">
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary w-100">Đổi trạng thái</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary w-100">${g.status == 'ACTIVE' ? 'Ẩn' : 'Hiện'}</button>
                                 </form>
                                 </div>
                             </td>
@@ -183,7 +188,7 @@
     <div class="card-body p-4">
         <h5 class="fw-bold mb-3">Danh sách FPS Benchmark</h5>
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-hover align-middle mb-0 admin-game-table">
                 <thead class="table-light">
                     <tr>
                         <th>ID</th>
@@ -204,10 +209,10 @@
                             <td><c:out value="${b['resolution']}"/></td>
                             <td><span class="badge bg-info text-dark"><c:out value="${b['graphicsPreset']}"/></span></td>
                             <td class="text-end fw-bold text-primary"><c:out value="${b['avgFps']}"/> FPS</td>
-                            <td class="text-center align-middle" style="width:150px;min-width:150px;">
-                                <div class="d-flex flex-column align-items-stretch gap-2 benchmark-actions">
+                            <td class="text-center align-middle" style="width:190px;min-width:180px;">
+                                <div class="benchmark-actions d-inline-flex align-items-center justify-content-center flex-nowrap gap-2">
                                 <button type="button" class="btn btn-sm btn-outline-primary w-100" data-bs-toggle="modal" data-bs-target="#editBenchmark-${b['benchmarkId']}">S&#7917;a</button>
-                                <form action="${pageContext.request.contextPath}/admin/game" method="POST" class="mt-1">
+                                <form action="${pageContext.request.contextPath}/admin/game" method="POST" class="d-inline-flex m-0">
                                     <input type="hidden" name="action" value="toggleBenchmarkStatus"><input type="hidden" name="benchmarkId" value="${b['benchmarkId']}">
                                     <button type="submit" class="btn btn-sm btn-outline-secondary">${b['status'] == 'ACTIVE' ? 'Ẩn' : 'Hiện'}</button>
                                 </form>

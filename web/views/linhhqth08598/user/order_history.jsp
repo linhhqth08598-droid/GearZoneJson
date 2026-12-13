@@ -120,9 +120,9 @@
                                 </div>
                                 <div><jsp:include page="/views/components/order_status_badge.jsp"><jsp:param name="status" value="${head.orderStatus}"/></jsp:include></div>
                             </div>
-                            <div class="card-body p-3">
+                            <div class="card-body p-3 gz-order-history-items">
                                 <c:forEach var="item" items="${group}" varStatus="st">
-                                    <div class="d-flex align-items-center ${st.last ? '' : 'pb-3 mb-3 border-bottom'}">
+                                    <div class="d-flex align-items-center gz-order-history-item ${st.last ? '' : 'pb-3 mb-3 border-bottom'}">
                                         <div class="me-3" style="width: 80px; height: 80px; flex-shrink: 0; border-radius: 8px; overflow: hidden; background: #f8fafc; display: flex; align-items: center; justify-content: center;">
                                             <c:choose>
                                                 <c:when test="${not empty item.imageUrl}">
@@ -149,9 +149,10 @@
                                                 </div>
                                             </c:if>
                                             <c:if test="${not empty item.serialNumber}">
-                                                <div class="mt-1" style="font-size: 13px;">S/N:
+                                                <div class="mt-1 gz-order-serial-list" style="font-size: 13px;">S/N:
                                                     <c:forTokens items="${item.serialNumber}" delims="," var="sn">
                                                         <c:set var="snTrim" value="${fn:trim(sn)}"/>
+                                                        <span class="gz-order-serial-entry">
                                                         <a class="badge bg-light text-dark border text-decoration-none me-1" title="Tra cứu bảo hành"
                                                            href="${pageContext.request.contextPath}/warranty-lookup?keyword=${snTrim}"><c:out value="${snTrim}"/> <i class="fas fa-shield-alt"></i></a>
                                                         <c:if test="${item.orderStatus == 'COMPLETED' and item.refundedQty < item.quantity and item.refundedAmount < (item.unitPrice * item.quantity)}">
@@ -160,6 +161,7 @@
                                                                 <i class="fas fa-paper-plane me-1"></i>Bảo hành
                                                             </a>
                                                         </c:if>
+                                                        </span>
                                                     </c:forTokens>
                                                 </div>
                                             </c:if>

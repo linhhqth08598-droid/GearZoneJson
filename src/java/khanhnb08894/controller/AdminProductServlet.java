@@ -109,7 +109,7 @@ public class AdminProductServlet extends HttpServlet {
             }
 
             // Phân trang 10 linh kiện / trang, giữ nguyên bộ lọc khi chuyển trang
-            PaginationUtil pagination = new PaginationUtil(request.getParameter("page"), 10, partsList.size());
+            PaginationUtil pagination = new PaginationUtil(request.getParameter("page"), 20, partsList.size());
             List<Parts> pageList = new java.util.ArrayList<>(pagination.slice(partsList));
             StringBuilder pageUrl = new StringBuilder("/admin/products?_=1");
             if (keyword != null && !keyword.trim().isEmpty()) {

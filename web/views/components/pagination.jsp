@@ -7,7 +7,7 @@
     <nav class="mt-3">
         <ul class="pagination justify-content-center mb-0">
             <c:url var="prevUrl" value="${param.url}"><c:param name="${paginationPageParam}" value="${pagination.currentPage - 1}"/></c:url>
-            <li class="page-item ${pagination.hasPrevious() ? '' : 'disabled'}"><a class="page-link" href="${prevUrl}">&laquo;</a></li>
+            <li class="page-item ${pagination.hasPrevious() ? '' : 'disabled'}"><a class="page-link" href="${prevUrl}">&laquo; Trước</a></li>
             <c:if test="${pagination.currentPage > 4}">
                 <c:url var="firstUrl" value="${param.url}"><c:param name="${paginationPageParam}" value="1"/></c:url>
                 <li class="page-item"><a class="page-link" href="${firstUrl}">1</a></li>
@@ -23,7 +23,7 @@
                 <li class="page-item"><a class="page-link" href="${lastUrl}">${pagination.totalPages}</a></li>
             </c:if>
             <c:url var="nextUrl" value="${param.url}"><c:param name="${paginationPageParam}" value="${pagination.currentPage + 1}"/></c:url>
-            <li class="page-item ${pagination.hasNext() ? '' : 'disabled'}"><a class="page-link" href="${nextUrl}">&raquo;</a></li>
+            <li class="page-item ${pagination.hasNext() ? '' : 'disabled'}"><a class="page-link" href="${nextUrl}">Sau &raquo;</a></li>
         </ul>
     </nav>
     <div class="text-center text-muted small mt-2">Trang ${pagination.currentPage}/${pagination.totalPages} - ${pagination.totalItems} mục</div>
