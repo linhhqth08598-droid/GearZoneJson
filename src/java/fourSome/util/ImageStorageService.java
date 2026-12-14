@@ -9,10 +9,16 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
-/** Stores images as binary assets in upload/<category>/ in the private GearZone data repository. */
+/**
+ * Stores image binaries in upload/<category>/ in the private GearZone data repository.
+ * JSON tables keep the returned public URL, not the image bytes themselves.
+ * The /gearzone prefix is kept for compatibility with existing JSON records;
+ * GearZoneImageServlet also exposes this URL when Railway deploys at context root.
+ */
 public final class ImageStorageService {
  private static final GitHubJsonStore STORE=new GitHubJsonStore(GitHubConfig.load());
  private static final Map<String,String> UPLOADED=new ConcurrentHashMap<>();
+ private static final String PUBLIC_IMAGE_PREFIX="/gearzone/media/";
  private ImageStorageService(){}
  public static String upload(String category,byte[] bytes,String contentType)throws IOException{
   if(bytes==null||bytes.length==0)throw new IOException("Empty image file.");
@@ -23,7 +29,7 @@ public final class ImageStorageService {
   String hash;try{byte[] digest=MessageDigest.getInstance("SHA-256").digest(bytes);StringBuilder hex=new StringBuilder();for(byte b:digest)hex.append(String.format("%02x",b));hash=hex.toString();}catch(Exception ex){throw new IOException("Cannot hash image.",ex);}
   String path="upload/"+group+"/"+hash+"."+ext;
   if(!UPLOADED.containsKey(path)){try{STORE.uploadBinary(path,bytes,"Store "+group+" image "+hash);}catch(InterruptedException ex){Thread.currentThread().interrupt();throw new IOException("Image upload interrupted.",ex);}UPLOADED.put(path,path);}
-  return "/gearzone/media/"+path;
+  return PUBLIC_IMAGE_PREFIX+path;
  }
  public static byte[] read(String relativePath)throws IOException{try{return STORE.readBinary(relativePath);}catch(InterruptedException ex){Thread.currentThread().interrupt();throw new IOException("Image read interrupted.",ex);}}
  public static boolean isLegacyImage(String value){return value!=null&&value.regionMatches(true,0,"data:image/",0,11)&&value.contains(";base64,");}

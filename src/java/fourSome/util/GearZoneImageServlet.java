@@ -1,16 +1,76 @@
 package fourSome.util;
+
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.Locale;
+import java.util.regex.Pattern;
 
-@WebServlet(name="GearZoneImageServlet",urlPatterns={"/media/*"})
+/**
+ * Serves image binaries stored in the private GearZone GitHub data repository.
+ *
+ * /media/* is the normal mapping when Tomcat deploys the app under /gearzone.
+ * /gearzone/media/* is a compatibility alias for existing JSON image URLs when
+ * Railway deploys the same WAR at the domain root.
+ */
+@WebServlet(
+    name = "GearZoneImageServlet",
+    urlPatterns = {"/media/*", "/gearzone/media/*"}
+)
 public class GearZoneImageServlet extends HttpServlet {
- @Override protected void doGet(HttpServletRequest request,HttpServletResponse response)throws ServletException,IOException{
-  String path=request.getPathInfo();if(path==null||!path.startsWith("/upload/")||path.contains("..")){response.sendError(404);return;}
-  String asset=path.substring(1),lower=asset.toLowerCase(java.util.Locale.ROOT);String type=lower.endsWith(".png")?"image/png":lower.endsWith(".webp")?"image/webp":lower.endsWith(".gif")?"image/gif":"image/jpeg";
-  try{byte[] bytes=ImageStorageService.read(asset);response.setContentType(type);response.setHeader("X-Content-Type-Options","nosniff");response.setHeader("Cache-Control","public,max-age=86400");response.setContentLength(bytes.length);response.getOutputStream().write(bytes);}catch(IOException ex){response.sendError(404);}
- }
+
+    private static final Pattern ALLOWED_ASSET = Pattern.compile(
+        "^/upload/(avatar|brand|product|review|assembly)/[0-9a-f]{64}\\.(jpg|png|webp|gif)$",
+        Pattern.CASE_INSENSITIVE
+    );
+
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        String path = request.getPathInfo();
+        if (path == null || !ALLOWED_ASSET.matcher(path).matches()) {
+            response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+
+        String asset = path.substring(1); // upload/category/hash.ext
+        String lower = asset.toLowerCase(Locale.ROOT);
+        String contentType;
+        if (lower.endsWith(".png")) {
+            contentType = "image/png";
+        } else if (lower.endsWith(".webp")) {
+            contentType = "image/webp";
+        } else if (lower.endsWith(".gif")) {
+            contentType = "image/gif";
+        } else if (lower.endsWith(".jpg")) {
+            contentType = "image/jpeg";
+        } else {
+            response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+
+        try {
+            // Read from the existing GitHub binary storage; JSON records only keep the URL.
+            byte[] bytes = ImageStorageService.read(asset);
+            response.setContentType(contentType);
+            response.setHeader("X-Content-Type-Options", "nosniff");
+            response.setHeader("Cache-Control", "public, max-age=86400, immutable");
+            response.setContentLengthLong(bytes.length);
+            response.getOutputStream().write(bytes);
+        } catch (IOException ex) {
+            // Keep the real GitHub/storage exception in Railway/Tomcat logs.
+            getServletContext().log("Cannot read GearZone image asset: " + asset, ex);
+
+            // sendError() after writing response bytes causes the committed-response
+            // IllegalStateException seen in the server log. Only send an error before commit.
+            if (!response.isCommitted()) {
+                response.resetBuffer();
+                response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            }
+        }
+    }
 }
