@@ -22,7 +22,7 @@
 <!-- Thanh tìm kiếm / lọc -->
 <div class="card shadow-sm border-0 rounded-4 mb-4">
     <div class="card-body p-3">
-        <form action="${pageContext.request.contextPath}/admin/audit-logs" method="GET" class="row g-3 search-form">
+        <form action="${pageContext.request.contextPath}/admin/audit-logs" method="GET" class="gz-filterbar row g-3 search-form">
             <div class="col-md-3">
                 <label class="form-label text-muted" style="font-size: 13px;">Từ khóa</label>
                 <input type="text" name="keyword" class="form-control" placeholder="Tìm ID, Action, Bảng..." value="${param.keyword}">

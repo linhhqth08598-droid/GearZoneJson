@@ -33,20 +33,56 @@ public class SupplierService {
         if(supplierId<=0)throw new IllegalArgumentException("Vui lòng chọn nhà cung cấp.");
         if(lines==null||lines.isEmpty())throw new IllegalArgumentException("Đơn nhập cần ít nhất một linh kiện.");
         String actual=blank(code)?purchaseOrdersDAO.suggestCode():code.trim();if(actual.length()>50)throw new IllegalArgumentException("Mã đơn nhập tối đa 50 ký tự.");
-        if(expected!=null){Calendar c=Calendar.getInstance();c.set(Calendar.HOUR_OF_DAY,0);c.set(Calendar.MINUTE,0);c.set(Calendar.SECOND,0);c.set(Calendar.MILLISECOND,0);if(expected.before(c.getTime()))throw new IllegalArgumentException("Ngày giao dự kiến không được ở quá khứ.");}
+        if(expected==null)throw new IllegalArgumentException("Vui lòng chọn ngày dự kiến giao hàng (ETA).");if(expected!=null){Calendar c=Calendar.getInstance();c.set(Calendar.HOUR_OF_DAY,0);c.set(Calendar.MINUTE,0);c.set(Calendar.SECOND,0);c.set(Calendar.MILLISECOND,0);if(expected.before(c.getTime()))throw new IllegalArgumentException("Ngày giao dự kiến không được ở quá khứ.");}
         Set<Integer> seen=new HashSet<>();for(PurchaseOrderDetails x:lines){if(x.getPartId()==null||x.getPartId()<=0||!seen.add(x.getPartId()))throw new IllegalArgumentException("Linh kiện chưa hợp lệ hoặc bị chọn trùng.");if(x.getImportQuantity()==null||x.getImportQuantity()<1)throw new IllegalArgumentException("Số lượng nhập phải từ 1.");if(x.getImportUnitPrice()==null||x.getImportUnitPrice()<=0)throw new IllegalArgumentException("Đơn giá nhập phải lớn hơn 0.");}
         PurchaseOrders p=new PurchaseOrders();p.setPoCode(actual);p.setSupplierId(supplierId);p.setExpectedDeliveryDate(expected);return purchaseOrdersDAO.createWithDetails(p,lines);
     }
     public boolean updatePurchaseOrderStatus(int poId,String status)throws SQLException{if(poId<=0||blank(status))return false;String st=status.trim().toUpperCase(Locale.ROOT);boolean ok=purchaseOrdersDAO.updateStatus(poId,st);if(ok)stampOrderMilestone(poId,st);return ok;}
     private void stampOrderMilestone(int id,String status){String key="CONFIRMED".equals(status)?"confirmed_at":(("RECEIVED".equals(status)||"PARTIALLY_RECEIVED".equals(status))?"received_at":null);if(key==null)return;try(JsonUnitOfWork u=JsonUnitOfWork.begin()){JsonObject p=u.find("purchase_orders","po_id",id);if(p!=null&&( !p.has(key)||p.get(key).isJsonNull())){p.addProperty(key,java.time.Instant.now().toString());u.commit("Stamp purchase order milestone "+id);}}catch(Exception e){e.printStackTrace();}}
     public List<Map<String,Object>> getSupplierTransactionHistory(Integer supplierId){
-        List<Map<String,Object>> out=new ArrayList<>();try{Map<Integer,JsonObject> suppliers=new HashMap<>();for(JsonElement e:JsonTableAccess.rows("suppliers")){JsonObject x=e.getAsJsonObject();suppliers.put(n(x,"supplier_id"),x);}
-            Map<Integer,Integer> returned=new HashMap<>();for(JsonElement e:JsonTableAccess.rows("supplier_returns")){JsonObject x=e.getAsJsonObject();returned.merge(n(x,"po_id"),n(x,"quantity"),Integer::sum);}
-            List<JsonObject> pos=new ArrayList<>();for(JsonElement e:JsonTableAccess.rows("purchase_orders")){JsonObject p=e.getAsJsonObject();if(supplierId==null||supplierId<=0||n(p,"supplier_id")==supplierId)pos.add(p);}
+        List<Map<String,Object>> out=new ArrayList<>();
+        try{
+            Map<Integer,JsonObject> suppliers=new HashMap<>();
+            for(JsonElement e:JsonTableAccess.rows("suppliers")){JsonObject x=e.getAsJsonObject();suppliers.put(n(x,"supplier_id"),x);}
+            Map<Integer,Integer> returned=new HashMap<>();
+            Map<Integer,Double> detailTotals=new HashMap<>();
+            Map<Integer,Integer> detailCounts=new HashMap<>();
+            for(JsonElement e:JsonTableAccess.rows("purchase_order_details")){JsonObject line=e.getAsJsonObject();int po=n(line,"po_id");double lineTotal=n(line,"import_quantity")*d(line,"import_unit_price");detailTotals.merge(po,lineTotal,Double::sum);detailCounts.merge(po,1,Integer::sum);}
+
+            for(JsonElement e:JsonTableAccess.rows("supplier_returns")){JsonObject x=e.getAsJsonObject();returned.merge(n(x,"po_id"),n(x,"quantity"),Integer::sum);}
+            List<JsonObject> allPos=new ArrayList<>();
+            for(JsonElement e:JsonTableAccess.rows("purchase_orders"))if(e.isJsonObject())allPos.add(e.getAsJsonObject());
+            long avgEta=averageMilestoneDays(allPos,"expected_delivery_date");
+            long avgConfirm=averageMilestoneDays(allPos,"confirmed_at");
+            long avgReceive=averageMilestoneDays(allPos,"received_at");
+            List<JsonObject> pos=new ArrayList<>();
+            for(JsonObject p:allPos)if(supplierId==null||supplierId<=0||n(p,"supplier_id")==supplierId)pos.add(p);
             pos.sort((a,b)->Integer.compare(n(b,"po_id"),n(a,"po_id")));
-            for(JsonObject p:pos){JsonObject sup=suppliers.get(n(p,"supplier_id"));Map<String,Object> m=new LinkedHashMap<>();m.put("poId",n(p,"po_id"));m.put("poCode",s(p,"po_code"));m.put("supplierId",n(p,"supplier_id"));m.put("supplierName",s(sup,"supplier_name"));m.put("totalCost",d(p,"total_cost"));m.put("status",s(p,"status"));m.put("expectedDeliveryDate",parseDate(s(p,"expected_delivery_date")));m.put("confirmedAt",parseDate(s(p,"confirmed_at")));m.put("receivedAt",parseDate(s(p,"received_at")));m.put("createdAt",parseDate(s(p,"created_at")));m.put("returnedQty",returned.getOrDefault(n(p,"po_id"),0));out.add(m);}
+            for(JsonObject p:pos){
+                int id=n(p,"po_id");JsonObject sup=suppliers.get(n(p,"supplier_id"));
+                Date created=parseDate(s(p,"created_at"));
+                Date expected=parseDate(s(p,"expected_delivery_date"));boolean expectedEstimated=false;
+                Date confirmed=parseDate(s(p,"confirmed_at"));boolean confirmedEstimated=false;
+                Date received=parseDate(s(p,"received_at"));boolean receivedEstimated=false;
+                String status=s(p,"status");
+                if(expected==null&&created!=null&&avgEta>=0){expected=plusDays(created,avgEta);expectedEstimated=true;}
+                if(confirmed==null&&created!=null&&("CONFIRMED".equalsIgnoreCase(status)||"RECEIVED".equalsIgnoreCase(status))&&avgConfirm>=0){confirmed=plusDays(created,avgConfirm);confirmedEstimated=true;}
+                if(received==null&&created!=null&&"RECEIVED".equalsIgnoreCase(status)&&avgReceive>=0){received=plusDays(created,avgReceive);receivedEstimated=true;}
+                Map<String,Object> m=new LinkedHashMap<>();
+                m.put("poId",id);m.put("poCode",s(p,"po_code"));m.put("supplierId",n(p,"supplier_id"));m.put("supplierName",s(sup,"supplier_name"));
+                m.put("totalCost",detailCounts.getOrDefault(id,0)>0?detailTotals.getOrDefault(id,0d):null);m.put("status",status);m.put("expectedDeliveryDate",expected);m.put("expectedEstimated",expectedEstimated);
+                m.put("confirmedAt",confirmed);m.put("confirmedEstimated",confirmedEstimated);m.put("receivedAt",received);m.put("receivedEstimated",receivedEstimated);
+                m.put("createdAt",created);m.put("returnedQty",returned.getOrDefault(id,0));out.add(m);
+            }
         }catch(Exception e){e.printStackTrace();}return out;
     }
+    private static long averageMilestoneDays(List<JsonObject> pos,String field){
+        long total=0;int count=0;
+        for(JsonObject p:pos){Date created=parseDate(s(p,"created_at")),milestone=parseDate(s(p,field));if(created!=null&&milestone!=null&&!milestone.before(created)){total+=(milestone.getTime()-created.getTime())/86400000L;count++;}}
+        return count==0?-1:Math.round((double)total/count);
+    }
+    private static Date plusDays(Date base,long days){return new Date(base.getTime()+Math.max(0,days)*86400000L);}
+
     public List<PurchaseOrderDetailDTO> getPurchaseOrderDetails(int id){return purchaseOrderDetailsDAO.getDetailsByPoId(id);}
     public boolean addPurchaseOrderDetail(int po,int part,int qty,double price){if(po<=0||part<=0||qty<=0||price<0)return false;PurchaseOrderDetails x=new PurchaseOrderDetails();x.setPoId(po);x.setPartId(part);x.setImportQuantity(qty);x.setImportUnitPrice(price);return purchaseOrderDetailsDAO.insertDetail(x);}
     public boolean removePurchaseOrderDetail(int id){return id>0&&purchaseOrderDetailsDAO.deleteDetail(id);}

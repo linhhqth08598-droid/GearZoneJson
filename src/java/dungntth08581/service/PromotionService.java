@@ -22,6 +22,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Mã giảm giá + khuyến mãi (Module C, UC 236-250) và tính giảm giá cho giỏ hàng (UC 224, 245-247) - JSON-only.
@@ -101,12 +102,37 @@ public class PromotionService {
 
     /** Dòng hiển thị linh kiện đang khuyến mãi (UC 249). */
     public static class DiscountedPart {
-        public int partId; public String partName, promotionName; public double price, salePrice;
-        public int getPartId() { return partId; } public String getPartName() { return partName; } public String getPromotionName() { return promotionName; }
-        public double getPrice() { return price; } public double getSalePrice() { return salePrice; }
+        public int partId;
+        public String partName, promotionName, discountKind, discountCode;
+        public double price, salePrice, discountPercent;
+        public int getPartId() { return partId; }
+        public String getPartName() { return partName; }
+        public String getPromotionName() { return promotionName; }
+        public String getDiscountKind() { return discountKind; }
+        public String getDiscountCode() { return discountCode; }
+        public double getPrice() { return price; }
+        public double getSalePrice() { return salePrice; }
+        public double getDiscountPercent() { return discountPercent; }
     }
 
     /** Voucher khả dụng cho đơn hàng hiện tại cùng mức giảm ước tính và cờ gợi ý tốt nhất. */
+    public static class BroadcastRow {
+        public String id, title, content, sentAt;
+        public int recipientCount;
+        public String getId() { return id; }
+        public String getTitle() { return title; }
+        public String getContent() { return content; }
+        public String getSentAt() { return sentAt; }
+        public int getRecipientCount() { return recipientCount; }
+    }
+    public static class BroadcastRecipient {
+        public int userId;
+        public String fullName, email, sentAt;
+        public int getUserId() { return userId; }
+        public String getFullName() { return fullName; }
+        public String getEmail() { return email; }
+        public String getSentAt() { return sentAt; }
+    }
     public static class AvailableCoupon {
         public int id;
         public String code, name, type, conditionNote, reason;
@@ -745,39 +771,104 @@ public class PromotionService {
         return list;
     }
 
-    /** UC 249: linh kiện đang được khuyến mãi (giá gốc, giá sau giảm ước tính). */
+    /** Card price preview: choose the lowest eligible automatic promotion or coupon price per product. */
     public List<DiscountedPart> discountedParts(int limit) {
         List<DiscountedPart> list = new ArrayList<>();
         try {
-            List<JsonObject> running = new ArrayList<>();
+            long now = System.currentTimeMillis();
+            List<JsonObject> runningPromotions = new ArrayList<>();
             for (JsonElement e : CACHE.get("promotions")) {
+                if (!e.isJsonObject()) continue;
                 JsonObject p = e.getAsJsonObject();
-                if (ACTIVE.equals(str(p, "status")) && running(p)) running.add(p);
+                if (ACTIVE.equals(str(p, "status")) && running(p)) runningPromotions.add(p);
             }
+            List<JsonObject> availableCoupons = new ArrayList<>();
+            for (JsonElement e : CACHE.get("coupons")) {
+                if (!e.isJsonObject()) continue;
+                JsonObject c = e.getAsJsonObject();
+                if (!ACTIVE.equals(str(c, "status"))) continue;
+                Date start = sqlDate(c, "start_date"), end = sqlDate(c, "end_date");
+                if (start != null && start.getTime() > now) continue;
+                if (end != null && end.getTime() + 86400000L <= now) continue;
+                int usageLimit = intOr0(c, "usage_limit"), usedCount = intOr0(c, "used_count");
+                if (usageLimit > 0 && usedCount >= usageLimit) continue;
+                if (FREE_SHIP.equals(str(c, "discount_type"))) continue;
+                availableCoupons.add(c);
+            }
+
             List<JsonObject> activeParts = new ArrayList<>();
             for (JsonElement e : CACHE.get("parts")) {
-                JsonObject pt = e.getAsJsonObject();
-                if (ACTIVE.equals(str(pt, "status"))) activeParts.add(pt);
+                if (e.isJsonObject() && ACTIVE.equals(str(e.getAsJsonObject(), "status"))) activeParts.add(e.getAsJsonObject());
             }
-            activeParts.sort((a, b) -> String.CASE_INSENSITIVE_ORDER.compare(String.valueOf(str(a, "part_name")), String.valueOf(str(b, "part_name"))));
             for (JsonObject pt : activeParts) {
-                Integer pid = intOrNull(pt, "part_id"), cid = intOrNull(pt, "category_id"), bid = intOrNull(pt, "brand_id");
-                for (JsonObject p : running) {
-                    Integer tp = intOrNull(p, "target_part_id"), tc = intOrNull(p, "target_category_id"), tb = intOrNull(p, "target_brand_id");
-                    boolean match = (tp != null && tp.equals(pid)) || (tc != null && tc.equals(cid)) || (tb != null && tb.equals(bid));
-                    if (!match) continue;
-                    BigDecimal sale = dec(pt, "sale_price");
-                    BigDecimal price = sale != null ? sale : decOr0(pt, "base_price");
-                    BigDecimal d = discountOf(str(p, "discount_type"), decOr0(p, "discount_value"), price, null);
-                    DiscountedPart dp = new DiscountedPart();
-                    dp.partId = pid == null ? 0 : pid; dp.partName = str(pt, "part_name");
-                    dp.price = price.doubleValue(); dp.salePrice = price.subtract(d).doubleValue(); dp.promotionName = str(p, "promotion_name");
-                    list.add(dp);
+                Integer pid = intOrNull(pt, "part_id");
+                if (pid == null) continue;
+                BigDecimal basePrice = decOr0(pt, "base_price");
+                BigDecimal listedSale = dec(pt, "sale_price");
+                BigDecimal price = listedSale != null && listedSale.signum() > 0 && listedSale.compareTo(basePrice) < 0
+                        ? listedSale : basePrice;
+                if (price.signum() <= 0) continue;
+                Integer categoryId = intOrNull(pt, "category_id");
+                Integer brandId = intOrNull(pt, "brand_id");
+                Integer seriesId = intOrNull(pt, "series_id");
+                DiscountedPart best = null;
+
+                for (JsonObject p : runningPromotions) {
+                    Integer targetPart = intOrNull(p, "target_part_id");
+                    Integer targetCategory = intOrNull(p, "target_category_id");
+                    Integer targetBrand = intOrNull(p, "target_brand_id");
+                    boolean matches = (targetPart != null && targetPart.equals(pid))
+                            || (targetCategory != null && targetCategory.equals(categoryId))
+                            || (targetBrand != null && targetBrand.equals(brandId));
+                    if (!matches || price.compareTo(decOr0(p, "min_order_value")) < 0) continue;
+                    BigDecimal discount = discountOf(str(p, "discount_type"), decOr0(p, "discount_value"), price, null);
+                    best = lowerCardPrice(best, pid, str(pt, "part_name"), price, discount,
+                            str(p, "promotion_name"), "PROMOTION", null);
+                }
+
+                BigDecimal automaticPrice = best == null ? price : BigDecimal.valueOf(best.salePrice);
+                for (JsonObject c : availableCoupons) {
+                    Integer targetCategory = intOrNull(c, "applicable_category_id");
+                    Integer targetBrand = intOrNull(c, "applicable_brand_id");
+                    Integer targetSeries = intOrNull(c, "applicable_series_id");
+                    if ((targetCategory != null && !targetCategory.equals(categoryId))
+                            || (targetBrand != null && !targetBrand.equals(brandId))
+                            || (targetSeries != null && !targetSeries.equals(seriesId))) continue;
+                    // Checkout checks minimum order against the listed cart subtotal, then applies coupon after automatic promotions.
+                    if (price.compareTo(decOr0(c, "min_order_value")) < 0) continue;
+                    BigDecimal discount = discountOf(str(c, "discount_type"), decOr0(c, "discount_value"),
+                            automaticPrice, decOr0(c, "max_discount_amount"));
+                    best = lowerCardPrice(best, pid, str(pt, "part_name"), automaticPrice, discount,
+                            str(c, "coupon_name"), "COUPON", str(c, "code"));
+                }
+
+                if (best != null && best.salePrice < best.price) {
+                    list.add(best);
                     if (list.size() >= limit) return list;
                 }
             }
-        } catch (Exception e) { e.printStackTrace(); }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
         return list;
+    }
+
+    private DiscountedPart lowerCardPrice(DiscountedPart current, int partId, String partName,
+            BigDecimal listedPrice, BigDecimal discount, String label, String kind, String code) {
+        BigDecimal candidatePrice = listedPrice.subtract(discount).max(BigDecimal.ZERO);
+        if (discount.signum() <= 0 || candidatePrice.compareTo(listedPrice) >= 0) return current;
+        if (current != null && BigDecimal.valueOf(current.salePrice).compareTo(candidatePrice) <= 0) return current;
+        DiscountedPart result = new DiscountedPart();
+        result.partId = partId;
+        result.partName = partName;
+        result.promotionName = label;
+        result.discountKind = kind;
+        result.discountCode = code;
+        result.price = listedPrice.doubleValue();
+        result.salePrice = candidatePrice.doubleValue();
+        result.discountPercent = listedPrice.signum() > 0
+                ? discount.multiply(BigDecimal.valueOf(100)).divide(listedPrice, 2, RoundingMode.HALF_UP).doubleValue() : 0d;
+        return result;
     }
 
     public String savePromotion(String name, String targetKind, String targetIdS, String type, String valueS, String minS, String startS, String endS, int adminId) {
@@ -918,7 +1009,7 @@ public class PromotionService {
             String email = str(target,"email");
             String normalized = email == null ? "" : email.toLowerCase(java.util.Locale.ROOT);
             if (!(normalized.contains("qa.customer") || normalized.contains("gearzoneqa"))) return -2;
-            return new NotificationService().notifyPromotion(userId,title.trim(),content.trim()) ? 1 : 0;
+            return new NotificationService().notifyPromotion(userId,title.trim(),content.trim(),UUID.randomUUID().toString()) ? 1 : 0;
         } catch (Exception e) { e.printStackTrace(); return 0; }
     }
 
@@ -946,9 +1037,10 @@ public class PromotionService {
         int sent = 0;
         String cleanTitle = title.trim();
         String cleanContent = content.trim();
+        String broadcastId = UUID.randomUUID().toString();
         for (String[] t : targets) {
             int uid = Integer.parseInt(t[0]);
-            if (ns.notifyPromotion(uid, cleanTitle, cleanContent)) {
+            if (ns.notifyPromotion(uid, cleanTitle, cleanContent, broadcastId)) {
                 sent++;
                 sendPromoEmailAsync(t[1], t[2], cleanTitle, cleanContent);
             }
@@ -956,6 +1048,57 @@ public class PromotionService {
         return sent;
     }
 
+    public List<BroadcastRow> broadcastHistory() {
+        Map<String, BroadcastRow> grouped = new HashMap<>();
+        try {
+            for (JsonElement e : CACHE.get("notifications")) {
+                if (!e.isJsonObject()) continue;
+                JsonObject n = e.getAsJsonObject();
+                if (!"PROMOTION".equals(str(n, "notification_type"))) continue;
+                String id = str(n, "broadcast_id");
+                if (blank(id)) continue;
+                BroadcastRow row = grouped.get(id);
+                if (row == null) {
+                    row = new BroadcastRow();
+                    row.id = id;
+                    row.title = str(n, "title");
+                    row.content = str(n, "content");
+                    row.sentAt = str(n, "sent_at");
+                    grouped.put(id, row);
+                }
+                row.recipientCount++;
+                String sent = str(n, "sent_at");
+                if (sent != null && (row.sentAt == null || sent.compareTo(row.sentAt) < 0)) row.sentAt = sent;
+            }
+        } catch (Exception e) { e.printStackTrace(); }
+        List<BroadcastRow> result = new ArrayList<>(grouped.values());
+        result.sort((a, b) -> String.valueOf(b.sentAt).compareTo(String.valueOf(a.sentAt)));
+        return result;
+    }
+
+    public List<BroadcastRecipient> broadcastRecipients(String broadcastId) {
+        List<BroadcastRecipient> result = new ArrayList<>();
+        if (blank(broadcastId)) return result;
+        try {
+            Map<Integer, JsonObject> users = byId(CACHE.get("users"), "user_id");
+            for (JsonElement e : CACHE.get("notifications")) {
+                if (!e.isJsonObject()) continue;
+                JsonObject n = e.getAsJsonObject();
+                if (!"PROMOTION".equals(str(n, "notification_type"))
+                        || !broadcastId.equals(str(n, "broadcast_id"))) continue;
+                int userId = intOr0(n, "user_id");
+                JsonObject user = users.get(userId);
+                BroadcastRecipient recipient = new BroadcastRecipient();
+                recipient.userId = userId;
+                recipient.fullName = user == null ? null : str(user, "full_name");
+                recipient.email = user == null ? null : str(user, "email");
+                recipient.sentAt = str(n, "sent_at");
+                result.add(recipient);
+            }
+        } catch (Exception e) { e.printStackTrace(); }
+        result.sort((a, b) -> Integer.compare(a.userId, b.userId));
+        return result;
+    }
     private void sendPromoEmailAsync(String toEmail, String fullName, String title, String content) {
         if (toEmail == null || toEmail.trim().isEmpty()) return;
         String safeName = (fullName == null || fullName.trim().isEmpty()) ? "Khách hàng" : fullName.trim();

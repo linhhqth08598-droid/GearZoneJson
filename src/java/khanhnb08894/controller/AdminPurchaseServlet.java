@@ -20,6 +20,11 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import fourSome.util.JsonTableAccess;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import java.util.HashMap;
+import java.util.Map;
 import khanhnb08894.dao.PartsDAO;
 import khanhnb08894.service.SupplierService;
 
@@ -84,10 +89,30 @@ public class AdminPurchaseServlet extends HttpServlet {
         if (!status.isEmpty()) pageUrl.append("status=").append(status).append('&');
         if (filterSupplierId != null) pageUrl.append("supplierId=").append(filterSupplierId).append('&');
 
+        Map<Integer, Double> poDetailTotals = new HashMap<>();
+        Map<Integer, Integer> poDetailCounts = new HashMap<>();
+        try {
+            for (JsonElement element : JsonTableAccess.rows("purchase_order_details")) {
+                if (element == null || !element.isJsonObject()) continue;
+                JsonObject line = element.getAsJsonObject();
+                if (!line.has("po_id") || line.get("po_id").isJsonNull()) continue;
+                int poId = line.get("po_id").getAsInt();
+                int quantity = line.has("import_quantity") && !line.get("import_quantity").isJsonNull()
+                        ? line.get("import_quantity").getAsInt() : 0;
+                double unitPrice = line.has("import_unit_price") && !line.get("import_unit_price").isJsonNull()
+                        ? line.get("import_unit_price").getAsDouble() : 0d;
+                poDetailTotals.merge(poId, quantity * unitPrice, Double::sum);
+                poDetailCounts.merge(poId, 1, Integer::sum);
+            }
+        } catch (Exception ex) {
+            getServletContext().log("[AdminPurchaseServlet] Cannot aggregate PO detail rows", ex);
+        }
         List<Suppliers> suppliers = supplierService.getAllSuppliers();
         List<Parts> partsList = partsDAO.getAll();
 
         request.setAttribute("purchases", pagination.slice(filtered));
+        request.setAttribute("poDetailTotals", poDetailTotals);
+        request.setAttribute("poDetailCounts", poDetailCounts);
         request.setAttribute("pagination", pagination);
         request.setAttribute("pageUrl", pageUrl.substring(0, pageUrl.length() - 1));
         request.setAttribute("suppliers", suppliers);
@@ -114,14 +139,16 @@ public class AdminPurchaseServlet extends HttpServlet {
             if ("save".equals(action)) {
                 String poCode = request.getParameter("poCode");
                 int supplierId = FormInput.parseInt(request.getParameter("supplierId"), "nhà cung cấp", 1, Integer.MAX_VALUE);
-                Date parsedEta = null;
                 String eta = request.getParameter("expectedDeliveryDate");
-                if (eta != null && !eta.trim().isEmpty()) {
-                    try {
-                        parsedEta = new SimpleDateFormat("yyyy-MM-dd").parse(eta.trim());
-                    } catch (java.text.ParseException pe) {
-                        throw new IllegalArgumentException("Ngày dự kiến giao hàng không hợp lệ.");
-                    }
+                if (eta == null || eta.trim().isEmpty()) throw new IllegalArgumentException("Vui lòng chọn ngày dự kiến giao hàng (ETA).");
+                Date parsedEta;
+                try {
+                    java.time.LocalDate etaDate = java.time.LocalDate.parse(eta.trim());
+                    java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+                    if (etaDate.isBefore(today)) throw new IllegalArgumentException("Ngày dự kiến giao hàng không được ở quá khứ.");
+                    parsedEta = Date.from(etaDate.atStartOfDay(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).toInstant());
+                } catch (java.time.format.DateTimeParseException pe) {
+                    throw new IllegalArgumentException("Ngày dự kiến giao hàng không hợp lệ.");
                 }
 
                 String[] partIds = request.getParameterValues("partId");

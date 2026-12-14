@@ -58,13 +58,13 @@
                                             <div>
                                                 <span class="text-muted d-block" style="font-size: 13px;">Giá hiện tại:</span>
                                                 <span class="fw-bold text-dark">
-                                                    <fmt:formatNumber value="${alert.currentPrice}" type="currency" currencySymbol="₫" maxFractionDigits="0"/>
+                                                    <fmt:formatNumber value="${alert.currentPrice}" maxFractionDigits="0" type="number"/> ₫
                                                 </span>
                                             </div>
                                             <div class="text-end">
                                                 <span class="text-muted d-block" style="font-size: 13px;">Giá lúc bắt đầu theo dõi:</span>
                                                 <span class="fw-bold text-danger">
-                                                    <fmt:formatNumber value="${alert.targetPrice}" type="currency" currencySymbol="₫" maxFractionDigits="0"/>
+                                                    <fmt:formatNumber value="${alert.targetPrice}" maxFractionDigits="0" type="number"/> ₫
                                                 </span>
                                             </div>
                                         </div>

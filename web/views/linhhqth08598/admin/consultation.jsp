@@ -13,7 +13,12 @@
 <c:if test="${not empty sessionScope.error}"><div class="alert alert-danger alert-dismissible fade show"><c:out value="${sessionScope.error}"/><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div><c:remove var="error" scope="session"/></c:if>
 <div class="card border-0 shadow-sm rounded-4"><div class="card-body p-3 p-md-4">
  <div class="d-flex justify-content-between align-items-center mb-3"><h5 class="fw-bold mb-0">Cuộc trò chuyện tư vấn</h5><span class="badge bg-primary">${fn:length(ticketsList)} cuộc trò chuyện</span></div>
- <div class="table-responsive"><table class="table table-hover align-middle"><thead class="table-light"><tr><th>Mã ticket</th><th>Khách hàng</th><th>Nội dung</th><th>Trạng thái</th><th>Ngày tạo</th><th></th></tr></thead><tbody>
+ <form id="consultationFilter" class="gz-filterbar gz-admin-filterbar mb-3" onsubmit="return false">
+ <div class="gz-filter-field gz-filter-search"><label class="form-label small fw-semibold mb-1" for="consultationKeyword">Tìm kiếm</label><input id="consultationKeyword" type="search" class="form-control form-control-sm" placeholder="Mã ticket, khách hàng, nội dung..."></div>
+ <div class="gz-filter-field"><label class="form-label small fw-semibold mb-1" for="consultationStatus">Trạng thái</label><select id="consultationStatus" class="form-select form-select-sm"><option value="">Tất cả</option><option value="OPEN">Mở</option><option value="IN_PROGRESS">Đang xử lý</option><option value="CLOSED">Đã đóng</option></select></div>
+ <div class="gz-filter-actions"><button type="button" id="consultationApply" class="btn btn-sm btn-primary"><i class="fas fa-filter me-1"></i>Lọc</button><button type="reset" id="consultationReset" class="btn btn-sm btn-outline-secondary" title="Làm mới"><i class="fas fa-undo"></i></button></div>
+ <span id="consultationFilterCount" class="small text-muted text-nowrap"></span>
+</form><div class="table-responsive"><table class="table table-hover align-middle"><thead class="table-light"><tr><th>Mã ticket</th><th>Khách hàng</th><th>Nội dung</th><th>Trạng thái</th><th>Ngày tạo</th><th></th></tr></thead><tbody>
  <c:forEach var="t" items="${ticketsList}"><tr>
  <td class="fw-semibold">#<c:out value="${t.ticketCode}"/></td>
  <td><strong><c:out value="${ticketCustomerNames[t.userId]}" default="Khách hàng"/></strong></td>
@@ -68,3 +73,17 @@
 })();
 </script>
 <jsp:include page="/views/components/footer.jsp" />
+
+<script>
+(function(){
+ const form=document.getElementById('consultationFilter');if(!form)return;
+ const rows=Array.from(document.querySelectorAll('.table-responsive table tbody tr')).filter(row=>row.querySelector('button[data-bs-target^="#consultation-"]'));
+ const keyword=document.getElementById('consultationKeyword'),status=document.getElementById('consultationStatus'),count=document.getElementById('consultationFilterCount');
+ function apply(){
+  const q=(keyword.value||'').trim().toLocaleLowerCase('vi');const st=status.value;let shown=0;
+  rows.forEach(row=>{const text=(row.innerText||'').toLocaleLowerCase('vi');const badge=row.querySelector('td:nth-child(4) .badge');const rowStatus=badge?(badge.textContent||'').trim().toUpperCase():'';const ok=(!q||text.includes(q))&&(!st||rowStatus===st);row.hidden=!ok;if(ok)shown++;});
+  if(count)count.textContent=shown+' / '+rows.length+' ticket';
+ }
+ form.addEventListener('submit',e=>{e.preventDefault();apply()});keyword.addEventListener('input',apply);status.addEventListener('change',apply);form.addEventListener('reset',()=>setTimeout(apply,0));document.getElementById('consultationApply').addEventListener('click',apply);apply();
+})();
+</script>

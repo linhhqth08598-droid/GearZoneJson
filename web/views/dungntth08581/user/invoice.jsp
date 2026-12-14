@@ -19,7 +19,7 @@
         .actions { margin-top: 20px; } button { padding: 8px 16px; cursor: pointer; }
         @media print { * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .actions { display: none; } body { margin: 0; } }
     </style>
-<link rel="stylesheet" href="${pageContext.request.contextPath}/views/components/css/style.css?v=6">
+<link rel="stylesheet" href="${pageContext.request.contextPath}/views/components/css/style.css?v=10">
 </head>
 <body>
     <div class="head">

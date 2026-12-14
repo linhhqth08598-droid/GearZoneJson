@@ -11,7 +11,7 @@
 </div>
 <c:if test="${not empty error}"><div class="alert alert-danger"><c:out value="${error}"/></div></c:if>
 <div class="card border-0 shadow-sm rounded-4 mb-3"><div class="card-body p-3">
-    <form method="GET" action="${pageContext.request.contextPath}/admin/recent-orders" class="row g-2 align-items-end">
+    <form method="GET" action="${pageContext.request.contextPath}/admin/recent-orders" class="gz-filterbar row g-2 align-items-end">
         <div class="col-lg-2 col-md-6"><label class="form-label small">Từ ngày</label><input type="date" name="from" class="form-control" value="<c:out value='${from}'/>"></div>
         <div class="col-lg-2 col-md-6"><label class="form-label small">Đến ngày</label><input type="date" name="to" class="form-control" value="<c:out value='${to}'/>"></div>
         <div class="col-lg-2 col-md-6"><label class="form-label small">Danh mục</label><select name="categoryId" class="form-select"><option value="0">Tất cả</option><c:forEach var="c" items="${categories}"><option value="${c.categoryId}" ${categoryIdFilter == c.categoryId ? 'selected' : ''}><c:out value="${c.categoryName}"/></option></c:forEach></select></div>

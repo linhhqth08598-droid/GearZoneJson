@@ -199,3 +199,33 @@
     <!-- Cột phải: nội dung chính (footer.jsp sẽ đóng các thẻ này) -->
     <div class="user-main">
         <div class="user-content ${requestScope.sidebarFlush ? 'p-0' : ''}">
+
+<script>
+(function(){
+ function applyActiveSidebar(){
+  var nav=document.getElementById('appSidebar');if(!nav)return;
+  var currentUrl=new URL(window.location.href);
+  var current=(currentUrl.pathname||'').replace(/\/+$/,'')||'/';
+  var matchPath=current.replace(/\/admin\/product-form$/,'/admin/products').replace(/\/admin\/order-detail$/,'/admin/orders').replace(/\/admin\/user-detail$/,'/admin/users');
+  var links=Array.from(nav.querySelectorAll('a.nav-link[href]'));
+  var matches=[];
+  links.forEach(function(link){
+   try{
+    var targetUrl=new URL(link.href,window.location.href);
+    var target=targetUrl.pathname.replace(/\/+$/,'')||'/';
+    var actionMatch=target===current && targetUrl.searchParams.get('action') && targetUrl.searchParams.get('action')===currentUrl.searchParams.get('action');
+    if(actionMatch || matchPath===target || (target!=='/' && matchPath.indexOf(target+'/')===0)) matches.push({link:link,length:target.length});
+   }catch(e){}
+  });
+  if(matches.length){
+   matches.sort(function(a,b){return b.length-a.length;});
+   links.forEach(function(link){link.classList.remove('active');});
+   matches[0].link.classList.add('active');
+   matches[0].link.setAttribute('aria-current','page');
+  }else{
+   var active=nav.querySelector('.nav-link.active');if(active)active.setAttribute('aria-current','page');
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',applyActiveSidebar,{once:true});else applyActiveSidebar();
+})();
+</script>

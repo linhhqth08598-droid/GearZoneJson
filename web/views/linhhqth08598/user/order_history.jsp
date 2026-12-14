@@ -22,7 +22,7 @@
         </a>
     </div>
 
-    <form method="GET" action="${pageContext.request.contextPath}/user/order-history" class="card card-body border-0 shadow-sm rounded-4 mb-4">
+    <form method="GET" action="${pageContext.request.contextPath}/user/order-history" class="gz-filterbar card card-body border-0 shadow-sm rounded-4 mb-4">
         <div class="row g-2 align-items-end">
             <div class="col-md-4">
                 <label class="form-label small text-muted mb-1">Từ khóa</label>
@@ -110,8 +110,8 @@
                 <div class="col-12">
                     <c:forEach var="group" items="${historyList}">
                         <c:set var="head" value="${group[0]}"/>
-                        <div class="card shadow-sm border-0 rounded-4 mb-3">
-                            <div class="card-header bg-light d-flex justify-content-between align-items-center py-3 rounded-top-4">
+                        <div class="card shadow-sm border-0 rounded-3 mb-2 gz-order-history-card">
+                            <div class="card-header bg-light d-flex justify-content-between align-items-center py-2 rounded-top-3">
                                 <div>
                                     <a href="${pageContext.request.contextPath}/order?id=${head.orderId}" class="fw-bold text-dark text-decoration-none">Mã đơn: #${head.orderCode}</a>
                                     <span class="text-muted ms-3" style="font-size: 14px;">
@@ -120,10 +120,10 @@
                                 </div>
                                 <div><jsp:include page="/views/components/order_status_badge.jsp"><jsp:param name="status" value="${head.orderStatus}"/></jsp:include></div>
                             </div>
-                            <div class="card-body p-3 gz-order-history-items">
+                            <div class="card-body p-2 gz-order-history-items">
                                 <c:forEach var="item" items="${group}" varStatus="st">
                                     <div class="d-flex align-items-center gz-order-history-item ${st.last ? '' : 'pb-3 mb-3 border-bottom'}">
-                                        <div class="me-3" style="width: 80px; height: 80px; flex-shrink: 0; border-radius: 8px; overflow: hidden; background: #f8fafc; display: flex; align-items: center; justify-content: center;">
+                                        <div class="me-3" style="width: 64px; height: 64px; flex-shrink: 0; border-radius: 8px; overflow: hidden; background: #f8fafc; display: flex; align-items: center; justify-content: center;">
                                             <c:choose>
                                                 <c:when test="${not empty item.imageUrl}">
                                                     <img src="${item.imageUrl}" alt="<c:out value='${item.partName}'/>" style="max-width: 100%; max-height: 100%; object-fit: cover;">
@@ -168,7 +168,7 @@
                                         </div>
                                         <div class="text-end">
                                             <h6 class="text-danger fw-bold mb-2">
-                                                <fmt:formatNumber value="${item.unitPrice}" type="currency" currencySymbol="₫" maxFractionDigits="0"/>
+                                                <fmt:formatNumber value="${item.unitPrice}" maxFractionDigits="0" type="number"/> ₫
                                             </h6>
                                             <c:if test="${item.orderStatus == 'COMPLETED'}">
                                                 <c:if test="${item.remainingReturnQty > 0}">
@@ -217,7 +217,7 @@
                                 </div>
                                 <div>
                                     <span class="text-muted me-2">Tổng tiền đơn gốc:</span>
-                                    <span class="text-danger fw-bold fs-5"><fmt:formatNumber value="${head.totalAmount}" type="currency" currencySymbol="₫" maxFractionDigits="0"/></span>
+                                    <span class="text-danger fw-bold fs-5"><fmt:formatNumber value="${head.totalAmount}" maxFractionDigits="0" type="number"/> ₫</span>
                                     <c:if test="${head.orderRefundedAmount > 0}">
                                         <div class="small text-success">Đã hoàn: -<fmt:formatNumber value="${head.orderRefundedAmount}" type="number" maxFractionDigits="0"/> ₫</div>
                                         <div class="small fw-semibold">Còn lại sau hoàn: <fmt:formatNumber value="${head.netTotalAmount}" type="number" maxFractionDigits="0"/> ₫</div>
@@ -345,4 +345,5 @@
     </c:choose>
 
 
+<style>.gz-order-history-card .card-body{padding:12px!important}.gz-order-history-card .gz-order-history-item{gap:10px}.gz-order-history-card .gz-order-history-item h6{font-size:.92rem}.gz-order-history-card .gz-order-serial-list{line-height:1.8}.gz-order-history-card .card-header{padding:10px 12px!important}</style>
 <jsp:include page="/views/components/footer.jsp" />

@@ -50,11 +50,11 @@
             </div>
         </c:when>
         <c:otherwise>
-            <div class="row">
+            <div class="gz-build-history-grid">
                 <c:forEach var="build" items="${buildHistoryList}">
-                    <div class="col-md-6 mb-4">
+                    <div class="gz-build-history-item">
                         <div class="card shadow-sm border-0 rounded-4 h-100">
-                            <div class="card-body p-4">
+                            <div class="card-body p-3">
                                 <c:if test="${not guestMode}">
                                     <label class="form-check d-inline-flex align-items-center gap-2 mb-3">
                                         <input class="form-check-input js-build-select" type="checkbox" name="buildIds" value="${build.buildId}" form="bulkDeleteForm" aria-label="Chọn cấu hình ${build.buildId}">
@@ -76,7 +76,7 @@
 
                                 <div class="small text-muted mb-1">Tổng giá linh kiện (chưa giảm giá)</div>
                                 <h4 class="text-danger fw-bold mb-2">
-                                    <fmt:formatNumber value="${build.totalPrice}" type="currency" currencySymbol="₫" maxFractionDigits="0"/>
+                                    <fmt:formatNumber value="${build.totalPrice}" maxFractionDigits="0" type="number"/> ₫
                                 </h4>
                                 <c:if test="${build.promoDiscount > 0 or build.comboDiscount > 0}">
                                     <div class="small text-success mb-1">
@@ -85,7 +85,7 @@
                                     </div>
                                     <div class="d-flex justify-content-between align-items-center border-top pt-2 mb-3">
                                         <span class="fw-semibold">Thành tiền sau khuyến mãi</span>
-                                        <span class="fw-bold text-success"><fmt:formatNumber value="${build.discountedTotalPrice}" type="currency" currencySymbol="₫" maxFractionDigits="0"/></span>
+                                        <span class="fw-bold text-success"><fmt:formatNumber value="${build.discountedTotalPrice}" maxFractionDigits="0" type="number"/> ₫</span>
                                     </div>
                                 </c:if>
 
@@ -103,7 +103,7 @@
                                                     <small class="text-muted">x${detail.quantity}</small>
                                                 </div>
                                                 <span class="text-danger fw-bold">
-                                                    <fmt:formatNumber value="${detail.unitPrice}" type="currency" currencySymbol="₫" maxFractionDigits="0"/>
+                                                    <fmt:formatNumber value="${detail.unitPrice}" maxFractionDigits="0" type="number"/> ₫
                                                 </span>
                                             </li>
                                         </c:forEach>
@@ -117,7 +117,7 @@
                                     <a href="${pageContext.request.contextPath}/build-pc?buildId=${build.buildId}" class="btn btn-outline-primary btn-sm">
                                         <i class="fas fa-eye me-1"></i> Xem / sửa
                                     </a>
-                                    <!-- UC 16: Lưu cấu hình (nháp -> đã lưu) -->
+
                                     <button type="button" class="btn btn-success btn-sm js-name-modal" data-bs-toggle="modal" data-bs-target="#nameModal"
                                             data-mode="save" data-id="${build.buildId}" data-name="<c:out value='${build.buildName}'/>">
                                         <i class="fas fa-save me-1"></i> Lưu cấu hình
@@ -127,7 +127,7 @@
                                     <a href="${pageContext.request.contextPath}/build-pc?buildId=${build.buildId}" class="btn btn-outline-primary btn-sm" title="Mở cấu hình đã lưu để thêm, xóa hoặc thay linh kiện">
                                         <i class="fas fa-edit me-1"></i> Sửa cấu hình
                                     </a>
-                                    <!-- UC 17: Chia sẻ -->
+
                                     <button type="button" class="btn btn-outline-secondary btn-sm js-share-btn" data-bs-toggle="modal" data-bs-target="#shareModal"
                                             data-id="${build.buildId}" data-token="${build.shareToken}">
                                         <i class="fas fa-share-alt me-1"></i> Chia sẻ
@@ -136,7 +136,7 @@
                                             data-mode="rename" data-id="${build.buildId}" data-name="<c:out value='${build.buildName}'/>" title="Đổi tên">
                                         <i class="fas fa-pen"></i>
                                     </button>
-                                    <!-- UC 300: đánh giá cấu hình -->
+
                                     <button type="button" class="btn btn-outline-warning btn-sm js-review-btn" data-bs-toggle="modal" data-bs-target="#reviewModal"
                                             data-id="${build.buildId}" data-rating="${build.reviewRating}" data-comment="<c:out value='${build.reviewComment}'/>">
                                         <i class="fas fa-star me-1"></i> <c:choose><c:when test="${empty build.reviewRating}">Đánh giá</c:when><c:otherwise>${build.reviewRating}/5</c:otherwise></c:choose>
@@ -195,7 +195,7 @@
 </div>
 
 <!-- ===== Modal Chia sẻ ===== -->
-<!-- UC 300: Đánh giá cấu hình -->
+
 <div class="modal fade" id="reviewModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <form class="modal-content" action="${pageContext.request.contextPath}/review" method="POST">
@@ -351,4 +351,5 @@
     })();
 </script>
 
+<style>.gz-build-history-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.gz-build-history-item{min-width:0}.gz-build-history-item .card-body{padding:14px!important}.gz-build-history-item .card-footer{padding:0 14px 14px!important}@media(max-width:1000px){.gz-build-history-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:650px){.gz-build-history-grid{grid-template-columns:1fr}}</style>
 <jsp:include page="/views/components/footer.jsp" />

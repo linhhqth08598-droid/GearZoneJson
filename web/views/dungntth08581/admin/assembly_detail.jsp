@@ -69,7 +69,7 @@
 <button type="submit" class="btn btn-outline-danger w-100">T&#7915; ch&#7889;i l&#7883;ch</button></form>
 </div></div></c:if>
 
-<!-- UC 256: phân công kỹ thuật viên -->
+
             <div class="card border-0 shadow-sm rounded-4 mb-3"><div class="card-body p-3">
                 <h6 class="fw-bold">Kỹ thuật viên: <c:out value="${empty a.technicianName ? 'chưa phân công' : a.technicianName}"/></h6>
                 <c:if test="${a.status == 'CONFIRMED' || a.status == 'IN_PROGRESS' || a.status == 'TESTING'}">
@@ -84,7 +84,7 @@
                 </c:if>
             </div></div>
 
-            <!-- UC 258: cập nhật tiến độ -->
+
             <div class="card border-0 shadow-sm rounded-4"><div class="card-body p-3">
                 <h6 class="fw-bold">Tiến độ</h6>
                 <div class="small text-muted mb-2"><c:out value="${tFlow}"/></div>
@@ -136,7 +136,7 @@
             </div></div>
         </div>
 
-        <!-- UC 257: linh kiện sử dụng -->
+
         <div class="col-lg-7">
             <div class="card border-0 shadow-sm rounded-4 mb-3"><div class="card-body p-3">
                 <h6 class="fw-bold">${tNeed}</h6>
@@ -203,7 +203,7 @@
             </div></div>
 
             <c:if test="${!isService && (a.status == 'TESTING' || a.status == 'COMPLETED' || a.status == 'HANDED_OVER')}">
-            <!-- UC 259–266: báo cáo kiểm tra sau lắp -->
+
             <div class="card border-0 shadow-sm rounded-4 mt-3"><div class="card-body p-3">
                 <h6 class="fw-bold">Báo cáo kiểm tra
                     <c:if test="${not empty report}"><span class="badge ${report.finalResult == 'PASSED' ? 'bg-success' : (report.finalResult == 'NOT_APPLICABLE' ? 'bg-secondary' : 'bg-danger')} ms-2">${report.finalResult == 'PASSED' ? 'Đạt' : (report.finalResult == 'NOT_APPLICABLE' ? 'N/A' : 'Không đạt')}</span></c:if></h6>
@@ -211,13 +211,13 @@
                 <c:when test="${a.status == 'TESTING'}">
                 <form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="row g-2 m-0">
                     <input type="hidden" name="id" value="${a.assemblyId}"><input type="hidden" name="action" value="saveReport"><input type="hidden" name="detail" value="1">
-                    <div class="col-md-6"><label class="form-label small text-muted mb-1">Khởi động (UC 260) <span class="text-danger">*</span></label>
+                    <div class="col-md-6"><label class="form-label small text-muted mb-1">Khởi động <span class="text-danger">*</span></label>
                         <select name="boot" class="form-select">
                             <option value="1" ${not empty report && report.bootPassed == true ? 'selected' : (empty report && fullTestApplicable ? 'selected' : '')}>Đạt</option>
                             <option value="0" ${not empty report && report.bootPassed == false ? 'selected' : ''}>Không đạt</option>
                             <c:if test="${not fullTestApplicable}"><option value="NA" ${empty report || empty report.bootPassed ? 'selected' : ''}>N/A – Không áp dụng</option></c:if>
                         </select></div>
-                    <div class="col-md-6"><label class="form-label small text-muted mb-1">Test ổn định (UC 263) <span class="text-danger">*</span></label>
+                    <div class="col-md-6"><label class="form-label small text-muted mb-1">Test ổn định <span class="text-danger">*</span></label>
                         <div class="input-group"><select name="stable" class="form-select">
                             <option value="1" ${not empty report && report.stabilityPassed == true ? 'selected' : (empty report && fullTestApplicable ? 'selected' : '')}>Đạt</option>
                             <option value="0" ${not empty report && report.stabilityPassed == false ? 'selected' : ''}>Không đạt</option>
@@ -230,10 +230,10 @@
                     <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1">CPU tải °C <span class="text-danger">*</span></label><input type="number" min="10" max="120" step="1" name="cpuLoad" class="form-control" placeholder="°C / N/A" value="${report.cpuLoad}"></div>
                     <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1">GPU nghỉ °C <span class="text-danger">*</span></label><input type="number" min="10" max="120" step="1" name="gpuIdle" class="form-control" placeholder="°C / N/A" value="${report.gpuIdle}"></div>
                     <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1">GPU tải °C <span class="text-danger">*</span></label><input type="number" min="10" max="120" step="1" name="gpuLoad" class="form-control" placeholder="°C / N/A" value="${report.gpuLoad}"></div>
-                    <div class="col-md-6"><label class="form-label small text-muted mb-1">Cinebench – CPU (UC 264) <span class="text-danger">*</span></label><input type="number" min="1" step="1" name="cinebench" class="form-control" placeholder="VD: 15800 pts" value="${report.cinebench}"></div>
-                    <div class="col-md-6"><label class="form-label small text-muted mb-1">3DMark – GPU (UC 265) <span class="text-danger">*</span></label><input type="number" min="1" step="1" name="dmark" class="form-control" placeholder="VD: 24500 pts" value="${report.dmark}"></div>
+                    <div class="col-md-6"><label class="form-label small text-muted mb-1">Cinebench – CPU <span class="text-danger">*</span></label><input type="number" min="1" step="1" name="cinebench" class="form-control" placeholder="VD: 15800 pts" value="${report.cinebench}"></div>
+                    <div class="col-md-6"><label class="form-label small text-muted mb-1">3DMark – GPU <span class="text-danger">*</span></label><input type="number" min="1" step="1" name="dmark" class="form-control" placeholder="VD: 24500 pts" value="${report.dmark}"></div>
                     <div class="col-12"><label class="form-label small text-muted mb-1">Ghi chú (tối đa 500 ký tự)</label><input type="text" name="note" maxlength="500" class="form-control" value="<c:out value='${report.note}'/>"></div>
-                    <div class="col-md-6"><label class="form-label small text-muted mb-1">Kết luận (UC 266) <span class="text-danger">*</span></label>
+                    <div class="col-md-6"><label class="form-label small text-muted mb-1">Kết luận <span class="text-danger">*</span></label>
                         <select name="finalResult" class="form-select" required>
                             <option value="PASSED" ${fullTestApplicable && (empty report || report.finalResult == 'PASSED') ? 'selected' : ''}>Đạt</option>
                             <option value="FAILED" ${fullTestApplicable && report.finalResult == 'FAILED' ? 'selected' : ''}>Không đạt</option>
@@ -282,7 +282,7 @@
                 </c:choose>
             </div></div>
 
-            <!-- UC 267: ảnh PC hoàn thiện -->
+
             <div class="card border-0 shadow-sm rounded-4 mt-3"><div class="card-body p-3">
                 <h6 class="fw-bold">Ảnh PC hoàn thiện <span class="text-muted fw-normal small">(${photos.size()}/10)</span></h6>
                 <div class="row g-2 mb-2">

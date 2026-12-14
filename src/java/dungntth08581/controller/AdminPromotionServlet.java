@@ -39,7 +39,15 @@ public class AdminPromotionServlet extends HttpServlet {
                 } catch (NumberFormatException e) { tab = "coupons"; }
                 if (!"usage".equals(tab)) request.setAttribute("coupons", service.listCoupons());
                 break;
-            case "broadcast": request.setAttribute("qaRecipients", service.listQaRecipients()); break;
+            case "broadcast":
+                request.setAttribute("qaRecipients", service.listQaRecipients());
+                request.setAttribute("broadcastHistory", service.broadcastHistory());
+                String broadcastDetail = request.getParameter("detail");
+                if (broadcastDetail != null && !broadcastDetail.trim().isEmpty()) {
+                    request.setAttribute("broadcastDetailId", broadcastDetail.trim());
+                    request.setAttribute("broadcastRecipients", service.broadcastRecipients(broadcastDetail.trim()));
+                }
+                break;
             default: tab = "coupons"; request.setAttribute("coupons", service.listCoupons());
         }
         if ("coupons".equals(tab) || "promotions".equals(tab)) {

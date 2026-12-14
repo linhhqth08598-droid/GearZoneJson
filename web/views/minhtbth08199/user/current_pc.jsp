@@ -5,7 +5,7 @@
 <div class="card shadow-sm border-0 mb-4">
     <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
         <h5 class="mb-0"><i class="fas fa-desktop me-2"></i>Khai báo cấu hình PC hiện tại</h5>
-        <span class="badge bg-info text-dark">UC 171–178</span>
+
     </div>
     <div class="card-body">
         <c:if test="${not empty buildHistoryList}">

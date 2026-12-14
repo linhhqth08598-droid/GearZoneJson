@@ -200,9 +200,9 @@ public class AdminInventoryTransactionsServlet extends HttpServlet {
 
             out.println("<div class='card shadow-sm border-0 rounded-4 mb-3'>");
             out.println("<div class='card-body py-3 px-4'>");
-            out.println("<form method='GET' action='" + request.getContextPath() + "/admin/inventory-transactions' class='row g-3 align-items-end'>");
+            out.println("<form method='GET' action='" + request.getContextPath() + "/admin/inventory-transactions' class='row g-2 align-items-end gz-admin-filterbar'>");
             out.println("<div class='col-md-4'><label class='form-label fw-semibold mb-1'>Linh kiện</label>");
-            out.println("<select name='partId' class='form-select'><option value=''>-- Tất cả linh kiện --</option>");
+            out.println("<select name='partId' class='form-select form-select-sm'><option value=''>-- Tất cả linh kiện --</option>");
             for (Map.Entry<Integer, String> entry : partLabels.entrySet()) {
                 String sel = entry.getKey() == selectedPartId ? " selected" : "";
                 out.println("<option value='" + entry.getKey() + "'" + sel + ">" + esc(entry.getValue()) + " (#" + entry.getKey() + ")</option>");
@@ -210,7 +210,7 @@ public class AdminInventoryTransactionsServlet extends HttpServlet {
             out.println("</select></div>");
 
             out.println("<div class='col-md-4'><label class='form-label fw-semibold mb-1'>Loại giao dịch</label>");
-            out.println("<select name='type' class='form-select'><option value=''>-- Tất cả loại giao dịch --</option>");
+            out.println("<select name='type' class='form-select form-select-sm'><option value=''>-- Tất cả loại giao dịch --</option>");
             for (Map.Entry<String, String> entry : typeOptions.entrySet()) {
                 String sel = entry.getKey().equals(selectedType) ? " selected" : "";
                 out.println("<option value='" + entry.getKey() + "'" + sel + ">" + esc(entry.getValue()) + "</option>");
@@ -218,7 +218,7 @@ public class AdminInventoryTransactionsServlet extends HttpServlet {
             out.println("</select></div>");
 
             out.println("<div class='col-md-2'><label class='form-label fw-semibold mb-1'>Tham chiếu</label>");
-            out.println("<select name='refType' class='form-select'><option value=''>-- Tất cả --</option>");
+            out.println("<select name='refType' class='form-select form-select-sm'><option value=''>-- Tất cả --</option>");
             for (Map.Entry<String, String> entry : refTypeOptions.entrySet()) {
                 String sel = entry.getKey().equals(selectedRefType) ? " selected" : "";
                 out.println("<option value='" + entry.getKey() + "'" + sel + ">" + esc(entry.getValue()) + "</option>");
@@ -226,13 +226,13 @@ public class AdminInventoryTransactionsServlet extends HttpServlet {
             out.println("</select></div>");
 
             out.println("<div class='col-md-2'><label class='form-label fw-semibold mb-1'>Mã tham chiếu</label>");
-            out.println("<input type='number' name='refId' class='form-control' min='1' placeholder='VD: 12' value='" + (selectedRefId != null ? selectedRefId : "") + "'></div>");
+            out.println("<input type='number' name='refId' class='form-control form-control-sm' min='1' placeholder='VD: 12' value='" + (selectedRefId != null ? selectedRefId : "") + "'></div>");
 
             out.println("<div class='col-md-3'><label class='form-label fw-semibold mb-1'>Từ ngày</label>");
-            out.println("<input type='date' name='fromDate' class='form-control' value='" + (fromDate != null ? fromDate.toString() : "") + "'></div>");
+            out.println("<input type='date' name='fromDate' class='form-control form-control-sm' value='" + (fromDate != null ? fromDate.toString() : "") + "'></div>");
 
             out.println("<div class='col-md-3'><label class='form-label fw-semibold mb-1'>Đến ngày</label>");
-            out.println("<input type='date' name='toDate' class='form-control' value='" + (toDate != null ? toDate.toString() : "") + "'></div>");
+            out.println("<input type='date' name='toDate' class='form-control form-control-sm' value='" + (toDate != null ? toDate.toString() : "") + "'></div>");
 
             out.println("<div class='col-md-6 d-flex gap-2'>");
             out.println("<button type='submit' class='btn btn-primary'><i class='fas fa-filter me-1'></i> Lọc</button>");
@@ -243,7 +243,8 @@ public class AdminInventoryTransactionsServlet extends HttpServlet {
             out.println("<div class='card shadow-sm border-0 rounded-4'>");
             out.println("<div class='card-body p-4'>");
             out.println("<div class='table-responsive'>");
-            out.println("<table class='table table-hover align-middle mb-0'>");
+            out.println("<style>.gz-inventory-transactions-table{width:100%;table-layout:fixed;font-size:.82rem}.gz-inventory-transactions-table th,.gz-inventory-transactions-table td{padding:.42rem .35rem;vertical-align:middle}.gz-inventory-transactions-table th:nth-child(1){width:5%}.gz-inventory-transactions-table th:nth-child(2){width:21%}.gz-inventory-transactions-table th:nth-child(3){width:11%}.gz-inventory-transactions-table th:nth-child(4){width:8%}.gz-inventory-transactions-table th:nth-child(5),.gz-inventory-transactions-table td:nth-child(5){white-space:nowrap;width:12%;min-width:115px}.gz-inventory-transactions-table td:nth-child(5) .text-muted{display:inline !important;}.gz-inventory-transactions-table th:nth-child(6){width:12%}.gz-inventory-transactions-table th:nth-child(7){width:17%;overflow-wrap:anywhere}.gz-inventory-transactions-table th:nth-child(8){width:14%;white-space:nowrap}</style>");
+            out.println("<table class='table table-hover align-middle mb-0 gz-inventory-transactions-table'>");
             out.println("<thead class='table-light'><tr><th>ID</th><th>Linh kiện</th><th>Loại GD</th><th>Thay đổi</th><th>Trước &rarr; Sau</th><th>Tham chiếu</th><th>Lý do</th><th>Thời gian</th></tr></thead>");
             out.println("<tbody>");
 
@@ -273,7 +274,7 @@ public class AdminInventoryTransactionsServlet extends HttpServlet {
                     out.println("<td class='fw-semibold'>" + partDisplay + "</td>");
                     out.println("<td>" + typeBadge + "</td>");
                     out.println("<td class='fw-bold " + chgClass + "'>" + chgText + "</td>");
-                    out.println("<td><span class='text-muted'>" + item.getQuantityBefore() + "</span> &rarr; <strong class='text-dark'>" + item.getQuantityAfter() + "</strong></td>");
+                    out.println("<td class='text-nowrap'><span class='text-muted'>" + item.getQuantityBefore() + "</span> &rarr; <strong class='text-dark'>" + item.getQuantityAfter() + "</strong></td>");
                     out.println("<td><small class='text-muted'>" + refText + "</small></td>");
                     out.println("<td>" + (item.getReason() != null ? esc(item.getReason()) : "-") + "</td>");
                     out.println("<td><small>" + (item.getCreatedAt() != null ? fmt.format(item.getCreatedAt()) : "-") + "</small></td>");
@@ -295,7 +296,7 @@ public class AdminInventoryTransactionsServlet extends HttpServlet {
             } else {
                 out.println("<div class='text-center text-muted small mt-3'>Hiển thị " + pageList.size() + " / " + totalItems + " bản ghi - Trang 1/1</div>");
             }
-            out.println("</div></div></div>");
+            out.println("</div></div>");
             out.flush();
             request.getRequestDispatcher("/views/components/footer.jsp").include(request, response);
         }

@@ -79,7 +79,7 @@ public class UploadApiServlet extends HttpServlet {
                     }
                     mediaType = "IMAGE";
                     byte[] bytes = filePart.getInputStream().readAllBytes();
-                    mediaUrl = "data:" + ct + ";base64," + Base64.getEncoder().encodeToString(bytes);
+                    mediaUrl = fourSome.util.ImageStorageService.upload("product", bytes, ct);
                 } else if (VIDEO_TYPES.contains(ct)) {
                     if (filePart.getSize() > MAX_VIDEO_BYTES) {
                         response.setStatus(HttpServletResponse.SC_BAD_REQUEST);

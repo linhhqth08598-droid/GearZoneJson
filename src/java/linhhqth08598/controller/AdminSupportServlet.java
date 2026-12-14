@@ -56,7 +56,11 @@ public class AdminSupportServlet extends HttpServlet {
         return assigned == null || assigned.intValue() == viewer.getUserId().intValue();
     }
 
-    @Override
+        private static String enc(String v){return java.net.URLEncoder.encode(v,java.nio.charset.StandardCharsets.UTF_8);}
+    private java.util.List<java.util.Map<String,Object>> getCskhStaff(){java.util.List<java.util.Map<String,Object>> out=new java.util.ArrayList<>();try{java.util.Map<Integer,String> roles=new java.util.HashMap<>();for(com.google.gson.JsonElement e:fourSome.util.JsonTableAccess.rows("roles")){com.google.gson.JsonObject o=e.getAsJsonObject();roles.put(o.get("role_id").getAsInt(),o.get("role_code").getAsString());}java.util.Set<Integer> ids=new java.util.HashSet<>();for(com.google.gson.JsonElement e:fourSome.util.JsonTableAccess.rows("user_roles")){com.google.gson.JsonObject o=e.getAsJsonObject();if((!o.has("status")||"ACTIVE".equalsIgnoreCase(o.get("status").getAsString()))&&"CSKH".equalsIgnoreCase(roles.get(o.get("role_id").getAsInt())))ids.add(o.get("user_id").getAsInt());}for(com.google.gson.JsonElement e:fourSome.util.JsonTableAccess.rows("users")){com.google.gson.JsonObject o=e.getAsJsonObject();int id=o.get("user_id").getAsInt();if(!ids.contains(id)||(o.has("status")&&!"ACTIVE".equalsIgnoreCase(o.get("status").getAsString())))continue;java.util.Map<String,Object> row=new java.util.LinkedHashMap<>();row.put("id",id);row.put("name",o.has("full_name")&&!o.get("full_name").isJsonNull()?o.get("full_name").getAsString():"Nhân viên");out.add(row);}out.sort(java.util.Comparator.comparing(x->String.valueOf(x.get("name")),String.CASE_INSENSITIVE_ORDER));}catch(Exception ex){getServletContext().log("Không tải được nhân viên CSKH",ex);}return out;}
+    private java.util.Set<Integer> getCskhStaffIds(){java.util.Set<Integer> ids=new java.util.HashSet<>();for(java.util.Map<String,Object> row:getCskhStaff())ids.add((Integer)row.get("id"));return ids;}
+
+@Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         if ("messages".equals(request.getParameter("action"))) {
@@ -79,6 +83,9 @@ public class AdminSupportServlet extends HttpServlet {
         tickets.removeIf(t -> t == null || t.getTicketType() == null
                 || (consultationMode != java.util.Set.of("CONSULTATION", "BUILD_CONSULTING", "UPGRADE_CONSULTING", "PART_QUESTION")
                         .contains(t.getTicketType().trim().toUpperCase(java.util.Locale.ROOT))));
+        String keyword=request.getParameter("keyword")==null?"":request.getParameter("keyword").trim().toLowerCase(java.util.Locale.ROOT), typeFilter=request.getParameter("type")==null?"":request.getParameter("type").trim(), statusFilter=request.getParameter("status")==null?"":request.getParameter("status").trim(), fromFilter=request.getParameter("from")==null?"":request.getParameter("from").trim(), toFilter=request.getParameter("to")==null?"":request.getParameter("to").trim();
+        java.util.Map<Integer,String> customerNames=new java.util.HashMap<>();try{for(Users u:fourSome.util.JsonTableAccess.list("users",Users.class))if(u.getUserId()!=null)customerNames.put(u.getUserId(),u.getFullName());}catch(Exception ignored){}
+        if(!consultationMode) tickets.removeIf(t->{String hay=("#"+t.getTicketCode()+" "+t.getUserId()+" "+customerNames.getOrDefault(t.getUserId(),"")+" "+t.getSubject()).toLowerCase(java.util.Locale.ROOT);if(!keyword.isEmpty()&&!hay.contains(keyword))return true;if(!typeFilter.isEmpty()&&!typeFilter.equalsIgnoreCase(String.valueOf(t.getTicketType())))return true;if(!statusFilter.isEmpty()&&!statusFilter.equalsIgnoreCase(String.valueOf(t.getStatus())))return true;String day=t.getCreatedAt()==null?"":new java.text.SimpleDateFormat("yyyy-MM-dd").format(t.getCreatedAt());return (!fromFilter.isEmpty()&&day.compareTo(fromFilter)<0)||(!toFilter.isEmpty()&&day.compareTo(toFilter)>0);});
         if (consultationMode) {
             // ADMIN/OWNER xem tat ca ticket tu van; CONSULTANT chi xem ticket dang hoat dong
             // chua ai nhan hoac do chinh tai khoan hien tai phu trach.
@@ -100,6 +107,17 @@ public class AdminSupportServlet extends HttpServlet {
         tickets = page.slice(tickets);
         request.setAttribute("pagination", page);
         request.setAttribute("ticketsList", tickets);
+        request.setAttribute("filterKeyword",keyword);request.setAttribute("filterType",typeFilter);request.setAttribute("filterStatus",statusFilter);request.setAttribute("filterFrom",fromFilter);request.setAttribute("filterTo",toFilter);request.setAttribute("paginationUrl","/admin/support?keyword="+enc(keyword)+"&type="+enc(typeFilter)+"&status="+enc(statusFilter)+"&from="+enc(fromFilter)+"&to="+enc(toFilter));
+        if (!consultationMode) request.setAttribute("activeTab", "contact".equals(request.getParameter("tab")) ? "contact" : "requests");
+        java.util.Map<String,String> ticketTypeLabels = new java.util.HashMap<>();
+        ticketTypeLabels.put("COMPLAINT", "Khiếu nại");
+        ticketTypeLabels.put("TECH_SUPPORT", "Hỗ trợ kỹ thuật");
+        ticketTypeLabels.put("PRODUCT_REPORT", "Báo cáo sản phẩm");
+        ticketTypeLabels.put("PART_QUESTION", "Hỏi về linh kiện");
+        ticketTypeLabels.put("BUILD_CONSULTING", "Tư vấn Build PC");
+        ticketTypeLabels.put("UPGRADE_CONSULTING", "Tư vấn nâng cấp PC");
+        ticketTypeLabels.put("CONSULTATION", "Tư vấn trực tiếp");
+        request.setAttribute("ticketTypeLabels", ticketTypeLabels);
         java.util.Map<Integer,String> ticketCustomerNames = new java.util.HashMap<>();
         try {
             for (fourSome.model.Users customer : fourSome.util.JsonTableAccess.list("users", fourSome.model.Users.class)) {
@@ -117,6 +135,7 @@ public class AdminSupportServlet extends HttpServlet {
         }
         request.setAttribute("ticketInitialCustomerMessages", initialCustomerMessages);
         request.setAttribute("ticketMessagesMap", supportService.getMessagesMapForTickets(tickets));
+        request.setAttribute("cskhStaff", getCskhStaff());
         request.setAttribute("consultationMode", consultationMode);
         request.setAttribute("canManageConsultation", canManageConsultation(request.getSession()));
         if (!consultationMode) request.setAttribute("siteContactInfo", new SiteContactInfoDAO().getActiveInfo());
@@ -172,7 +191,7 @@ public class AdminSupportServlet extends HttpServlet {
             } else {
                 session.setAttribute("error", "Không thể cập nhật thông tin liên hệ!");
             }
-            response.sendRedirect(request.getContextPath() + "/admin/support");
+            response.sendRedirect(request.getContextPath() + "/admin/support?tab=contact");
             return;
         }
 
@@ -252,6 +271,7 @@ public class AdminSupportServlet extends HttpServlet {
                 }
             }
 
+            if(updateAssignee&&assignedStaffId!=null&&!getCskhStaffIds().contains(assignedStaffId))throw new IllegalArgumentException("Chỉ được gán ticket cho nhân viên đang có vai trò CSKH.");
             String error = supportService.processTicket(ticketId, status, assignedStaffId, updateAssignee, adminUser);
 
             if (error == null) {
@@ -262,7 +282,7 @@ public class AdminSupportServlet extends HttpServlet {
         } catch (NumberFormatException e) {
             session.setAttribute("error", "Dữ liệu không hợp lệ!");
         }
-        
+
         response.sendRedirect(request.getContextPath() + returnPath + ("/admin/consultation".equals(returnPath) ? "?openTicket=" + request.getParameter("ticketId") : ""));
     }
 }

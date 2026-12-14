@@ -41,11 +41,13 @@
 </div>
 
 <!-- Tìm kiếm & lọc -->
-<form action="${pageContext.request.contextPath}/admin/purchases" method="GET" class="row g-2 mb-3">
-    <div class="col-md-4">
-        <input type="text" name="q" value="<c:out value='${q}'/>" class="form-control" placeholder="Tìm theo mã đơn / tên nhà cung cấp...">
+<form action="${pageContext.request.contextPath}/admin/purchases" method="GET" class="gz-filterbar gz-admin-filterbar mb-3">
+    <div class="gz-filter-field gz-filter-search">
+        <label class="form-label small text-muted mb-1">Tìm kiếm</label>
+        <input type="text" name="q" value="<c:out value='${q}'/>" class="form-control" placeholder="Mã PO, tên nhà cung cấp...">
     </div>
-    <div class="col-md-3">
+    <div class="gz-filter-field">
+        <label class="form-label small text-muted mb-1">Nhà cung cấp</label>
         <select name="supplierId" class="form-select">
             <option value="">Tất cả nhà cung cấp</option>
             <c:forEach var="sup" items="${suppliers}">
@@ -53,7 +55,8 @@
             </c:forEach>
         </select>
     </div>
-    <div class="col-md-3">
+    <div class="gz-filter-field">
+        <label class="form-label small text-muted mb-1">Trạng thái</label>
         <select name="status" class="form-select">
             <option value="">Tất cả trạng thái</option>
             <option value="PENDING" ${statusFilter == 'PENDING' ? 'selected' : ''}>Chờ xác nhận</option>
@@ -62,16 +65,16 @@
             <option value="CANCELLED" ${statusFilter == 'CANCELLED' ? 'selected' : ''}>Đã hủy</option>
         </select>
     </div>
-    <div class="col-md-2 d-flex gap-2">
-        <button type="submit" class="btn btn-primary flex-fill"><i class="fas fa-search me-1"></i>Lọc</button>
-        <a href="${pageContext.request.contextPath}/admin/purchases" class="btn btn-outline-secondary" title="Xóa bộ lọc"><i class="fas fa-times"></i></a>
+    <div class="gz-filter-actions">
+        <button type="submit" class="btn btn-primary px-4"><i class="fas fa-filter me-1"></i>Lọc</button>
+        <a href="${pageContext.request.contextPath}/admin/purchases" class="btn btn-outline-secondary" title="Làm mới bộ lọc" aria-label="Làm mới bộ lọc"><i class="fas fa-sync-alt"></i></a>
     </div>
 </form>
 
 <div class="card shadow-sm border-0 rounded-4">
     <div class="card-body p-4">
         <div class="table-responsive">
-            <table class="table table-hover align-middle">
+            <table class="table table-hover align-middle gz-purchase-list-table">
                 <thead class="table-light">
                     <tr>
                         <th>ID</th>
@@ -94,8 +97,13 @@
                                 </a>
                             </td>
                             <td class="fw-bold"><c:out value="${po.note}"/></td>
-                            <td class="text-danger fw-semibold">
-                                <fmt:formatNumber value="${po.totalCost}" type="currency" currencySymbol="₫" maxFractionDigits="0"/>
+                            <td class="text-end text-nowrap">
+                                <c:choose>
+                                    <c:when test="${poDetailCounts[po.poId] > 0}">
+                                        <span class="text-danger fw-semibold"><fmt:formatNumber value="${poDetailTotals[po.poId]}" maxFractionDigits="0" type="number"/> ₫</span>
+                                    </c:when>
+                                    <c:otherwise><span class="text-muted small">Chưa có</span></c:otherwise>
+                                </c:choose>
                             </td>
                             <td><fmt:formatDate value="${po.createdAt}" pattern="dd/MM/yyyy HH:mm"/></td>
                             <td><fmt:formatDate value="${po.expectedDeliveryDate}" pattern="dd/MM/yyyy"/></td>
@@ -108,8 +116,7 @@
                                     <c:otherwise><span class="badge bg-secondary"><c:out value="${po.status}"/></span></c:otherwise>
                                 </c:choose>
                             </td>
-                            <td class="text-center">
-                                <div class="d-flex gap-1 justify-content-center">
+                            <td class="text-center gz-po-action-cell"><div class="d-flex gap-1 justify-content-center align-items-center flex-nowrap">
                                     <a href="${pageContext.request.contextPath}/admin/purchase-detail?poId=${po.poId}" class="btn btn-sm btn-outline-secondary" title="Xem chi tiết">
                                         <i class="fas fa-eye"></i>
                                     </a>
@@ -166,11 +173,11 @@
                                 </td>
                                 <td class="fw-semibold"><c:out value="${h['supplierName']}"/></td>
                                 <td><span class="badge bg-secondary"><c:out value="${h['status']}"/></span></td>
-                                <td><fmt:formatDate value="${h['expectedDeliveryDate']}" pattern="dd/MM/yyyy"/></td>
-                                <td><small><fmt:formatDate value="${h['confirmedAt']}" pattern="dd/MM/yyyy HH:mm"/></small></td>
-                                <td><small><fmt:formatDate value="${h['receivedAt']}" pattern="dd/MM/yyyy HH:mm"/></small></td>
+                                <td><c:choose><c:when test="${h['expectedEstimated']}"><span class="text-muted small">Ước tính · </span><fmt:formatDate value="${h['expectedDeliveryDate']}" pattern="dd/MM/yyyy"/></c:when><c:when test="${not empty h['expectedDeliveryDate']}"><fmt:formatDate value="${h['expectedDeliveryDate']}" pattern="dd/MM/yyyy"/></c:when><c:otherwise><span class="text-muted">Chưa có dữ liệu</span></c:otherwise></c:choose></td>
+                                <td><small><c:choose><c:when test="${h['confirmedEstimated']}"><span class="text-muted">Ước tính · </span><fmt:formatDate value="${h['confirmedAt']}" pattern="dd/MM/yyyy HH:mm"/></c:when><c:when test="${not empty h['confirmedAt']}"><fmt:formatDate value="${h['confirmedAt']}" pattern="dd/MM/yyyy HH:mm"/></c:when><c:otherwise><span class="text-muted">Chưa có</span></c:otherwise></c:choose></small></td>
+                                <td><small><c:choose><c:when test="${h['receivedEstimated']}"><span class="text-muted">Ước tính · </span><fmt:formatDate value="${h['receivedAt']}" pattern="dd/MM/yyyy HH:mm"/></c:when><c:when test="${not empty h['receivedAt']}"><fmt:formatDate value="${h['receivedAt']}" pattern="dd/MM/yyyy HH:mm"/></c:when><c:otherwise><span class="text-muted">Chưa có</span></c:otherwise></c:choose></small></td>
                                 <td class="text-end text-danger fw-semibold"><c:out value="${h['returnedQty']}"/></td>
-                                <td class="text-end fw-bold"><fmt:formatNumber value="${h['totalCost']}" type="currency" currencySymbol="₫" maxFractionDigits="0"/></td>
+                                <td class="text-end fw-bold"><c:choose><c:when test="${not empty h['totalCost']}"><fmt:formatNumber value="${h['totalCost']}" maxFractionDigits="0" type="number"/> ₫</c:when><c:otherwise><span class="text-muted">Chưa có chi tiết</span></c:otherwise></c:choose></td>
                             </tr>
                         </c:forEach>
                     </tbody>
@@ -217,12 +224,12 @@
                                 </c:forEach>
                             </select>
                             <div class="form-text">
-                                Chưa có nhà cung cấp? <a href="${pageContext.request.contextPath}/admin/suppliers" target="_blank"><i class="fas fa-plus-circle"></i> Thêm nhanh nhà cung cấp</a>
+                                Chưa có nhà cung cấp? <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-bs-target="#quickSupplierModal" onclick="event.preventDefault(); event.stopPropagation(); bootstrap.Modal.getOrCreateInstance(document.getElementById('quickSupplierModal')).show();"><i class="fas fa-plus-circle"></i> Thêm nhanh nhà cung cấp</button>
                             </div>
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label fw-semibold">Dự kiến giao (ETA)</label>
-                            <input type="date" name="expectedDeliveryDate" class="form-control">
+                            <label class="form-label fw-semibold">Dự kiến giao (ETA) <span class="text-danger">*</span></label>
+                            <input type="date" name="expectedDeliveryDate" id="poExpectedDeliveryDate" class="form-control" required>
                         </div>
                     </div>
 
@@ -238,7 +245,7 @@
                                     <th style="width:14%">Số lượng</th>
                                     <th style="width:20%">Đơn giá nhập (₫)</th>
                                     <th style="width:18%" class="text-end">Thành tiền</th>
-                                    <th style="width:6%"></th>
+                                    <th style="width:6%" class="text-center">Thao tác</th>
                                 </tr>
                             </thead>
                             <tbody id="poLines"></tbody>
@@ -275,6 +282,7 @@
     </tr>
 </template>
 
+<div class="modal fade" id="quickSupplierModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0 shadow-lg rounded-4"><form action="${pageContext.request.contextPath}/admin/suppliers" method="POST" target="_blank"><input type="hidden" name="action" value="save"><div class="modal-header"><h5 class="modal-title fw-bold">Thêm nhanh nhà cung cấp</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="mb-3"><label class="form-label fw-semibold">Tên nhà cung cấp *</label><input type="text" name="supplierName" class="form-control" maxlength="200" required></div><div class="mb-3"><label class="form-label fw-semibold">Người liên hệ</label><input type="text" name="contactName" class="form-control" maxlength="150"></div><div class="row g-2"><div class="col-md-6"><label class="form-label fw-semibold">Số điện thoại *</label><input type="text" name="phone" class="form-control" maxlength="30" required></div><div class="col-md-6"><label class="form-label fw-semibold">Email</label><input type="email" name="email" class="form-control" maxlength="150"></div></div><div class="mt-3"><label class="form-label fw-semibold">Địa chỉ</label><textarea name="address" class="form-control" rows="2" maxlength="500"></textarea></div><div class="form-text mt-2">Biểu mẫu dùng cùng các trường với trang quản lý nhà cung cấp. Sau khi lưu, danh sách nhà cung cấp sẽ mở ở tab riêng.</div></div><div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Lưu nhà cung cấp</button></div></form></div></div></div>
 <!-- Modal Cập nhật trạng thái -->
 <div class="modal fade" id="editStatusModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
@@ -339,6 +347,8 @@
         });
 
         /* ---------- Tạo đơn nhập kèm dòng linh kiện ---------- */
+        var etaInput = document.getElementById('poExpectedDeliveryDate');
+        if (etaInput) { var now = new Date(); var localToday = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10); etaInput.min = localToday; }
         var dl = document.getElementById('partsDatalist');
         var map = {};
         Array.prototype.forEach.call(dl.options, function (o) { map[o.value] = o.getAttribute('data-id'); });
@@ -388,6 +398,7 @@
         document.getElementById('addPoForm').addEventListener('submit', function (e) {
             errBox.classList.add('d-none');
             if (!document.getElementById('poSupplier').value) { e.preventDefault(); showErr('Vui lòng chọn nhà cung cấp.'); return; }
+            if (!etaInput || !etaInput.value || etaInput.value < etaInput.min) { e.preventDefault(); showErr('Vui lòng chọn ETA từ hôm nay trở đi.'); if (etaInput) etaInput.focus(); return; }
             var rows = body.querySelectorAll('tr'), used = {}, valid = 0;
             for (var i = 0; i < rows.length; i++) {
                 var tr = rows[i], txt = tr.querySelector('.line-part').value.trim(), id = tr.querySelector('.line-part-id').value;
@@ -409,6 +420,28 @@
         </c:if>
     });
 </script>
+<script>
+(function () {
+    var q = document.getElementById('quickSupplierModal'), p = document.getElementById('addPoModal');
+    if (!q || !p) return;
+    q.addEventListener('show.bs.modal', function () { q.style.zIndex = 1075; });
+    q.addEventListener('shown.bs.modal', function () {
+        var b = document.querySelectorAll('.modal-backdrop');
+        if (b.length > 1) b[b.length - 1].style.zIndex = 1070;
+    });
+    q.addEventListener('hidden.bs.modal', function () {
+        if (p.classList.contains('show')) {
+            document.body.classList.add('modal-open');
+            document.body.style.overflow = 'hidden';
+            document.body.style.paddingRight = '0';
+        }
+    });
+})();
+</script>
 <c:remove var="reopenAddPo" scope="session"/>
 
+
+<style>
+.gz-purchase-list-table{table-layout:fixed;width:100%;min-width:980px}.gz-purchase-list-table th,.gz-purchase-list-table td{padding:10px 9px;vertical-align:middle}.gz-purchase-list-table th:nth-child(1),.gz-purchase-list-table td:nth-child(1){width:6%;min-width:58px;padding-left:14px;white-space:nowrap;font-variant-numeric:tabular-nums}.gz-purchase-list-table th:nth-child(2),.gz-purchase-list-table td:nth-child(2){width:19%}.gz-purchase-list-table th:nth-child(3),.gz-purchase-list-table td:nth-child(3){width:17%}.gz-purchase-list-table th:nth-child(4),.gz-purchase-list-table td:nth-child(4){width:14%}.gz-purchase-list-table th:nth-child(5),.gz-purchase-list-table td:nth-child(5){width:13%}.gz-purchase-list-table th:nth-child(6),.gz-purchase-list-table td:nth-child(6){width:12%}.gz-purchase-list-table th:nth-child(7),.gz-purchase-list-table td:nth-child(7){width:11%}.gz-purchase-list-table th:nth-child(8),.gz-purchase-list-table td:nth-child(8){width:8%;text-align:center}.gz-purchase-list-table .gz-po-action-cell{white-space:nowrap}.gz-purchase-list-table .gz-po-action-cell .btn{min-width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;margin:0}.gz-purchase-list-table td:nth-child(2) code{font-size:.78rem;white-space:nowrap}.gz-purchase-list-table td:nth-child(4){font-variant-numeric:tabular-nums}
+</style>
 <jsp:include page="/views/components/footer.jsp" />

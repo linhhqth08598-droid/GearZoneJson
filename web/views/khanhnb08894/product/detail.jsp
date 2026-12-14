@@ -23,9 +23,9 @@
         </c:if>
 </div>
 
-<div class="container my-5">
-    <c:set var="curPrice" value="${not empty part.salePrice and part.salePrice > 0 ? part.salePrice : part.basePrice}" />
-    <div class="row g-4">
+<div class="container my-4 gz-product-detail">
+    <c:set var="curPrice" value="${not empty automaticPromoPrice ? automaticPromoPrice : part.basePrice}" />
+    <div class="row g-3">
         <!-- Ảnh sản phẩm -->
         <div class="col-md-5">
             <div class="card shadow-sm border-0 rounded-4 position-relative">
@@ -56,15 +56,14 @@
             <h1 class="fw-bold mb-2"><c:out value="${part.partName}"/></h1>
             <p class="text-muted mb-3">Mã sản phẩm: <code><c:out value="${part.productCode}"/></code></p>
 
-            <div class="d-flex align-items-baseline gap-2 mb-3">
-                <h3 class="text-danger fw-bold mb-0">
-                    <fmt:formatNumber value="${curPrice}" type="currency" currencySymbol="₫" maxFractionDigits="0"/>
-                </h3>
-                <c:if test="${not empty part.salePrice and part.salePrice > 0 and part.salePrice < part.basePrice}">
-                    <span class="text-muted text-decoration-line-through small"><fmt:formatNumber value="${part.basePrice}" type="currency" currencySymbol="₫" maxFractionDigits="0"/></span>
-                </c:if>
+            <div class="mb-3 gz-detail-price">
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                    <h3 class="text-danger fw-bold mb-0"><fmt:formatNumber value="${curPrice}" maxFractionDigits="0" type="number"/> ₫</h3>
+                    <c:if test="${not empty automaticPromoPrice and automaticPromoPrice < part.basePrice}"><span class="pcard-discount">-<fmt:formatNumber value="${(part.basePrice-automaticPromoPrice)*100/part.basePrice}" maxFractionDigits="0"/>%</span></c:if>
+                </div>
+                <c:if test="${not empty automaticPromoPrice and automaticPromoPrice < part.basePrice}"><div class="text-muted small mt-1"><span class="text-decoration-line-through"><fmt:formatNumber value="${part.basePrice}" maxFractionDigits="0" type="number"/> ₫</span> <span class="ms-1">Giá niêm yết</span></div><div class="small text-success mt-1"><i class="fas fa-bolt me-1"></i>Khuyến mãi tự động<c:if test="${not empty automaticPromoName}">: <c:out value="${automaticPromoName}"/></c:if> (đã trừ trực tiếp vào giá).</div></c:if>
+                <div class="small text-muted mt-1">Mã giảm giá nhập lúc thanh toán được áp dụng riêng ở bước thanh toán nếu đủ điều kiện.</div>
             </div>
-
             <div class="mb-3 p-3 bg-light rounded-3">
                 <p class="mb-1"><strong><i class="fas fa-shield-alt text-success me-2"></i> Bảo hành:</strong> ${part.warrantyMonths} tháng</p>
                 <p class="mb-1"><strong><i class="fas fa-info-circle text-primary me-2"></i> Trạng thái:</strong>
@@ -196,7 +195,7 @@
                     <input type="hidden" name="action" value="register">
                     <input type="hidden" name="partId" value="${part.partId}">
                     <p>Sản phẩm: <b class="text-dark">${part.partName}</b></p>
-                    <p>Giá hiện tại: <b class="text-danger"><fmt:formatNumber value="${curPrice}" type="currency" currencySymbol="₫" maxFractionDigits="0"/></b></p>
+                    <p>Giá hiện tại: <b class="text-danger"><fmt:formatNumber value="${curPrice}" maxFractionDigits="0" type="number"/> ₫</b></p>
 
                     <div class="alert alert-info mb-0">
                         <i class="fas fa-bell me-1"></i>
@@ -330,4 +329,6 @@
     });
 </script>
 
+<style>.gz-product-detail .card{border-radius:12px}.gz-product-detail .review-list,.gz-product-detail .review-section,.gz-product-detail .report-section{margin-top:1rem}.gz-product-detail .review-list .card-body,.gz-product-detail .review-section .card-body,.gz-product-detail .report-section .card-body{padding:1rem!important}.gz-product-detail .review-list .row,.gz-product-detail .review-section .row,.gz-product-detail .report-section .row{--bs-gutter-x:.75rem;--bs-gutter-y:.75rem}</style>
+<style>#reviews{margin-top:1.5rem!important}#reviews>.row{--bs-gutter-x:12px;--bs-gutter-y:12px}#reviews .col-md-5{width:33.333%}#reviews .col-md-7{width:66.667%}#reviews .card{padding:1rem!important}#reviews h3{margin-bottom:1rem!important}#reviews .rating-wrapper{font-size:19px;margin-bottom:5px}#reviews textarea.form-control{min-height:82px}@media(max-width:767px){#reviews .col-md-5,#reviews .col-md-7{width:100%}}</style>
 <jsp:include page="/views/components/footer.jsp" />

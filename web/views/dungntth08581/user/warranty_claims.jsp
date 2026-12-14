@@ -23,7 +23,17 @@
         <c:remove var="error" scope="session"/>
     </c:if>
 
-    <!-- Form gửi yêu cầu bảo hành (UC 275) -->
+
+    <section class="card border-0 shadow-sm rounded-4 mb-4 gz-warranty-policy"><div class="card-body p-3">
+        <h5 class="fw-bold mb-2"><i class="fas fa-shield-alt text-success me-2"></i>Chính sách bảo hành</h5>
+        <div class="row g-3">
+            <div class="col-md-6"><strong>Thời hạn</strong><p class="small mb-0">Thời hạn áp dụng theo từng linh kiện/Serial, căn cứ ngày bắt đầu và ngày hết hạn trên phiếu bảo hành điện tử hoặc chính sách riêng của hãng. Chỉ phiếu còn hiệu lực và trạng thái ACTIVE mới gửi yêu cầu trực tuyến được.</p></div>
+            <div class="col-md-6"><strong>Điều kiện tiếp nhận</strong><p class="small mb-0">Sản phẩm thuộc đơn hàng của tài khoản, Serial trùng khớp và còn trong thời hạn; tem/nhãn Serial còn nguyên, thông tin nhận diện đọc được. Cung cấp mô tả lỗi và lịch hẹn/địa chỉ tiếp nhận chính xác.</p></div>
+            <div class="col-md-6"><strong>Trường hợp có thể từ chối</strong><p class="small mb-0">Hết hạn/không kích hoạt, không xác minh được Serial hoặc nguồn gốc; tem/Serial bị bóc, sửa, tẩy xóa; hư hỏng do rơi vỡ, móp méo, cháy nổ, chất lỏng/ẩm mốc, côn trùng, thiên tai, sử dụng sai hướng dẫn hoặc tự ý sửa chữa. Quy định cụ thể của hãng được ưu tiên theo phiếu sản phẩm.</p></div>
+            <div class="col-md-6"><strong>Tình trạng linh kiện</strong><p class="small mb-0">Giữ sản phẩm, tem/Serial, phụ kiện và hộp (nếu có) để đối chiếu; không tự tháo sửa hoặc làm thay đổi dấu hiệu hư hỏng trước khi kỹ thuật viên kiểm tra.</p></div>
+        </div>
+        <div class="alert alert-info py-2 px-3 mt-3 mb-0 small"><strong>Thời gian phản hồi dự kiến sớm nhất:</strong> trong 01 ngày làm việc kể từ khi GearZone nhận đủ thông tin yêu cầu. Đây là mốc phản hồi tiếp nhận ban đầu, không phải thời gian hoàn tất sửa chữa; thời gian xử lý phụ thuộc kiểm tra kỹ thuật và hãng.</div>
+    </div></section>
     <div class="card border-0 shadow-sm rounded-4 mb-4">
         <div class="card-header bg-white border-bottom py-3 fw-bold">
             <i class="fas fa-paper-plane text-primary me-2"></i>Gửi yêu cầu bảo hành mới
@@ -167,14 +177,14 @@
         </div>
     </div>
 
-    <!-- Lịch sử yêu cầu bảo hành (UC 287) -->
+
     <div class="card border-0 shadow-sm rounded-4">
         <div class="card-header bg-white border-bottom py-3 fw-bold">
             <i class="fas fa-clock-rotate-left text-primary me-2"></i>Lịch sử yêu cầu bảo hành
         </div>
         <div class="card-body p-3">
             <div class="table-responsive">
-                <table class="table table-hover align-middle">
+                <table class="table table-hover align-middle gz-user-warranty-table">
                     <thead class="table-light">
                         <tr>
                             <th>#</th>
@@ -275,4 +285,5 @@
     </c:forEach>
 </div>
 
+<style>.gz-warranty-policy{border:1px solid #dbeafe!important;background:#fff}.gz-warranty-policy .card-body{line-height:1.5}.gz-warranty-policy .alert{border-radius:10px}.gz-user-warranty-table{width:100%;table-layout:fixed;font-size:.88rem}.gz-user-warranty-table th,.gz-user-warranty-table td{padding:.55rem;overflow-wrap:anywhere}.gz-user-warranty-table th:nth-child(1){width:7%}.gz-user-warranty-table th:nth-child(2){width:27%}.gz-user-warranty-table th:nth-child(3){width:25%}.gz-user-warranty-table th:nth-child(4){width:21%}.gz-user-warranty-table th:nth-child(5){width:20%}#brandWarrantyPolicyBox{border:1px solid #f0d58a;border-left:4px solid #e0a800;border-radius:10px;background:#fff9e8;padding:14px!important;line-height:1.5}#brandWarrantyPolicyBox strong{color:#7a5600}#brandWarrantyPolicyBox .small{font-size:.88rem}</style>
 <jsp:include page="/views/components/footer.jsp" />

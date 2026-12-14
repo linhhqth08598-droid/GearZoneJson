@@ -21,11 +21,10 @@
             </div>
         </c:when>
         <c:otherwise>
-            <div class="row">
-                <div class="col-12">
+            <div class="gz-notification-list">
                     <c:forEach var="n" items="${notifications}">
-                        <div class="card shadow-sm border-0 rounded-3 mb-3 ${n.isRead ? '' : 'border-start border-4 border-primary'}">
-                            <div class="card-body p-3">
+                        <div class="card shadow-sm border-0 rounded-3 gz-notification-card ${n.isRead ? '' : 'border-start border-4 border-primary'}">
+                            <div class="card-body p-2">
                                 <div class="d-flex justify-content-between align-items-start">
                                     <div class="flex-grow-1">
                                         <h6 class="fw-bold text-dark mb-1">
@@ -47,11 +46,11 @@
                             </div>
                         </div>
                     </c:forEach>
-                </div>
             </div>
             <jsp:include page="/views/components/pagination.jsp"><jsp:param name="url" value="/user/notifications"/></jsp:include>
         </c:otherwise>
     </c:choose>
 
 
+<style>.gz-notification-list{max-width:980px;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.gz-notification-card{margin:0!important}.gz-notification-card .card-body{padding:12px!important}.gz-notification-card p{font-size:.92rem;line-height:1.45}@media(max-width:760px){.gz-notification-list{grid-template-columns:1fr}}</style>
 <jsp:include page="/views/components/footer.jsp" />

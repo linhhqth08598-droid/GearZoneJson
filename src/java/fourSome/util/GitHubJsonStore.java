@@ -58,6 +58,9 @@ public final class GitHubJsonStore {
         this.config = Objects.requireNonNull(config, "config");
     }
 
+    /** Drop process-local snapshots after an out-of-process GitHub migration or maintenance task. */
+    public static void clearReadCache() { READ_CACHE.clear(); FILE_LOCKS.clear(); }
+
     /** Read a JSON array. A missing file is treated as an empty array. */
     public JsonArray readArray(String relativePath) throws IOException, InterruptedException {
         String path = normalizePath(relativePath);
@@ -339,6 +342,29 @@ public final class GitHubJsonStore {
         return repository.has("private") && repository.get("private").getAsBoolean();
     }
 
+    /** Upload a real binary asset to the private repository using GitHub Contents API. */
+    public void uploadBinary(String relativePath, byte[] bytes, String commitMessage)
+            throws IOException, InterruptedException {
+        String path = normalizeAssetPath(relativePath);
+        Objects.requireNonNull(bytes, "bytes");
+        JsonObject existing = requestMetadata(path);
+        JsonObject payload = new JsonObject();
+        payload.addProperty("message", safeCommitMessage(commitMessage, path));
+        payload.addProperty("content", Base64.getEncoder().encodeToString(bytes));
+        if (existing != null && existing.has("sha") && !existing.get("sha").isJsonNull()) payload.addProperty("sha", existing.get("sha").getAsString());
+        HttpRequest request = authorizedRequest(contentsUri(path)).header("Accept", "application/vnd.github+json").header("X-GitHub-Api-Version", API_VERSION).header("Content-Type", "application/json; charset=utf-8").PUT(HttpRequest.BodyPublishers.ofString(GSON.toJson(payload), StandardCharsets.UTF_8)).build();
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        requireSuccess(response.statusCode(), response.body(), "upload binary asset", path);
+    }
+
+    public byte[] readBinary(String relativePath) throws IOException, InterruptedException { return requestRaw(normalizeAssetPath(relativePath)); }
+
+    private static String normalizeAssetPath(String input) {
+        if (input == null) throw new IllegalArgumentException("Asset path is required.");
+        String path = input.replace((char)92, '/'); while (path.startsWith("/")) path = path.substring(1);
+        if (!path.startsWith("upload/") || path.contains("..") || path.length() > 240 || path.endsWith("/")) throw new IllegalArgumentException("Invalid image asset path.");
+        return path;
+    }
     private JsonObject requestMetadata(String path) throws IOException, InterruptedException {
         HttpRequest request = authorizedRequest(contentsUri(path))
                 .header("Accept", "application/vnd.github+json")

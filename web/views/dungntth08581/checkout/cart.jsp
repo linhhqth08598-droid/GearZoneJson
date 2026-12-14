@@ -21,7 +21,7 @@
         <c:when test="${empty cartLines}">
             <div class="text-center py-5 bg-white rounded-4 shadow-sm">
                 <p class="text-muted mb-3">Giỏ hàng đang trống.</p>
-                <a href="${pageContext.request.contextPath}/build-pc" class="btn btn-primary">Xây dựng cấu hình PC</a>
+                <div class="d-flex justify-content-center flex-wrap gap-2"><a href="${pageContext.request.contextPath}/product" class="btn btn-danger"><i class="fas fa-microchip me-1"></i>Linh kiện PC</a><a href="${pageContext.request.contextPath}/build-pc" class="btn btn-primary">Xây dựng cấu hình PC</a></div>
             </div>
         </c:when>
         <c:otherwise>

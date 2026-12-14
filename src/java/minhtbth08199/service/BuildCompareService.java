@@ -86,6 +86,7 @@ public class BuildCompareService {
         }
         Result result = new Result();
         List<Integer> vgaPartIds = new ArrayList<>();
+        List<Integer> cpuPartIds = new ArrayList<>();
 
         for (int id : ids) {
             PcBuilds b = builds.findById(id);
@@ -104,11 +105,13 @@ public class BuildCompareService {
             c.compatible = b.getIsCompatible();
 
             int vgaPartId = 0;
+            int cpuPartId = 0;
             for (BuildPartItem item : parts.findSelectedByBuildId(id)) {
                 c.partText.merge(item.getCategoryId(),
                         item.getPartName() + (item.getQuantity() > 1 ? " ×" + item.getQuantity() : "") + " — " + vnd(item.getUnitPrice() * item.getQuantity()),
                         (a, x) -> a + "; " + x);
                 if (item.getCategoryId() == 4) vgaPartId = item.getPartId();
+                if (item.getCategoryId() == 1) cpuPartId = item.getPartId();
             }
             int[] scores = cpuGpuScore(id);
             c.cpuScore = scores[0];
@@ -124,10 +127,11 @@ public class BuildCompareService {
             c.perfPerMillion = c.totalPrice > 0 ? c.perfScore / (c.totalPrice / 1_000_000d) : 0;
             result.columns.add(c);
             vgaPartIds.add(vgaPartId);
+            cpuPartIds.add(cpuPartId);
         }
 
         loadCategoryNames(result);
-        loadFps(result, vgaPartIds);
+        loadFps(result, vgaPartIds, cpuPartIds);
 
         Column bestPerf = result.columns.get(0), bestValue = result.columns.get(0);
         for (Column c : result.columns) {
@@ -183,37 +187,50 @@ public class BuildCompareService {
     }
     /** FPS trung bình theo card đồ họa của từng cấu hình (game_fps_benchmarks).
      * Gộp VGA ID vào một câu IN để không phải chạy lại cùng một SQL cho từng cấu hình. */
-    private void loadFps(Result result, List<Integer> vgaPartIds) {
-        int n=vgaPartIds.size();
-        Map<String,String[]> rows=new LinkedHashMap<>();
-        Map<Integer,List<Integer>> columnsByVga=new LinkedHashMap<>();
-        for(int i=0;i<n;i++){int id=vgaPartIds.get(i);if(id>0)columnsByVga.computeIfAbsent(id,k->new ArrayList<>()).add(i);}
-        if(columnsByVga.isEmpty())return;
+    private void loadFps(Result result, List<Integer> vgaPartIds, List<Integer> cpuPartIds) {
+        int n = vgaPartIds.size();
+        Map<String, String[]> rows = new LinkedHashMap<>();
+        Map<Integer, List<Integer>> columnsByVga = new LinkedHashMap<>();
+        for (int i = 0; i < n; i++) {
+            int id = vgaPartIds.get(i);
+            if (id > 0) columnsByVga.computeIfAbsent(id, k -> new ArrayList<>()).add(i);
+        }
+        if (columnsByVga.isEmpty()) return;
         try {
-            Map<Integer,String> gameNames=new LinkedHashMap<>();
-            for(JsonElement e:JsonTableAccess.rows("games"))if(e.isJsonObject()){
-                JsonObject g=e.getAsJsonObject();gameNames.put(integer(g,"game_id"),string(g,"game_name"));
+            Map<Integer, String> gameNames = new LinkedHashMap<>();
+            for (JsonElement e : JsonTableAccess.rows("games")) {
+                if (!e.isJsonObject()) continue;
+                JsonObject g = e.getAsJsonObject();
+                gameNames.put(integer(g, "game_id"), string(g, "game_name"));
             }
-            for(JsonElement e:JsonTableAccess.rows("game_fps_benchmarks")){
-                if(!e.isJsonObject())continue;
-                JsonObject b=e.getAsJsonObject();
-                int vga=integer(b,"vga_part_id");
-                if(!columnsByVga.containsKey(vga))continue;
-                String status=string(b,"status");
-                if(status!=null&&!status.equalsIgnoreCase("ACTIVE"))continue;
-                String game=gameNames.get(integer(b,"game_id"));
-                if(game==null)continue;
-                String key=game+" · "+string(b,"resolution")+" · "+string(b,"graphics_preset");
-                String[] values=rows.computeIfAbsent(key,k->new String[n]);
-                String fps=String.format(java.util.Locale.ROOT,"%.0f",decimal(b,"avg_fps"));
-                for(Integer col:columnsByVga.getOrDefault(vga,java.util.Collections.emptyList()))values[col]=fps;
+            for (JsonElement e : JsonTableAccess.rows("game_fps_benchmarks")) {
+                if (!e.isJsonObject()) continue;
+                JsonObject b = e.getAsJsonObject();
+                int vga = integer(b, "vga_part_id");
+                if (!columnsByVga.containsKey(vga)) continue;
+                String status = string(b, "status");
+                if (status != null && !status.equalsIgnoreCase("ACTIVE")) continue;
+                String game = gameNames.get(integer(b, "game_id"));
+                if (game == null) continue;
+                String key = game + " / " + string(b, "resolution") + " / " + string(b, "graphics_preset");
+                String[] values = rows.computeIfAbsent(key, k -> new String[n]);
+                String fps = String.format(java.util.Locale.ROOT, "%.0f", decimal(b, "avg_fps"));
+                boolean estimated = "ESTIMATE".equalsIgnoreCase(string(b, "benchmark_type"));
+                int requiredCpu = integer(b, "cpu_part_id");
+                for (Integer col : columnsByVga.getOrDefault(vga, java.util.Collections.emptyList())) {
+                    if (requiredCpu > 0 && (col >= cpuPartIds.size() || cpuPartIds.get(col) != requiredCpu)) continue;
+                    values[col] = (estimated ? "~" : "") + fps;
+                }
             }
-        } catch(Exception ex){System.err.println("[BuildCompareService.loadFps] "+ex.getMessage());}
-        int count=0;
-        for(Map.Entry<String,String[]> entry:rows.entrySet()){
-            if(count++>=30)break;
-            List<String> line=new ArrayList<>();line.add(entry.getKey());
-            for(String value:entry.getValue())line.add(value==null?"—":value);
+        } catch (Exception ex) {
+            System.err.println("[BuildCompareService.loadFps] " + ex.getMessage());
+        }
+        int count = 0;
+        for (Map.Entry<String, String[]> entry : rows.entrySet()) {
+            if (count++ >= 30) break;
+            List<String> line = new ArrayList<>();
+            line.add(entry.getKey());
+            for (String value : entry.getValue()) line.add(value == null ? "-" : value);
             result.fpsRows.add(line);
         }
     }

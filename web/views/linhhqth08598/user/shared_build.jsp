@@ -35,7 +35,7 @@
                             </div>
                         </div>
                         <h2 class="text-danger fw-bold mb-0">
-                            <fmt:formatNumber value="${build.totalPrice}" type="currency" currencySymbol="₫" maxFractionDigits="0"/>
+                            <fmt:formatNumber value="${build.totalPrice}" maxFractionDigits="0" type="number"/> ₫
                         </h2>
                     </div>
 
@@ -48,7 +48,7 @@
                                         <td class="fw-semibold"><c:out value="${d.partName}"/></td>
                                         <td class="text-center">${d.quantity}</td>
                                         <td class="text-end text-danger fw-bold">
-                                            <fmt:formatNumber value="${d.unitPrice}" type="currency" currencySymbol="₫" maxFractionDigits="0"/>
+                                            <fmt:formatNumber value="${d.unitPrice}" maxFractionDigits="0" type="number"/> ₫
                                         </td>
                                     </tr>
                                 </c:forEach>

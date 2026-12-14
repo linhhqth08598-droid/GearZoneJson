@@ -13,6 +13,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import fourSome.util.JsonTableAccess;
+import khanhnb08894.dao.PartsDAO;
+import fourSome.model.Parts;
+import dungntth08581.service.PromotionService;
 
 /** Yêu thích. Khách chưa đăng nhập lưu tạm trong cookie GZ_GUEST_WISH, đăng nhập thì tự gộp vào tài khoản. */
 @WebServlet(name = "WishlistServlet", urlPatterns = {"/user/wishlist"})
@@ -30,6 +38,17 @@ public class WishlistServlet extends HttpServlet {
         List<UserWishlists> list = (user == null)
                 ? guestDao.wishlist(GuestData.ids(request, GuestData.WISH))
                 : wishlistService.getWishlist(user.getUserId());
+        Map<Integer, Double> basePriceByPart = new HashMap<>();
+        Map<Integer, Double> promoSalePriceByPart = new HashMap<>();
+        Map<Integer, Integer> availableStockByPart = new HashMap<>();
+        try {
+            for (Parts part : new PartsDAO().getAll()) if (part.getPartId() != null && part.getBasePrice() != null) basePriceByPart.put(part.getPartId(), part.getBasePrice());
+            for (PromotionService.DiscountedPart discount : new PromotionService().discountedParts(Integer.MAX_VALUE)) { Double old=promoSalePriceByPart.get(discount.getPartId()); if(old==null||discount.getSalePrice()<old)promoSalePriceByPart.put(discount.getPartId(),discount.getSalePrice()); }
+            for (JsonElement e : JsonTableAccess.rows("inventory")) { if(!e.isJsonObject())continue; JsonObject row=e.getAsJsonObject(); if(!row.has("part_id")||row.get("part_id").isJsonNull())continue; int id=row.get("part_id").getAsInt(); int stock=row.has("stock_quantity")&&!row.get("stock_quantity").isJsonNull()?row.get("stock_quantity").getAsInt():0; int reserved=row.has("reserved_quantity")&&!row.get("reserved_quantity").isJsonNull()?row.get("reserved_quantity").getAsInt():0; int damaged=row.has("damaged_quantity")&&!row.get("damaged_quantity").isJsonNull()?row.get("damaged_quantity").getAsInt():0; availableStockByPart.put(id,Math.max(0,stock-reserved-damaged)); }
+        } catch (Exception ex) { getServletContext().log("[WishlistServlet] pricing/stock preview unavailable", ex); }
+        request.setAttribute("basePriceByPart", basePriceByPart);
+        request.setAttribute("promoSalePriceByPart", promoSalePriceByPart);
+        request.setAttribute("availableStockByPart", availableStockByPart);
         request.setAttribute("wishlist", list);
         request.setAttribute("guestMode", user == null);
         request.getRequestDispatcher("/views/linhhqth08598/user/wishlist.jsp").forward(request, response);

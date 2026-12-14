@@ -30,7 +30,7 @@
 </style>
 
 <jsp:include page="/views/components/sidebar.jsp" />
-            
+
             <c:if test="${not empty sessionScope.message}">
                 <div class="alert alert-success alert-dismissible fade show">
                     <i class="fas fa-check-circle me-1"></i> <c:out value="${sessionScope.message}"/>
@@ -51,10 +51,10 @@
                 <div class="col-md-4 mb-4">
                     <div class="card shadow-sm border-0 rounded-4 p-4 text-center h-100">
                         <h5 class="fw-bold mb-3">Ảnh đại diện</h5>
-                        
+
                         <form action="${pageContext.request.contextPath}/user" method="POST" enctype="multipart/form-data" id="avatarForm">
                             <input type="hidden" name="action" value="updateAvatar">
-                            
+
                             <label for="avatarInput" class="avatar-wrapper mb-3">
                                 <c:choose>
                                     <c:when test="${not empty sessionScope.loggedUser.avatarUrl}">
@@ -68,7 +68,7 @@
                                     </c:otherwise>
                                 </c:choose>
                             </label>
-                            
+
                             <input type="file" id="avatarInput" name="avatar" class="d-none" accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif" onchange="document.getElementById('avatarForm').submit();">
                         </form>
                         <small class="text-muted d-block">Ấn vào ảnh để thay đổi (JPG, PNG, WEBP, GIF · tối đa 10MB)</small>
@@ -104,7 +104,7 @@
                                     <label class="form-label">Email (Không thể thay đổi)</label>
                                     <input type="email" class="form-control bg-light" value="<c:out value='${sessionScope.loggedUser.email}'/>" readonly>
                                 </div>
-                                
+
                                 <button type="submit" class="btn btn-danger px-4 py-2">Lưu thay đổi</button>
                             </form>
 
@@ -130,7 +130,7 @@
                                 </div>
                             </form>
 
-                            <%-- UC 5: xác thực số điện thoại bằng OTP gửi qua Gmail --%>
+
                             <hr class="my-4">
                             <h6 class="fw-bold mb-3"><i class="fas fa-mobile-alt text-danger me-2"></i>Xác thực số điện thoại</h6>
                 <p class="small text-muted mb-2">Mã OTP được gửi về email đăng ký của tài khoản (không gửi SMS) để xác nhận bạn là chủ tài khoản đang liên kết số này.</p>
@@ -165,7 +165,7 @@
                     </div>
                 </div>
             </div>
-            
+
 
 
 <jsp:include page="/views/components/footer.jsp" />

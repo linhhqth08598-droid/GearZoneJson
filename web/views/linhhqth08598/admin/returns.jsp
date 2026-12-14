@@ -26,6 +26,7 @@
 
 <div class="card shadow-sm border-0 rounded-4">
     <div class="card-body p-4">
+        <form method="GET" action="${pageContext.request.contextPath}/admin/returns" class="gz-filterbar gz-admin-filterbar mb-3"><div class="gz-filter-field gz-filter-search"><label class="form-label small fw-semibold mb-1">Tìm kiếm</label><input class="form-control" type="search" name="keyword" value="<c:out value='${filterKeyword}'/>" placeholder="Mã yêu cầu, đơn hàng, khách, linh kiện..."></div><div class="gz-filter-field"><label class="form-label small fw-semibold mb-1">Trạng thái</label><select class="form-select" name="status"><option value="">Tất cả</option><option value="PENDING" ${filterStatus == 'PENDING' ? 'selected' : ''}>Chờ duyệt</option><option value="APPROVED" ${filterStatus == 'APPROVED' ? 'selected' : ''}>Đã duyệt</option><option value="RECEIVED" ${filterStatus == 'RECEIVED' ? 'selected' : ''}>Đã nhận hàng</option><option value="REFUNDED" ${filterStatus == 'REFUNDED' ? 'selected' : ''}>Đã hoàn tiền</option><option value="EXCHANGED" ${filterStatus == 'EXCHANGED' ? 'selected' : ''}>Đã đổi hàng</option><option value="REJECTED" ${filterStatus == 'REJECTED' ? 'selected' : ''}>Từ chối</option></select></div><div class="gz-filter-field"><label class="form-label small fw-semibold mb-1">Phương án</label><select class="form-select" name="resolution"><option value="">Tất cả</option><option value="EXCHANGE" ${filterResolution == 'EXCHANGE' ? 'selected' : ''}>Đổi hàng</option><option value="REFUND" ${filterResolution == 'REFUND' ? 'selected' : ''}>Hoàn tiền</option></select></div><div class="gz-filter-field"><label class="form-label small fw-semibold mb-1">Từ ngày</label><input class="form-control" type="date" name="from" value="${filterFrom}"></div><div class="gz-filter-field"><label class="form-label small fw-semibold mb-1">Đến ngày</label><input class="form-control" type="date" name="to" value="${filterTo}"></div><div class="gz-filter-actions"><button class="btn btn-primary" type="submit"><i class="fas fa-filter me-1"></i>Lọc</button><a class="btn btn-outline-secondary" href="${pageContext.request.contextPath}/admin/returns" title="Làm mới"><i class="fas fa-rotate"></i></a></div></form>
         <div class="table-responsive">
             <table class="table table-hover align-middle">
                 <thead class="table-light">
@@ -122,7 +123,7 @@
                 </tbody>
             </table>
         </div>
-        <jsp:include page="/views/components/pagination.jsp"><jsp:param name="url" value="/admin/returns"/></jsp:include>
+        <jsp:include page="/views/components/pagination.jsp"><jsp:param name="url" value="${paginationUrl}"/></jsp:include>
     </div>
 </div>
 

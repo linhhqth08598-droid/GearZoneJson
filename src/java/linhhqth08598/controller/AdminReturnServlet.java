@@ -25,15 +25,23 @@ public class AdminReturnServlet extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         List<ProductReturns> returns = returnService.getAllReturnsForAdmin();
+        String keyword = val(request.getParameter("keyword")), status = val(request.getParameter("status")), resolution = val(request.getParameter("resolution")), from = val(request.getParameter("from")), to = val(request.getParameter("to"));
+        returns.removeIf(r -> { String hay=("#"+r.getReturnId()+" "+safe(r.getOrderCode())+" "+safe(r.getCustomerName())+" "+safe(r.getPartName())+" "+safe(r.getReason())).toLowerCase(java.util.Locale.ROOT); if(!keyword.isEmpty()&&!hay.contains(keyword.toLowerCase(java.util.Locale.ROOT)))return true; if(!status.isEmpty()&&!status.equalsIgnoreCase(safe(r.getStatus())))return true; if(!resolution.isEmpty()&&!resolution.equalsIgnoreCase(safe(r.getRequestedResolution())))return true; String day=r.getCreatedAt()==null?"":new java.text.SimpleDateFormat("yyyy-MM-dd").format(r.getCreatedAt()); return (!from.isEmpty()&&day.compareTo(from)<0)||(!to.isEmpty()&&day.compareTo(to)>0); });
         for (ProductReturns item : returns) {
             item.setMaxRefundAmount(returnService.maxRefundAmount(item.getReturnId()));
         }
         PaginationUtil page = new PaginationUtil(request.getParameter("page"), Constants.ADMIN_PAGE_SIZE, returns.size());
         returns = page.slice(returns);
         request.setAttribute("pagination", page);
+        request.setAttribute("paginationUrl", "/admin/returns?keyword="+enc(keyword)+"&status="+enc(status)+"&resolution="+enc(resolution)+"&from="+enc(from)+"&to="+enc(to));
+        request.setAttribute("filterKeyword",keyword); request.setAttribute("filterStatus",status); request.setAttribute("filterResolution",resolution); request.setAttribute("filterFrom",from); request.setAttribute("filterTo",to);
         request.setAttribute("returnsList", returns);
         request.getRequestDispatcher("/views/linhhqth08598/admin/returns.jsp").forward(request, response);
     }
+
+    private static String val(String s){return s==null?"":s.trim();}
+    private static String safe(Object o){return o==null?"":String.valueOf(o);}
+    private static String enc(String s){return java.net.URLEncoder.encode(s,java.nio.charset.StandardCharsets.UTF_8);}
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)

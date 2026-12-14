@@ -56,10 +56,10 @@
                             <td class="fw-bold">${item.partName}</td>
                             <td>${item.importQuantity}</td>
                             <td class="text-danger">
-                                <fmt:formatNumber value="${item.importUnitPrice}" type="currency" currencySymbol="₫" maxFractionDigits="0"/>
+                                <fmt:formatNumber value="${item.importUnitPrice}" maxFractionDigits="0" type="number"/> ₫
                             </td>
                             <td class="text-danger fw-semibold">
-                                <fmt:formatNumber value="${item.importQuantity * item.importUnitPrice}" type="currency" currencySymbol="₫" maxFractionDigits="0"/>
+                                <fmt:formatNumber value="${item.importQuantity * item.importUnitPrice}" maxFractionDigits="0" type="number"/> ₫
                             </td>
                             <td><span class="badge bg-success">${item.status}</span></td>
                             <td class="text-center">

@@ -38,43 +38,46 @@
             </div>
         </c:when>
         <c:otherwise>
-            <div class="row g-4">
+            <div class="gz-wishlist-grid">
                 <c:forEach var="item" items="${wishlist}">
-                    <div class="col-md-3 col-sm-6">
-                        <div class="card h-100 shadow-sm border-0 rounded-4 product-card position-relative">
+                    <div class="gz-wishlist-item">
+                        <div class="card h-100 shadow-sm border rounded-3 product-card position-relative gz-wishlist-card" data-href="${pageContext.request.contextPath}/product?action=detail&amp;id=${item.partId}" onclick="window.location.href=this.dataset.href">
                             <!-- Ảnh sản phẩm -->
                             <button type="button" class="btn btn-light rounded-circle shadow-sm position-absolute wishlist-heart"
                                     style="top: 10px; right: 10px; width: 38px; height: 38px; z-index: 2; color: #ff4757;"
-                                    onclick="toggleWishlist(${item.partId}, this)" title="Bỏ yêu thích / Thêm yêu thích">
+                                    onclick="event.stopPropagation();toggleWishlist(${item.partId}, this)" title="Bỏ yêu thích / Thêm yêu thích">
                                 <i class="fas fa-heart"></i>
                             </button>
-                            <div class="p-3 text-center bg-light rounded-top-4" style="height: 200px; display: flex; align-items: center; justify-content: center;">
+                            <div class="p-3 text-center bg-light rounded-top-4" style="height: 132px; display: flex; align-items: center; justify-content: center;">
                                 <c:choose>
                                     <c:when test="${not empty item.primaryImageUrl}">
-                                        <img src="${item.primaryImageUrl}" alt="<c:out value='${item.partName}'/>" class="img-fluid" style="max-height: 100%; object-fit: contain;">
+                                        <img src="${item.primaryImageUrl}" alt="<c:out value='${item.partName}'/>" class="img-fluid" style="max-height: 100%; max-width:100%; object-fit: contain;">
                                     </c:when>
                                     <c:otherwise>
                                         <i class="fas fa-image text-muted" style="font-size:4rem;"></i>
                                     </c:otherwise>
                                 </c:choose>
                             </div>
-                            
+
                             <!-- Nội dung -->
-                            <div class="card-body d-flex flex-column p-3">
+                            <div class="card-body d-flex flex-column p-2">
                                 <small class="text-muted mb-1">Mã: ${item.productCode}</small>
-                                <h6 class="card-title fw-bold text-dark mb-2" style="height: 40px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">
+                                <h6 class="card-title fw-bold text-dark mb-1" style="min-height: 2.6em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">
                                     <c:out value='${item.partName}'/>
                                 </h6>
-                                
+
                                 <div class="mt-auto">
-                                    <h5 class="text-danger fw-bold mb-3">
-                                        <fmt:formatNumber value="${item.salePrice}" type="currency" currencySymbol="₫" maxFractionDigits="0"/>
+                                    <c:set var="basePrice" value="${basePriceByPart[item.partId]}"/><c:set var="promoPrice" value="${promoSalePriceByPart[item.partId]}"/><c:set var="effectivePrice" value="${not empty promoPrice and promoPrice > 0 and promoPrice < basePrice ? promoPrice : basePrice}"/>
+                                    <h5 class="text-danger fw-bold mb-1">
+                                        <fmt:formatNumber value="${effectivePrice}" maxFractionDigits="0"/> ₫
                                     </h5>
-                                    
+                                    <c:if test="${not empty promoPrice and promoPrice > 0 and promoPrice < basePrice}"><div class="small text-muted text-decoration-line-through mb-1"><fmt:formatNumber value="${basePrice}" maxFractionDigits="0"/> ₫ <span class="pcard-discount">-<fmt:formatNumber value="${(basePrice-promoPrice)*100/basePrice}" maxFractionDigits="0"/>%</span></div></c:if>
+                                    <c:set var="stockQty" value="${availableStockByPart[item.partId]}"/><div class="small ${stockQty > 0 ? 'text-success' : 'text-danger'} mb-2"><i class="fas ${stockQty > 0 ? 'fa-check-circle' : 'fa-times-circle'} me-1"></i>${stockQty > 0 ? 'Còn hàng' : 'Hết hàng'}</div>
                                     <div class="d-flex gap-2">
-                                        <a href="${pageContext.request.contextPath}/product?action=detail&id=${item.partId}" class="btn btn-outline-primary btn-sm flex-grow-1">
+                                        <a onclick="event.stopPropagation()" href="${pageContext.request.contextPath}/product?action=detail&id=${item.partId}" class="btn btn-outline-primary btn-sm flex-grow-1">
                                             <i class="fas fa-eye"></i> Xem
                                         </a>
+                                        <form action="${pageContext.request.contextPath}/cart" method="POST" class="m-0 flex-grow-1" onclick="event.stopPropagation()"><input type="hidden" name="action" value="add"><input type="hidden" name="partId" value="${item.partId}"><button type="submit" class="btn btn-danger btn-sm w-100" ${stockQty <= 0 ? 'disabled' : ''} title="Thêm vào giỏ"><i class="fas fa-cart-plus"></i></button></form>
                                     </div>
                                 </div>
                             </div>
@@ -109,6 +112,6 @@
         transform: translateY(-5px);
         box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important;
     }
-</style>
+ .gz-wishlist-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.gz-wishlist-item{min-width:0}.gz-wishlist-card{cursor:pointer;transition:transform .2s ease,box-shadow .2s ease}.gz-wishlist-card:hover{transform:translateY(-3px);box-shadow:0 8px 18px rgba(0,0,0,.1)!important}.gz-wishlist-card .wishlist-heart{width:32px!important;height:32px!important;top:7px!important;right:7px!important}.gz-wishlist-card .card-body{min-width:0}@media(max-width:1200px){.gz-wishlist-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:992px){.gz-wishlist-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:700px){.gz-wishlist-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:420px){.gz-wishlist-grid{grid-template-columns:1fr}}</style>
 
 <jsp:include page="/views/components/footer.jsp" />

@@ -22,7 +22,7 @@
 </c:if>
 <div class="card border-0 shadow-sm rounded-4 mb-3">
     <div class="card-body p-3">
-        <form method="get" action="${pageContext.request.contextPath}/assembly" class="row g-2 align-items-end">
+        <form method="get" action="${pageContext.request.contextPath}/assembly" class="gz-filterbar row g-2 align-items-end">
             <div class="col-12 col-md-4 col-xl-5">
                 <label class="form-label small fw-semibold" for="assemblyKeyword">Tìm kiếm đơn lắp ráp</label>
                 <input id="assemblyKeyword" type="search" name="keyword" class="form-control"
@@ -87,7 +87,7 @@
                             </div>
 
                             <c:if test="${empty a.rating and (a.status == 'HANDED_OVER' or a.status == 'COMPLETED')}">
-                                <!-- UC 301: đánh giá dịch vụ lắp ráp -->
+
                                 <form action="${pageContext.request.contextPath}/review" method="POST" class="row g-2 mt-3">
                                     <input type="hidden" name="action" value="reviewAssembly">
                                     <input type="hidden" name="assemblyId" value="${a.assemblyId}">

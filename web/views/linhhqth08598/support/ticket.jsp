@@ -27,11 +27,11 @@
         <c:remove var="error" scope="session"/>
     </c:if>
 
-    <div class="row">
+    <div class="row g-3 gz-support-layout">
         <!-- Cột trái: Thông tin liên hệ -->
-        <div class="col-lg-5 mb-4">
+        <div class="col-lg-4 mb-3">
             <div class="card shadow-sm border-0 rounded-4">
-                <div class="card-body p-4">
+                <div class="card-body p-3">
                     <h5 class="fw-bold mb-3"><i class="fas fa-address-book text-danger me-2"></i>Thông tin liên hệ</h5>
                     <p class="text-muted mb-3" style="font-size: 13px;">
                         <c:out value="${siteContactInfo.introText}"/>
@@ -80,9 +80,9 @@
         </div>
 
         <!-- Cột phải: Form gửi yêu cầu + Lịch sử yêu cầu -->
-        <div class="col-lg-7">
+        <div class="col-lg-8">
             <div class="card shadow-sm border-0 rounded-4 mb-4">
-                <div class="card-body p-4">
+                <div class="card-body p-3">
                     <h5 class="fw-bold mb-3"><i class="fas fa-paper-plane text-primary me-2"></i>Tạo yêu cầu mới</h5>
                     <form action="${pageContext.request.contextPath}/user/support" method="POST">
                         <div class="row g-3 mb-3">
@@ -147,7 +147,7 @@
             <div class="card shadow-sm border-0 rounded-4">
                 <div class="card-body p-4">
                     <h5 class="fw-bold mb-4">Lịch sử yêu cầu</h5>
-                    
+
                     <c:choose>
                         <c:when test="${empty tickets}">
                             <p class="text-muted fst-italic text-center py-4">Bạn chưa gửi yêu cầu hỗ trợ nào.</p>
@@ -160,7 +160,7 @@
                                             <button class="accordion-button collapsed fw-bold text-dark" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-${t.ticketId}">
                                                 <div class="d-flex justify-content-between w-100 me-3">
                                                     <span><c:out value='${t.subject}'/></span>
-                                                    <span class="badge 
+                                                    <span class="badge
                                                         <c:choose>
                                                             <c:when test="${t.status == 'OPEN'}">bg-warning text-dark</c:when>
                                                             <c:when test="${t.status == 'RESOLVED'}">bg-success</c:when>
@@ -173,7 +173,7 @@
                                         <div id="collapse-${t.ticketId}" class="accordion-collapse collapse" data-bs-parent="#ticketAccordion">
                                             <div class="accordion-body bg-light">
                                                 <p class="mb-2"><strong>Mã Ticket:</strong> #${t.ticketCode}</p>
-                                                <p class="mb-2"><strong>Loại:</strong> ${t.ticketType}</p>
+                                                <p class="mb-2"><strong>Loại:</strong> <c:out value="${not empty ticketTypeLabels[t.ticketType] ? ticketTypeLabels[t.ticketType] : t.ticketType}"/></p>
                                                 <p class="mb-3"><strong>Nội dung:</strong> <c:out value='${t.content}'/></p>
                                                 <small class="text-muted fst-italic d-block mb-3">
                                                     <i class="far fa-clock me-1"></i> Ngày gửi: <fmt:formatDate value="${t.createdAt}" pattern="dd/MM/yyyy HH:mm"/>
@@ -291,4 +291,5 @@
  poll();setInterval(poll,3000);
 })();
 </script>
+<style>.gz-support-layout .card{height:auto}.gz-support-layout .card-body{padding:1rem!important}.gz-support-layout .form-label{margin-bottom:.35rem}</style>
 <jsp:include page="/views/components/footer.jsp" />

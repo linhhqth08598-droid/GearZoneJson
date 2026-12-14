@@ -44,7 +44,7 @@
 </style>
 <div class="card shadow-sm border-0 rounded-4 mb-3">
     <div class="card-body p-4">
-        <form method="GET" action="${pageContext.request.contextPath}/admin/supplier-returns" class="supplier-return-filters">
+        <form method="GET" action="${pageContext.request.contextPath}/admin/supplier-returns" class="gz-filterbar supplier-return-filters">
             <div class="filter-field">
                 <label class="form-label fw-semibold" for="returnKeyword">Tìm kiếm</label>
                 <input id="returnKeyword" type="search" name="keyword" class="form-control"
@@ -107,7 +107,7 @@
             <span class="badge bg-light text-dark">${returnCount} kết quả</span>
         </div>
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-sm table-hover align-middle mb-0 gz-supplier-return-table">
                 <thead class="table-light">
                     <tr>
                         <th>ID</th>
@@ -127,7 +127,7 @@
                     <c:forEach var="item" items="${returnList}">
                         <tr>
                             <td>#${item.supplierReturnId}</td>
-                            <td><code><c:out value="${item.returnCode}"/></code></td>
+                            <td class="gz-return-code"><code><c:out value="${item.returnCode}"/></code></td>
                             <td class="fw-semibold">NCC #<c:out value="${item.supplierId}"/></td>
                             <td>
                                 <a href="${pageContext.request.contextPath}/admin/purchase-detail?poId=${item.poId}" class="text-decoration-none fw-semibold">
@@ -135,7 +135,7 @@
                                 </a>
                             </td>
                             <td>Part #<c:out value="${item.partId}"/></td>
-                            <td class="fw-bold text-danger">-<c:out value="${item.quantity}"/></td>
+                            <td class="fw-bold text-danger text-center gz-return-qty">-<c:out value="${item.quantity}"/></td>
                             <td>
                                 <c:choose>
                                     <c:when test="${item.defectType == 'DEFECTIVE'}"><span class="badge bg-secondary">Lỗi kỹ thuật</span></c:when>
@@ -160,10 +160,10 @@
                                         <span class="text-muted small">Đã khóa</span>
                                     </c:when>
                                     <c:otherwise>
-                                        <form action="${pageContext.request.contextPath}/admin/supplier-returns" method="POST" class="d-flex gap-1 justify-content-center">
+                                        <form action="${pageContext.request.contextPath}/admin/supplier-returns" method="POST" class="gz-return-update-form">
                                             <input type="hidden" name="action" value="updateStatus">
                                             <input type="hidden" name="returnId" value="${item.supplierReturnId}">
-                                            <select name="status" class="form-select form-select-sm" style="width: 145px;">
+                                            <select name="status" class="form-select form-select-sm">
                                                 <c:if test="${item.status == 'PENDING'}">
                                                     <option value="PENDING" selected>Chờ xử lý</option>
                                                     <option value="SENT">Đã gửi NCC</option>
@@ -211,4 +211,5 @@
     syncBounds();
 })();
 </script>
+<style>.gz-supplier-return-table{width:100%;table-layout:fixed;font-size:.82rem}.gz-supplier-return-table th,.gz-supplier-return-table td{padding:.45rem .35rem;vertical-align:middle;overflow-wrap:anywhere}.gz-supplier-return-table th:nth-child(1){width:4%}.gz-supplier-return-table th:nth-child(2){width:15%}.gz-supplier-return-table th:nth-child(3){width:7%}.gz-supplier-return-table th:nth-child(4){width:6%}.gz-supplier-return-table th:nth-child(5){width:6%}.gz-supplier-return-table th:nth-child(6){width:4%}.gz-supplier-return-table th:nth-child(7){width:9%}.gz-supplier-return-table th:nth-child(8){width:11%}.gz-supplier-return-table th:nth-child(9){width:9%}.gz-supplier-return-table th:nth-child(10){width:7%}.gz-supplier-return-table th:nth-child(11){width:22%}.gz-return-code{white-space:nowrap}.gz-return-code code{font-size:.76rem;white-space:nowrap}.gz-return-qty{white-space:nowrap}.gz-return-update-form{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0}.gz-return-update-form select{width:118px;min-width:0}.gz-return-update-form button{flex:0 0 auto;white-space:nowrap;padding:.25rem .45rem}</style>
 <jsp:include page="/views/components/footer.jsp" />

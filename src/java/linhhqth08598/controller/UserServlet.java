@@ -426,7 +426,7 @@ public class UserServlet extends HttpServlet {
 
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
         ImageIO.write(out, "jpg", bos);
-        String dataUri = "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(bos.toByteArray());
+        String dataUri = fourSome.util.ImageStorageService.upload("avatar", bos.toByteArray(), "image/jpeg");
 
         if (userService.updateAvatar(user.getUserId(), dataUri) == null) {
             Users refreshed = userService.getUserById(user.getUserId());

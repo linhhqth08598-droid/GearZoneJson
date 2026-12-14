@@ -25,20 +25,26 @@ public class AdminReviewServlet extends HttpServlet {
         String type = request.getParameter("type");
         if (!"assembly".equals(type) && !"build".equals(type)) type = "product";
         request.setAttribute("reviewType", type);
+        String keyword=request.getParameter("keyword")==null?"":request.getParameter("keyword").trim().toLowerCase(java.util.Locale.ROOT), status=request.getParameter("status")==null?"":request.getParameter("status").trim(), from=request.getParameter("from")==null?"":request.getParameter("from").trim(), to=request.getParameter("to")==null?"":request.getParameter("to").trim();
+        request.setAttribute("filterKeyword",keyword);request.setAttribute("filterStatus",status);request.setAttribute("filterFrom",from);request.setAttribute("filterTo",to);
         if ("product".equals(type)) {
             List<PartReviews> reviews = reviewDAO.getAllForAdmin();
+            reviews.removeIf(r->{String hay=("#"+r.getReviewId()+" "+safe(r.getPartName())+" "+safe(r.getUserName())+" "+safe(r.getComment())).toLowerCase(java.util.Locale.ROOT);if(!keyword.isEmpty()&&!hay.contains(keyword))return true;if(!status.isEmpty()&&!status.equalsIgnoreCase(safe(r.getStatus())))return true;String day=r.getCreatedAt()==null?"":new java.text.SimpleDateFormat("yyyy-MM-dd").format(r.getCreatedAt());return (!from.isEmpty()&&day.compareTo(from)<0)||(!to.isEmpty()&&day.compareTo(to)>0);});
             PaginationUtil page = new PaginationUtil(request.getParameter("page"), Constants.ADMIN_PAGE_SIZE, reviews.size());
             request.setAttribute("pagination", page);
+            request.setAttribute("paginationUrl","/admin/reviews?type=product&keyword="+enc(keyword)+"&status="+enc(status)+"&from="+enc(from)+"&to="+enc(to));
             request.setAttribute("reviews", page.slice(reviews));
         } else if ("assembly".equals(type)) {
-            request.setAttribute("supplementaryReviews",
-                    loadSupplementaryReviews("assembly_orders", "assembly_id", "customer_rating", "customer_feedback", "assembly_type"));
+            request.setAttribute("supplementaryReviews", filterRows(loadSupplementaryReviews("assembly_orders", "assembly_id", "customer_rating", "customer_feedback", "assembly_type"),keyword,from,to));
         } else {
-            request.setAttribute("supplementaryReviews",
-                    loadSupplementaryReviews("pc_builds", "build_id", "review_rating", "review_comment", "build_name"));
+            request.setAttribute("supplementaryReviews", filterRows(loadSupplementaryReviews("pc_builds", "build_id", "review_rating", "review_comment", "build_name"),keyword,from,to));
         }
         request.getRequestDispatcher("/views/linhhqth08598/admin/reviews.jsp").forward(request, response);
     }
+
+    private static List<Map<String,Object>> filterRows(List<Map<String,Object>> rows,String keyword,String from,String to){rows.removeIf(r->{String hay=("#"+r.get("id")+" "+r.get("title")+" "+r.get("userName")+" "+r.get("comment")).toLowerCase(java.util.Locale.ROOT);String day=String.valueOf(r.get("createdAt")==null?"":r.get("createdAt"));if(day.length()>10)day=day.substring(0,10);return (!keyword.isEmpty()&&!hay.contains(keyword))||(!from.isEmpty()&&day.compareTo(from)<0)||(!to.isEmpty()&&day.compareTo(to)>0);});return rows;}
+    private static String safe(Object v){return v==null?"":String.valueOf(v);}
+    private static String enc(String v){return java.net.URLEncoder.encode(v,java.nio.charset.StandardCharsets.UTF_8);}
 
     private List<Map<String, Object>> loadSupplementaryReviews(String table, String idKey,
             String ratingKey, String commentKey, String titleKey) {

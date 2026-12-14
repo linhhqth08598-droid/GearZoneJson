@@ -52,12 +52,12 @@
 <!-- Bộ lọc -->
 <div class="card shadow-sm border-0 rounded-4 mb-3">
     <div class="card-body">
-        <form method="GET" action="${pageContext.request.contextPath}/admin/users" class="row g-2 align-items-center">
+        <form method="GET" action="${pageContext.request.contextPath}/admin/users" class="gz-filterbar row g-2 align-items-center">
             <div class="col-md-5">
-                <input type="text" name="q" class="form-control" placeholder="Tìm theo tên, email hoặc số điện thoại..." value="<c:out value='${fKeyword}'/>">
+                <label class="form-label">Tìm kiếm</label><input type="text" name="q" class="form-control" placeholder="Tìm theo tên, email hoặc số điện thoại..." value="<c:out value='${fKeyword}'/>">
             </div>
             <div class="col-md-3">
-                <select name="role" class="form-select">
+                <label class="form-label">Vai trò</label><select name="role" class="form-select">
                     <option value="">Tất cả vai trò</option>
                     <c:forEach var="r" items="${allRoles}">
                         <option value="${r.roleCode}" ${fRole == r.roleCode ? 'selected' : ''}><c:out value="${r.roleName}"/></option>
@@ -65,7 +65,7 @@
                 </select>
             </div>
             <div class="col-md-2">
-                <select name="status" class="form-select">
+                <label class="form-label">Trạng thái</label><select name="status" class="form-select">
                     <option value="">Mọi trạng thái</option>
                     <option value="ACTIVE" ${fStatus == 'ACTIVE' ? 'selected' : ''}>Hoạt động</option>
                     <option value="LOCKED" ${fStatus == 'LOCKED' ? 'selected' : ''}>Đã khóa</option>

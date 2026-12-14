@@ -42,7 +42,7 @@
             </div>
             <div class="row g-3">
                 <c:forEach var="b" items="${buildHistoryList}">
-                    <div class="col-md-6">
+                    <div class="${compareMode ? 'col-md-4' : 'col-md-6'}">
                         <div class="card border-0 shadow-sm rounded-4 h-100">
                             <div class="card-body p-4 d-flex flex-column">
                                 <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
@@ -52,7 +52,7 @@
                                     <span class="badge ${b.status == 'SAVED' ? 'bg-success' : 'bg-warning text-dark'}"><c:out value="${b.status}"/></span>
                                 </div>
                                 <div class="text-danger fw-bold fs-5 mb-2">
-                                    <fmt:formatNumber value="${b.totalPrice}" type="currency" currencySymbol="₫" maxFractionDigits="0"/>
+                                    <fmt:formatNumber value="${b.totalPrice}" maxFractionDigits="0" type="number"/> ₫
                                 </div>
                                 <div class="small text-muted mb-3">
                                     Ngày tạo: <fmt:formatDate value="${b.createdAt}" pattern="dd/MM/yyyy HH:mm"/>

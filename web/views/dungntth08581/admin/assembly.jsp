@@ -18,7 +18,7 @@
 @media(max-width:480px){.assembly-admin-filters{grid-template-columns:1fr}}
 </style>
 <div class="card border-0 shadow-sm rounded-4"><div class="card-body p-3">
-<form method="GET" action="${pageContext.request.contextPath}/admin/assembly" class="assembly-admin-filters">
+<form method="GET" action="${pageContext.request.contextPath}/admin/assembly" class="gz-filterbar assembly-admin-filters">
 <div class="filter-field"><label class="form-label" for="adminAssemblyKeyword">Tìm kiếm đơn lắp ráp</label><input id="adminAssemblyKeyword" type="search" name="keyword" class="form-control" value="${keyword}" placeholder="Mã đơn, khách hàng, SĐT..."></div>
 <div class="filter-field"><label class="form-label" for="adminAssemblyStatus">Trạng thái</label><select id="adminAssemblyStatus" name="status" class="form-select"><option value="">Tất cả trạng thái</option><option value="SCHEDULED" ${status == 'SCHEDULED' ? 'selected' : ''}>Chờ xác nhận lịch</option><option value="CONFIRMED" ${status == 'CONFIRMED' ? 'selected' : ''}>Đã xác nhận lịch</option><option value="IN_PROGRESS" ${status == 'IN_PROGRESS' ? 'selected' : ''}>Đang thực hiện</option><option value="TESTING" ${status == 'TESTING' ? 'selected' : ''}>Đang kiểm tra</option><option value="COMPLETED" ${status == 'COMPLETED' ? 'selected' : ''}>Hoàn tất</option><option value="HANDED_OVER" ${status == 'HANDED_OVER' ? 'selected' : ''}>Đã bàn giao</option><option value="CANCELLED" ${status == 'CANCELLED' ? 'selected' : ''}>Đã hủy</option></select></div>
 <div class="filter-field"><label class="form-label" for="adminAssemblyFrom">Từ ngày hẹn</label><input id="adminAssemblyFrom" type="date" name="from" class="form-control" value="${from}"></div>

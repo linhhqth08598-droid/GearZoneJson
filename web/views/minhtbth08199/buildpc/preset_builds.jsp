@@ -4,7 +4,7 @@
 <jsp:include page="/views/components/header.jsp"/>
 <jsp:include page="/views/components/sidebar.jsp"/>
 
-<div class="container py-4">
+<div class="container py-3">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
         <div>
             <h3 class="fw-bold mb-0"><i class="fas fa-clipboard-list text-danger me-2"></i>Cấu hình mẫu có sẵn</h3>
@@ -24,7 +24,7 @@
         <script>window.setTimeout(function(){ window.location.reload(); }, 5000);</script>
     </c:if>
 
-    <form method="get" action="${pageContext.request.contextPath}/build-presets" class="card border-0 shadow-sm rounded-4 mb-4">
+    <form method="get" action="${pageContext.request.contextPath}/build-presets" class="gz-filterbar card border-0 shadow-sm rounded-4 mb-4">
         <div class="card-body row g-3 align-items-end">
             <div class="col-md-3">
                 <label class="form-label small mb-1">Loại mẫu</label>
@@ -65,8 +65,9 @@
                     </c:forEach>
                 </select>
             </div>
-            <div class="col-md-2 d-grid">
-                <button class="btn btn-danger"><i class="fas fa-filter me-1"></i>Lọc</button>
+            <div class="col-md-2 d-flex gap-2">
+                <button class="btn btn-primary"><i class="fas fa-filter me-1"></i>Lọc</button>
+                <a href="${pageContext.request.contextPath}/build-presets" class="btn btn-outline-secondary" title="Làm mới bộ lọc" aria-label="Làm mới bộ lọc"><i class="fas fa-sync-alt"></i></a>
             </div>
             <div class="col-12 small text-muted">Chọn nhanh 10, 20 hoặc 30 triệu; hoặc nhập số tiền bất kỳ từ 3.000.000 đến 500.000.000 ₫. Để trống để xem tất cả.</div>
         </div>

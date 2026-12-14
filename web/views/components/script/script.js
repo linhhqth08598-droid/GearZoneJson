@@ -46,7 +46,7 @@
         return el.tagName === 'SELECT' ? 'fa-list' : (el.tagName === 'TEXTAREA' ? 'fa-align-left' : 'fa-pen');
     }
     function decorate(el) {
-        if (el.dataset.iconDone || el.classList.contains('no-icon')) return;
+        if (el.dataset.iconDone || el.classList.contains('no-icon') || el.closest('.gz-filterbar')) return;
         if (el.classList.contains('otp-box') || el.closest('#otp-container, .otp-group')) return;   // ô OTP: không gắn icon
         if (el.closest('.input-group, .form-floating, table, .navbar, .no-icon, .pagination')) return;
         if (el.classList.contains('form-control-sm') || el.classList.contains('form-select-sm')) return;

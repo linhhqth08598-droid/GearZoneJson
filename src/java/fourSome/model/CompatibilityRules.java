@@ -10,6 +10,9 @@ public class CompatibilityRules {
     private String severity;
     private String status;
     private String matrixJson;
+    private String ruleType;
+    public String getRuleType() { return ruleType == null || ruleType.isBlank() ? "REQUIREMENT" : ruleType; }
+    public void setRuleType(String ruleType) { this.ruleType = ruleType; }
 
     // Getters and Setters
     public int getRuleId() { return ruleId; }

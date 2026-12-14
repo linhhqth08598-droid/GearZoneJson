@@ -88,6 +88,15 @@ public class SupportServlet extends HttpServlet {
             if (selected != null) tickets.add(selected);
         }
         request.setAttribute("tickets", tickets);
+        java.util.Map<String,String> ticketTypeLabels = new java.util.HashMap<>();
+        ticketTypeLabels.put("COMPLAINT", "Khi?u n?i");
+        ticketTypeLabels.put("TECH_SUPPORT", "H? tr? k? thu?t");
+        ticketTypeLabels.put("PRODUCT_REPORT", "B?o c?o s?n ph?m");
+        ticketTypeLabels.put("PART_QUESTION", "H?i v? linh ki?n");
+        ticketTypeLabels.put("BUILD_CONSULTING", "T? v?n Build PC");
+        ticketTypeLabels.put("UPGRADE_CONSULTING", "T? v?n n?ng c?p PC");
+        ticketTypeLabels.put("CONSULTATION", "T? v?n tr?c ti?p");
+        request.setAttribute("ticketTypeLabels", ticketTypeLabels);
         request.setAttribute("prefillType", request.getParameter("type"));
         request.setAttribute("prefillBuildId", request.getParameter("buildId"));
         request.setAttribute("buildOptions", supportService.getBuildOptions(user.getUserId()));

@@ -1,222 +1,87 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
-
+<fmt:setLocale value="vi_VN"/>
 <jsp:include page="/views/components/header.jsp" />
 <jsp:include page="/views/components/sidebar.jsp" />
-
-<div class="container my-5">
-    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-        <div>
-            <h3 class="fw-bold mb-0"><i class="fas fa-microchip text-danger me-2"></i>Linh kiện PC</h3>
-            <small class="text-muted">Tìm thấy <strong><c:out value="${totalFiltered}"/></strong> sản phẩm · Trang <c:out value="${currentPage}"/> / <c:out value="${totalPages}"/></small>
-        </div>
-        <a href="${pageContext.request.contextPath}/compare" class="btn btn-outline-danger btn-sm">
-            <i class="fas fa-balance-scale me-1"></i> So sánh linh kiện
-        </a>
-    </div>
-
-    <div class="card shadow-sm border-0 rounded-4 mb-4">
-        <div class="card-body p-3 p-md-4">
-            <c:if test="${not empty filterError}"><div class="alert alert-danger" role="alert"><c:out value="${filterError}"/></div></c:if>
-            <form id="productFilterForm" action="${pageContext.request.contextPath}/product" method="GET" class="row g-3 align-items-end">
-                <div class="col-md-3">
-                    <label class="form-label fw-semibold">Từ khóa</label>
-                    <input type="text" name="q" value="<c:out value='${param.q}'/>" class="form-control" placeholder="Tên hoặc mã SKU...">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label fw-semibold">Danh mục</label>
-                    <select name="categoryId" class="form-select">
-                        <option value="">Tất cả danh mục</option>
-                        <c:forEach var="c" items="${categories}">
-                            <option value="${c.categoryId}" ${param.categoryId == c.categoryId ? 'selected' : ''}><c:out value="${c.categoryName}"/></option>
-                        </c:forEach>
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label fw-semibold">Thương hiệu</label>
-                    <select name="brandId" class="form-select">
-                        <option value="">Tất cả thương hiệu</option>
-                        <c:forEach var="b" items="${brands}">
-                            <option value="${b.brandId}" ${param.brandId == b.brandId ? 'selected' : ''}><c:out value="${b.brandName}"/></option>
-                        </c:forEach>
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label fw-semibold">Sắp xếp</label>
-                    <select name="sort" class="form-select">
-                        <option value="" ${empty param.sort ? 'selected' : ''}>Mới nhất</option>
-                        <option value="price_asc" ${param.sort == 'price_asc' ? 'selected' : ''}>Giá tăng dần</option>
-                        <option value="price_desc" ${param.sort == 'price_desc' ? 'selected' : ''}>Giá giảm dần</option>
-                        <option value="perf_desc" ${param.sort == 'perf_desc' ? 'selected' : ''}>Hiệu năng cao nhất</option>
-                        <option value="popular" ${param.sort == 'popular' ? 'selected' : ''}>Phổ biến nhất</option>
-                    </select>
-                </div>
-
-                <div class="col-md-2">
-                    <label class="form-label fw-semibold">Giá từ (₫)</label>
-                    <input type="text" name="minPrice" data-money value="<c:out value='${param.minPrice}'/>" class="form-control" inputmode="numeric" placeholder="0">
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label fw-semibold">Giá đến (₫)</label>
-                    <input type="text" name="maxPrice" data-money value="<c:out value='${param.maxPrice}'/>" class="form-control" inputmode="numeric" placeholder="Không giới hạn">
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label fw-semibold">Socket</label>
-                    <input type="text" name="socket" value="<c:out value='${param.socket}'/>" class="form-control" placeholder="LGA1700, AM5...">
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label fw-semibold">Chipset / GPU</label>
-                    <input type="text" name="chipset" value="<c:out value='${param.chipset}'/>" class="form-control" placeholder="B760, RTX 4060...">
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label fw-semibold">Chuẩn RAM</label>
-                    <select name="ramDdr" class="form-select">
-                        <option value="">Tất cả</option>
-                        <option value="DDR4" ${param.ramDdr == 'DDR4' ? 'selected' : ''}>DDR4</option>
-                        <option value="DDR5" ${param.ramDdr == 'DDR5' ? 'selected' : ''}>DDR5</option>
-                    </select>
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label fw-semibold">Đánh giá tối thiểu</label>
-                    <select name="minRating" class="form-select">
-                        <option value="">Tất cả</option>
-                        <option value="4" ${param.minRating == '4' ? 'selected' : ''}>Từ 4.0 sao</option>
-                        <option value="4.5" ${param.minRating == '4.5' ? 'selected' : ''}>Từ 4.5 sao</option>
-                    </select>
-                </div>
-
-                <div class="col-md-2">
-                    <label class="form-label fw-semibold">Dung lượng RAM (GB)</label>
-                    <input type="number" name="ramGb" value="<c:out value='${param.ramGb}'/>" class="form-control" min="1" max="256" placeholder="VD: 16">
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label fw-semibold">VRAM tối thiểu (GB)</label>
-                    <input type="number" name="vramGb" value="<c:out value='${param.vramGb}'/>" class="form-control" min="1" max="64" placeholder="VD: 8">
-                </div>
-                <details class="col-12 border rounded-3 p-3">
-                    <summary class="fw-semibold">Lọc thông số kỹ thuật chuyên sâu (CPU, RAM, VGA, SSD, PSU, Case, tản nhiệt)</summary>
-                    <div class="row g-3 mt-1">
-                        <div class="col-md-3"><label class="form-label">CPU: số nhân tối thiểu</label><input type="number" name="minCores" min="1" max="128" value="<c:out value='${param.minCores}'/>" class="form-control" placeholder="VD: 8"></div>
-                        <div class="col-md-3"><label class="form-label">CPU: số luồng tối thiểu</label><input type="number" name="minThreads" min="1" max="256" value="<c:out value='${param.minThreads}'/>" class="form-control" placeholder="VD: 16"></div>
-                        <div class="col-md-3"><label class="form-label">CPU: xung cơ bản tối thiểu (GHz)</label><input type="number" name="minBaseClockGhz" min="0.1" max="10" step="0.1" value="<c:out value='${param.minBaseClockGhz}'/>" class="form-control" placeholder="VD: 3.0"></div>
-                        <div class="col-md-3"><label class="form-label">CPU: xung boost tối thiểu (GHz)</label><input type="number" name="minBoostClockGhz" min="0.1" max="10" step="0.1" value="<c:out value='${param.minBoostClockGhz}'/>" class="form-control" placeholder="VD: 4.5"></div>
-                        <div class="col-md-3"><label class="form-label">RAM: bus tối thiểu (MHz)</label><input type="number" name="minRamBusMhz" min="1" max="20000" value="<c:out value='${param.minRamBusMhz}'/>" class="form-control" placeholder="VD: 3200"></div>
-                        <div class="col-md-3"><label class="form-label">Hiệu năng Gaming tối thiểu (điểm)</label><input type="number" name="minGamingScore" min="1" max="100" value="<c:out value='${param.minGamingScore}'/>" class="form-control" placeholder="VD: 70"></div>
-                        <div class="col-md-3"><label class="form-label">VGA: điện năng tối đa (W)</label><input type="number" name="maxVgaTgpWatts" min="1" max="2000" value="<c:out value='${param.maxVgaTgpWatts}'/>" class="form-control" placeholder="VD: 250"></div>
-                        <div class="col-md-3"><label class="form-label">SSD: dung lượng tối thiểu (GB)</label><input type="number" name="minStorageGb" min="1" max="100000" value="<c:out value='${param.minStorageGb}'/>" class="form-control" placeholder="VD: 1000"></div>
-                        <div class="col-md-3"><label class="form-label">SSD: chuẩn giao tiếp</label><input type="text" name="storageInterface" value="<c:out value='${param.storageInterface}'/>" class="form-control" placeholder="NVMe, SATA III..."></div>
-                        <div class="col-md-3"><label class="form-label">PSU: công suất tối thiểu (W)</label><input type="number" name="minPsuWattage" min="1" max="5000" value="<c:out value='${param.minPsuWattage}'/>" class="form-control" placeholder="VD: 650"></div>
-                        <div class="col-md-3"><label class="form-label">Case: chuẩn mainboard hỗ trợ</label><select name="caseSize" class="form-select"><option value="">Tất cả</option><option value="ATX" ${param.caseSize == 'ATX' ? 'selected' : ''}>ATX</option><option value="M-ATX" ${param.caseSize == 'M-ATX' ? 'selected' : ''}>M-ATX</option><option value="ITX" ${param.caseSize == 'ITX' ? 'selected' : ''}>ITX (Mini-ITX)</option><option value="E-ATX" ${param.caseSize == 'E-ATX' ? 'selected' : ''}>E-ATX</option></select></div>
-                        <div class="col-md-3"><label class="form-label">Loại tản nhiệt</label><select name="coolerType" class="form-select"><option value="">Tất cả</option><option value="AIR" ${param.coolerType == 'AIR' ? 'selected' : ''}>Tản khí</option><option value="AIO_LIQUID" ${param.coolerType == 'AIO_LIQUID' ? 'selected' : ''}>Tản nước AIO</option></select></div>
-                    </div>
-                </details>
-
-                <div class="col-md-4 d-flex align-items-center gap-4 pb-1">
-                    <div class="form-check m-0">
-                        <input class="form-check-input" type="checkbox" name="inStock" value="1" id="inStockChk" ${param.inStock == '1' || param.inStock == 'true' ? 'checked' : ''}>
-                        <label class="form-check-label" for="inStockChk">Chỉ còn hàng</label>
-                    </div>
-                    <div class="form-check m-0">
-                        <input class="form-check-input" type="checkbox" name="saleOnly" value="1" id="saleOnlyChk" ${param.saleOnly == '1' || param.saleOnly == 'true' ? 'checked' : ''}>
-                        <label class="form-check-label" for="saleOnlyChk">Đang khuyến mãi</label>
-                    </div>
-                </div>
-                <div class="col-md-4 d-flex gap-2 justify-content-md-end">
-                    <button class="btn btn-danger" type="submit"><i class="fas fa-filter me-1"></i> Lọc sản phẩm</button>
-                    <a href="${pageContext.request.contextPath}/product" class="btn btn-outline-secondary">Đặt lại</a>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <c:if test="${not empty sessionScope.message}">
-        <div class="alert alert-success alert-dismissible fade show"><i class="fas fa-check-circle me-1"></i> <c:out value="${sessionScope.message}"/>
-            <a href="${pageContext.request.contextPath}/cart" class="alert-link ms-2">Xem giỏ hàng</a>
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
-        <c:remove var="message" scope="session"/>
-    </c:if>
-    <c:if test="${not empty sessionScope.error}">
-        <div class="alert alert-danger"><c:out value="${sessionScope.error}"/></div>
-        <c:remove var="error" scope="session"/>
-    </c:if>
-
-    <div class="row row-cols-2 row-cols-sm-3 row-cols-lg-5 g-3">
-        <c:if test="${empty parts}"><div class="col-12 text-center text-muted py-5">Không có linh kiện phù hợp.</div></c:if>
-        <c:forEach var="p" items="${parts}">
-            <div class="col">
-                <div class="pcard">
-                    <a href="${pageContext.request.contextPath}/product?action=detail&id=${p.partId}" class="pcard-link">
-                        <div class="pcard-img">
-                            <c:choose>
-                                <c:when test="${not empty p.imageUrl}"><img src="<c:out value='${p.imageUrl}'/>" alt="<c:out value='${p.partName}'/>" loading="lazy"></c:when>
-                                <c:otherwise><i class="fas fa-microchip fa-3x text-secondary"></i></c:otherwise>
-                            </c:choose>
-                        </div>
-                        <h6 class="pcard-name"><c:out value="${p.partName}"/></h6>
-                        <p class="pcard-spec"><c:out value="${specSummaries[p.partId]}"/></p>
-                        <span class="pcard-price">
-                            <fmt:formatNumber value="${not empty p.salePrice and p.salePrice > 0 ? p.salePrice : p.basePrice}" type="currency" currencySymbol="₫" maxFractionDigits="0"/>
-                        </span>
-                        <span class="pcard-old">
-                            <c:if test="${not empty p.salePrice and p.salePrice > 0 and p.salePrice < p.basePrice}"><fmt:formatNumber value="${p.basePrice}" type="currency" currencySymbol="₫" maxFractionDigits="0"/></c:if>
-                        </span>
-                    </a>
-                    <div class="pcard-foot">
-                        <form action="${pageContext.request.contextPath}/cart" method="POST" class="m-0">
-                            <input type="hidden" name="action" value="add"><input type="hidden" name="partId" value="${p.partId}">
-                            <button type="submit" class="btn btn-danger btn-sm w-100"><i class="fas fa-cart-plus"></i> Thêm vào giỏ</button>
-                        </form>
-                    </div>
-                </div>
-            </div>
-        </c:forEach>
-    </div>
-
-    <c:if test="${totalPages > 1}">
-        <c:set var="startPage" value="${currentPage > 2 ? currentPage - 1 : 1}"/>
-        <c:set var="endPage" value="${currentPage + 1 < totalPages ? currentPage + 1 : totalPages}"/>
-        <nav class="mt-4 d-flex justify-content-center" aria-label="Ph&#226;n trang linh ki&#7879;n">
-            <ul class="pagination mb-0">
-                <li class="page-item ${currentPage <= 1 ? 'disabled' : ''}">
-                    <a class="page-link" href="${paginationBaseUrl}${currentPage - 1}">&laquo; Tr&#432;&#7899;c</a>
-                </li>
-                <c:if test="${startPage > 1}">
-                    <li class="page-item"><a class="page-link" href="${paginationBaseUrl}1">1</a></li>
-                    <c:if test="${startPage > 2}"><li class="page-item disabled"><span class="page-link">&#8230;</span></li></c:if>
-                </c:if>
-                <c:forEach var="pg" begin="${startPage}" end="${endPage}">
-                    <li class="page-item ${pg == currentPage ? 'active' : ''}">
-                        <a class="page-link" href="${paginationBaseUrl}${pg}" ${pg == currentPage ? 'aria-current="page"' : ''}><c:out value="${pg}"/></a>
-                    </li>
-                </c:forEach>
-                <c:if test="${endPage < totalPages}">
-                    <c:if test="${endPage < totalPages - 1}"><li class="page-item disabled"><span class="page-link">&#8230;</span></li></c:if>
-                    <li class="page-item"><a class="page-link" href="${paginationBaseUrl}${totalPages}"><c:out value="${totalPages}"/></a></li>
-                </c:if>
-                <li class="page-item ${currentPage >= totalPages ? 'disabled' : ''}">
-                    <a class="page-link" href="${paginationBaseUrl}${currentPage + 1}">Sau &raquo;</a>
-                </li>
-            </ul>
-        </nav>
-    </c:if>
+<div class="container my-4 gz-product-page">
+ <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div><h3 class="fw-bold mb-0"><i class="fas fa-microchip text-danger me-2"></i>Linh kiện PC</h3><small class="text-muted">Tìm thấy <strong><c:out value="${totalFiltered}"/></strong> sản phẩm · Trang <c:out value="${currentPage}"/> / <c:out value="${totalPages}"/></small></div>
+  <a href="${pageContext.request.contextPath}/compare" class="btn btn-outline-danger btn-sm"><i class="fas fa-balance-scale me-1"></i>So sánh linh kiện</a>
+ </div>
+ <div class="card border rounded-3 mb-3"><div class="card-body p-3">
+  <c:if test="${not empty filterError}"><div class="alert alert-danger py-2"><c:out value="${filterError}"/></div></c:if>
+  <form id="productFilterForm" action="${pageContext.request.contextPath}/product" method="GET" class="gz-filterbar row g-2 align-items-end">
+   <input type="hidden" name="pageSize" value="${empty param.pageSize ? 40 : param.pageSize}">
+   <div class="col-md-3"><label class="form-label">Từ khóa</label><input name="q" value="<c:out value='${param.q}'/>" class="form-control" placeholder="Tên hoặc mã SKU"></div>
+   <div class="col-md-2"><label class="form-label">Danh mục</label><select name="categoryId" id="filterCategory" class="form-select"><option value="">Tất cả danh mục</option><c:forEach var="c" items="${categories}"><option value="${c.categoryId}" data-category-name="<c:out value='${c.categoryName}'/>" ${param.categoryId == c.categoryId ? 'selected' : ''}><c:out value="${c.categoryName}"/></option></c:forEach></select></div>
+   <div class="col-md-2"><label class="form-label">Thương hiệu</label><select name="brandId" id="filterBrand" class="form-select"><option value="">Chọn thương hiệu</option><c:forEach var="b" items="${brands}"><option value="${b.brandId}" ${param.brandId == b.brandId ? 'selected' : ''}><c:out value="${b.brandName}"/></option></c:forEach></select></div>
+   <div class="col-md-2"><label class="form-label">Dòng sản phẩm</label><select name="seriesId" id="filterSeries" class="form-select" ${empty param.brandId ? 'disabled' : ''}><option value="">Chọn thương hiệu trước</option><c:forEach var="series" items="${seriesList}"><option value="${series.seriesId}" data-brand-id="${series.brandId}" ${param.seriesId == series.seriesId ? 'selected' : ''}><c:out value="${series.seriesName}"/></option></c:forEach></select></div>
+   <div class="col-md-3"><label class="form-label">Sắp xếp</label><select name="sort" class="form-select"><option value="" ${empty param.sort ? 'selected' : ''}>Mới nhất</option><option value="price_asc" ${param.sort == 'price_asc' ? 'selected' : ''}>Giá tăng dần</option><option value="price_desc" ${param.sort == 'price_desc' ? 'selected' : ''}>Giá giảm dần</option><option value="perf_desc" ${param.sort == 'perf_desc' ? 'selected' : ''}>Hiệu năng cao nhất</option><option value="popular" ${param.sort == 'popular' ? 'selected' : ''}>Phổ biến nhất</option></select></div>
+   <div class="col-md-2"><label class="form-label">Giá từ (₫)</label><input name="minPrice" data-money value="<c:out value='${param.minPrice}'/>" class="form-control" inputmode="numeric" placeholder="0"></div>
+   <div class="col-md-2"><label class="form-label">Giá đến (₫)</label><input name="maxPrice" data-money value="<c:out value='${param.maxPrice}'/>" class="form-control" inputmode="numeric" placeholder="Không giới hạn"></div>
+   <div class="col-md-2"><label class="form-label">Đánh giá tối thiểu</label><select name="minRating" class="form-select"><option value="">Tất cả</option><option value="4" ${param.minRating == '4' ? 'selected' : ''}>Từ 4 sao</option><option value="4.5" ${param.minRating == '4.5' ? 'selected' : ''}>Từ 4,5 sao</option></select></div>
+   <div class="col-md-3 d-flex gap-3 align-items-center pb-1"><div class="form-check"><input class="form-check-input" type="checkbox" name="inStock" value="1" id="inStockChk" ${param.inStock == '1' || param.inStock == 'true' ? 'checked' : ''}><label class="form-check-label" for="inStockChk">Chỉ còn hàng</label></div><div class="form-check"><input class="form-check-input" type="checkbox" name="saleOnly" value="1" id="saleOnlyChk" ${param.saleOnly == '1' || param.saleOnly == 'true' ? 'checked' : ''}><label class="form-check-label" for="saleOnlyChk">Đang khuyến mãi</label></div></div>
+   <div class="col-md-3 d-flex gap-2 justify-content-md-end"><button class="btn btn-primary" type="submit"><i class="fas fa-filter me-1"></i>Lọc sản phẩm</button><a href="${pageContext.request.contextPath}/product" class="btn btn-outline-secondary">Đặt lại</a></div>
+   <div class="col-12" id="technicalFilterWrap" hidden><details class="border rounded-3 p-3" id="technicalFilters"><summary class="fw-semibold">Thông số kỹ thuật theo danh mục đang chọn</summary><div class="row g-2 mt-1">
+    <div class="col-md-3" data-spec-category="CPU,MAINBOARD"><label class="form-label">CPU/Mainboard · Socket</label><input name="socket" value="<c:out value='${param.socket}'/>" class="form-control" placeholder="AM5, LGA1700"></div>
+    <div class="col-md-3" data-spec-category="MAINBOARD"><label class="form-label">Mainboard · Chipset</label><input name="chipset" value="<c:out value='${param.chipset}'/>" class="form-control" placeholder="B760, X670"></div>
+    <div class="col-md-3" data-spec-category="CPU,MAINBOARD,RAM"><label class="form-label">Chuẩn RAM</label><select name="ramDdr" class="form-select"><option value="">Tất cả</option><option value="DDR4" ${param.ramDdr == 'DDR4' ? 'selected' : ''}>DDR4</option><option value="DDR5" ${param.ramDdr == 'DDR5' ? 'selected' : ''}>DDR5</option></select></div>
+    <div class="col-md-3" data-spec-category="RAM"><label class="form-label">Dung lượng RAM (GB)</label><input type="number" name="ramGb" min="1" max="256" value="<c:out value='${param.ramGb}'/>" class="form-control"></div>
+    <div class="col-md-3" data-spec-category="VGA"><label class="form-label">VRAM tối thiểu (GB)</label><input type="number" name="vramGb" min="1" max="64" value="<c:out value='${param.vramGb}'/>" class="form-control"></div>
+    <div class="col-md-3" data-spec-category="CPU"><label class="form-label">Số nhân tối thiểu</label><input type="number" name="minCores" min="1" max="128" value="<c:out value='${param.minCores}'/>" class="form-control"></div>
+    <div class="col-md-3" data-spec-category="CPU"><label class="form-label">Số luồng tối thiểu</label><input type="number" name="minThreads" min="1" max="256" value="<c:out value='${param.minThreads}'/>" class="form-control"></div>
+    <div class="col-md-3" data-spec-category="CPU"><label class="form-label">Xung cơ bản tối thiểu (GHz)</label><input type="number" step="0.1" name="minBaseClockGhz" value="<c:out value='${param.minBaseClockGhz}'/>" class="form-control"></div>
+    <div class="col-md-3" data-spec-category="CPU"><label class="form-label">Xung Boost tối thiểu (GHz)</label><input type="number" step="0.1" name="minBoostClockGhz" value="<c:out value='${param.minBoostClockGhz}'/>" class="form-control"></div>
+    <div class="col-md-3" data-spec-category="RAM"><label class="form-label">Bus RAM tối thiểu (MHz)</label><input type="number" name="minRamBusMhz" value="<c:out value='${param.minRamBusMhz}'/>" class="form-control"></div>
+    <div class="col-md-3" data-spec-category="CPU,VGA"><label class="form-label">Điểm Gaming tối thiểu</label><input type="number" name="minGamingScore" min="1" max="100" value="<c:out value='${param.minGamingScore}'/>" class="form-control"></div>
+    <div class="col-md-3" data-spec-category="VGA"><label class="form-label">TGP tối đa (W)</label><input type="number" name="maxVgaTgpWatts" value="<c:out value='${param.maxVgaTgpWatts}'/>" class="form-control"></div>
+    <div class="col-md-3" data-spec-category="STORAGE"><label class="form-label">Dung lượng lưu trữ tối thiểu (GB)</label><input type="number" name="minStorageGb" value="<c:out value='${param.minStorageGb}'/>" class="form-control"></div>
+    <div class="col-md-3" data-spec-category="STORAGE"><label class="form-label">Chuẩn giao tiếp</label><input name="storageInterface" value="<c:out value='${param.storageInterface}'/>" class="form-control" placeholder="NVMe, SATA III"></div>
+    <div class="col-md-3" data-spec-category="PSU"><label class="form-label">Công suất tối thiểu (W)</label><input type="number" name="minPsuWattage" value="<c:out value='${param.minPsuWattage}'/>" class="form-control"></div>
+    <div class="col-md-3" data-spec-category="CASE"><label class="form-label">Chuẩn Mainboard hỗ trợ</label><select name="caseSize" class="form-select"><option value="">Tất cả</option><option value="ATX" ${param.caseSize == 'ATX' ? 'selected' : ''}>ATX</option><option value="M-ATX" ${param.caseSize == 'M-ATX' ? 'selected' : ''}>M-ATX</option><option value="ITX" ${param.caseSize == 'ITX' ? 'selected' : ''}>ITX</option><option value="E-ATX" ${param.caseSize == 'E-ATX' ? 'selected' : ''}>E-ATX</option></select></div>
+    <div class="col-md-3" data-spec-category="COOLER"><label class="form-label">Loại tản nhiệt</label><select name="coolerType" class="form-select"><option value="">Tất cả</option><option value="AIR" ${param.coolerType == 'AIR' ? 'selected' : ''}>Tản khí</option><option value="AIO_LIQUID" ${param.coolerType == 'AIO_LIQUID' ? 'selected' : ''}>Tản nước AIO</option></select></div>
+   </div></details></div>
+  </form>
+ </div></div>
+ <c:if test="${not empty sessionScope.message}"><div class="alert alert-success alert-dismissible fade show"><c:out value="${sessionScope.message}"/> <a href="${pageContext.request.contextPath}/cart" class="alert-link ms-2">Xem giỏ hàng</a><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div><c:remove var="message" scope="session"/></c:if>
+ <c:if test="${not empty sessionScope.error}"><div class="alert alert-danger"><c:out value="${sessionScope.error}"/></div><c:remove var="error" scope="session"/></c:if>
+ <div class="row row-cols-2 row-cols-sm-3 row-cols-lg-5 g-3">
+  <c:if test="${empty parts}"><div class="col-12 text-center text-muted py-5">Không có linh kiện phù hợp.</div></c:if>
+  <c:forEach var="p" items="${parts}"><div class="col"><div class="pcard">
+   <a href="${pageContext.request.contextPath}/product?action=detail&amp;id=${p.partId}" class="pcard-link">
+    <div class="pcard-img"><c:choose><c:when test="${not empty p.imageUrl}"><img src="<c:out value='${p.imageUrl}'/>" alt="<c:out value='${p.partName}'/>" loading="lazy"></c:when><c:otherwise><i class="fas fa-microchip fa-3x text-secondary"></i></c:otherwise></c:choose></div>
+    <span class="badge bg-light text-secondary border mb-2"><c:out value="${categoryNames[p.categoryId]}"/></span><h6 class="pcard-name"><c:out value="${p.partName}"/></h6><p class="pcard-spec"><c:out value="${specSummaries[p.partId]}"/></p>
+    <c:set var="autoSalePrice" value="${promoSalePriceByPart[p.partId]}"/><c:set var="effectivePrice" value="${p.basePrice}"/><c:if test="${not empty p.salePrice and p.salePrice > 0 and p.salePrice < effectivePrice}"><c:set var="effectivePrice" value="${p.salePrice}"/></c:if><c:if test="${not empty autoSalePrice and autoSalePrice > 0 and autoSalePrice < effectivePrice}"><c:set var="effectivePrice" value="${autoSalePrice}"/></c:if><div class="pcard-price-line"><span class="pcard-price"><c:out value="${cardDisplayPriceTextByPart[p.partId]}"/> &#8363;</span><c:if test="${not empty p.basePrice and p.basePrice > effectivePrice}"><c:choose><c:when test="${promoTypeByPart[p.partId] == 'COUPON'}"><span class="gz-offer-badge gz-offer-coupon" title="Gi&#225; &#432;&#7899;c t&#237;nh khi nh&#7853;p m&#227; ${promoCodeByPart[p.partId]} t&#7841;i b&#432;&#7899;c thanh to&#225;n">M&#227; &middot; -<c:out value="${cardDiscountPercentByPart[p.partId]}"/>%</span></c:when><c:otherwise><span class="gz-offer-badge gz-offer-promo" title="Khuy&#7871;n m&#227;i t&#7921; &#273;&#7897;ng &#273;&#227; &#225;p d&#7909;ng">Khuy&#7871;n m&#227;i &middot; -<c:out value="${cardDiscountPercentByPart[p.partId]}"/>%</span></c:otherwise></c:choose></c:if></div><div class="pcard-old-line"><c:if test="${not empty p.basePrice and p.basePrice > effectivePrice}"><span class="pcard-old"><fmt:formatNumber value="${p.basePrice}" pattern="#,##0"/> &#8363;</span></c:if><c:if test="${not empty promoNameByPart[p.partId]}"><span class="small text-muted"><c:out value="${promoNameByPart[p.partId]}"/></span></c:if></div>
+   </a>
+   <div class="pcard-foot"><c:set var="stockQty" value="${availableStockByPart[p.partId]}"/><span class="stock-label ${stockQty > 0 ? 'in-stock' : 'out-stock'}"><i class="fas ${stockQty > 0 ? 'fa-check-circle' : 'fa-times-circle'}"></i> ${stockQty > 0 ? 'Còn hàng' : 'Hết hàng'}</span>
+    <form action="${pageContext.request.contextPath}/cart" method="POST" class="m-0"><input type="hidden" name="action" value="add"><input type="hidden" name="partId" value="${p.partId}"><button type="submit" class="btn btn-danger btn-sm pcard-cart" title="Thêm vào giỏ" aria-label="Thêm vào giỏ"><i class="fas fa-shopping-cart"></i></button></form>
+   </div>
+  </div></div></c:forEach>
+ </div>
+ <c:if test="${totalPages > 1}"><c:set var="startPage" value="${currentPage > 2 ? currentPage - 1 : 1}"/><c:set var="endPage" value="${currentPage + 1 < totalPages ? currentPage + 1 : totalPages}"/>
+  <nav class="mt-4 d-flex justify-content-center" aria-label="Phân trang linh kiện"><ul class="pagination mb-0">
+   <li class="page-item ${currentPage <= 1 ? 'disabled' : ''}"><a class="page-link" href="${paginationBaseUrl}${currentPage - 1}">&laquo; Trước</a></li>
+   <c:if test="${startPage > 1}"><li class="page-item"><a class="page-link" href="${paginationBaseUrl}1">1</a></li><c:if test="${startPage > 2}"><li class="page-item disabled"><span class="page-link">…</span></li></c:if></c:if>
+   <c:forEach var="pg" begin="${startPage}" end="${endPage}"><li class="page-item ${pg == currentPage ? 'active' : ''}"><a class="page-link" href="${paginationBaseUrl}${pg}" ${pg == currentPage ? 'aria-current="page"' : ''}><c:out value="${pg}"/></a></li></c:forEach>
+   <c:if test="${endPage < totalPages}"><c:if test="${endPage < totalPages - 1}"><li class="page-item disabled"><span class="page-link">…</span></li></c:if><li class="page-item"><a class="page-link" href="${paginationBaseUrl}${totalPages}"><c:out value="${totalPages}"/></a></li></c:if>
+   <li class="page-item ${currentPage >= totalPages ? 'disabled' : ''}"><a class="page-link" href="${paginationBaseUrl}${currentPage + 1}">Sau &raquo;</a></li>
+  </ul></nav>
+ </c:if>
 </div>
-
 <script>
-(function () {
- var form=document.getElementById('productFilterForm'); if(!form)return;
- form.addEventListener('submit',function(event){
-  var min=form.querySelector('[name="minPrice"]'),max=form.querySelector('[name="maxPrice"]');
-  function num(el){return Number(String(el&&el.value||'').replace(/[^0-9-]/g,''))||0;}
-  var invalid=false,message='';
-  form.querySelectorAll('input').forEach(function(el){
-   if(!el.name||!/^(minPrice|maxPrice|minRating|ramGb|vramGb|minCores|minThreads|minBaseClockGhz|minBoostClockGhz|minRamBusMhz|minGamingScore|maxVgaTgpWatts|minStorageGb|minPsuWattage)$/.test(el.name))return;
-   var raw=String(el.value||'').trim();
-   if(raw&&raw.charAt(0)==='-'){invalid=true;message='Giá trị bộ lọc không được âm.';}
-  });
-  if(min&&max&&num(min)>0&&num(max)>0&&num(min)>num(max)){invalid=true;message='Giá tối thiểu phải nhỏ hơn hoặc bằng giá tối đa.';}
-  if(invalid){event.preventDefault();window.alert(message);}
- });
+(function(){
+ const form=document.getElementById('productFilterForm');if(!form)return;
+ const category=document.getElementById('filterCategory'),brand=document.getElementById('filterBrand'),series=document.getElementById('filterSeries');
+ const wrap=document.getElementById('technicalFilterWrap'),details=document.getElementById('technicalFilters');
+ function categoryKey(name){const n=(name||'').toLowerCase();if(n.includes('cpu'))return 'CPU';if(n.includes('mainboard')||n.includes('motherboard')||n.includes('bo mạch'))return 'MAINBOARD';if(n.includes('ram'))return 'RAM';if(n.includes('vga')||n.includes('gpu')||n.includes('card màn')||n.includes('đồ họa'))return 'VGA';if(n.includes('ssd')||n.includes('hdd')||n.includes('storage')||n.includes('lưu trữ')||n.includes('ổ cứng'))return 'STORAGE';if(n.includes('psu')||n.includes('nguồn'))return 'PSU';if(n.includes('case')||n.includes('vỏ'))return 'CASE';if(n.includes('cooler')||n.includes('tản'))return 'COOLER';return '';}
+ function updateSpecs(){const opt=category.options[category.selectedIndex],key=category.value?categoryKey(opt.dataset.categoryName):'';let count=0;form.querySelectorAll('[data-spec-category]').forEach(el=>{const show=!!key&&el.dataset.specCategory.split(',').includes(key);el.hidden=!show;el.querySelectorAll('input,select').forEach(x=>{x.disabled=!show;if(!show)x.value='';});if(show)count++;});wrap.hidden=count===0;if(!count)details.open=false;}
+ function updateSeries(keep){const id=brand.value,old=keep?series.value:'';let count=0;Array.from(series.options).forEach((o,i)=>{if(i===0){o.textContent=id?'Chọn dòng sản phẩm':'Chọn thương hiệu trước';return;}const show=!!id&&o.dataset.brandId===id;o.hidden=!show;o.disabled=!show;if(show)count++;});series.disabled=!id||count===0;if(!keep||!Array.from(series.options).some(o=>o.value===old&&!o.hidden))series.value='';}
+ category.addEventListener('change',updateSpecs);brand.addEventListener('change',()=>updateSeries(false));updateSpecs();updateSeries(true);
+ form.addEventListener('submit',function(e){const min=form.querySelector('[name=minPrice]'),max=form.querySelector('[name=maxPrice]');const n=x=>Number(String(x&&x.value||'').replace(/[^0-9-]/g,''))||0;if(min&&max&&n(min)>0&&n(max)>0&&n(min)>n(max)){e.preventDefault();alert('Giá tối thiểu phải nhỏ hơn hoặc bằng giá tối đa.');}});
 })();
 </script>
+<style>
+.gz-product-page .gz-card-offers{display:contents}.gz-product-page .gz-offer-badge{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:3px 8px;font-size:10px;line-height:1.2;font-weight:800;white-space:normal;max-width:100%;flex:0 1 auto}.gz-product-page .gz-offer-promo{background:#dbeafe;color:#1d4ed8}.gz-product-page .gz-offer-coupon{background:#dcfce7;color:#15803d}.gz-product-page .pcard-price-line{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:5px;width:100%;text-align:left}.gz-product-page .pcard-old-line{width:100%;min-height:1.25em;margin-top:2px;color:#94a3b8;font-size:.75rem;text-align:left}
+</style>
 <jsp:include page="/views/components/footer.jsp" />

@@ -18,6 +18,11 @@ public class PromotionServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         request.setAttribute("promotions", service.listPromotions(true));
+        java.util.Date comboNow = new java.util.Date();
+        java.util.List<PromotionService.ComboRow> comboRows = service.listCombos();
+        java.util.Set<Integer> activeComboIds = comboRows.stream().filter(c -> "ACTIVE".equalsIgnoreCase(c.status) && (c.startDate == null || !c.startDate.after(comboNow)) && (c.endDate == null || !c.endDate.before(comboNow))).map(c -> c.id).collect(java.util.stream.Collectors.toSet());
+        request.setAttribute("combos", comboRows);
+        request.setAttribute("activeComboIds", activeComboIds);
         java.util.List<PromotionService.CouponRow> publicCoupons = service.listCoupons();
         long now = System.currentTimeMillis();
         publicCoupons.removeIf(c -> !"ACTIVE".equalsIgnoreCase(c.status)

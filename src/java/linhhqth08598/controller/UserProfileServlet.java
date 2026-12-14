@@ -38,20 +38,20 @@ public class UserProfileServlet extends HttpServlet {
         request.setCharacterEncoding("UTF-8");
         HttpSession session = request.getSession();
         Users user = (Users) session.getAttribute("loggedUser");
-        
+
         if (user == null) {
             response.sendRedirect(request.getContextPath() + "/auth?action=login");
             return;
         }
 
         String action = request.getParameter("action");
-        
+
         if ("updateProfile".equals(action)) {
             String fullName = request.getParameter("fullName");
             String phone = request.getParameter("phone");
 
             String error = userService.updateProfile(user.getUserId(), fullName, phone);
-            
+
             if (error == null) {
                 user.setFullName(fullName);
                 user.setPhoneNumber(phone);
@@ -60,7 +60,7 @@ public class UserProfileServlet extends HttpServlet {
             } else {
                 session.setAttribute("error", error);
             }
-            
+
         } else if ("changePassword".equals(action)) {
             String error = userService.changePassword(user.getUserId(),
                     request.getParameter("currentPassword"),
@@ -82,11 +82,11 @@ public class UserProfileServlet extends HttpServlet {
                 if (filePart != null && filePart.getSize() > 0) {
                     InputStream inputStream = filePart.getInputStream();
                     byte[] bytes = inputStream.readAllBytes();
-                    String base64Image = "data:" + filePart.getContentType() + ";base64," + Base64.getEncoder().encodeToString(bytes);
+                    String base64Image = fourSome.util.ImageStorageService.upload("avatar", bytes, filePart.getContentType());
 
                     // GỌI QUA SERVICE (đã có sẵn hàm updateAvatar)
                     String error = userService.updateAvatar(user.getUserId(), base64Image);
-                    
+
                     if (error == null) {
                         user.setAvatarUrl(base64Image);
                         session.setAttribute("loggedUser", user);
@@ -102,7 +102,7 @@ public class UserProfileServlet extends HttpServlet {
                 session.setAttribute("error", "Lỗi khi upload ảnh!");
             }
         }
-        
+
         response.sendRedirect(request.getContextPath() + "/user/profile");
     }
 }

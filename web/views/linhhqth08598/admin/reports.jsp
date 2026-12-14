@@ -62,7 +62,7 @@
                 </div>
 
                 <c:if test="${showDateFilter}">
-                    <form method="GET" action="${pageContext.request.contextPath}/admin/report" class="row g-2 align-items-end mb-4">
+                    <form method="GET" action="${pageContext.request.contextPath}/admin/report" class="gz-filterbar row g-2 align-items-end mb-4">
                         <input type="hidden" name="type" value="${current.key}">
                         <div class="col-sm-4">
                             <label class="form-label small fw-semibold mb-1">Từ ngày</label>

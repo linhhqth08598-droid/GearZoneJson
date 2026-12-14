@@ -40,6 +40,9 @@ public class NotificationService {
     }
 
     /** Dũng gọi khi gửi khuyến mãi hàng loạt (UC 250). */
+    public boolean notifyPromotion(int userId, String title, String content, String broadcastId) {
+        return dao.insert(userId, "PROMOTION", title, content, null, null, broadcastId);
+    }
     public boolean notifyPromotion(int userId, String title, String content) {
         return send(userId, "PROMOTION", title, content, null, null);
     }

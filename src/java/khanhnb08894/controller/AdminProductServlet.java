@@ -56,7 +56,7 @@ public class AdminProductServlet extends HttpServlet {
             }
 
             byte[] bytes = filePart.getInputStream().readAllBytes();
-            url = "data:" + ct + ";base64," + java.util.Base64.getEncoder().encodeToString(bytes);
+            url = fourSome.util.ImageStorageService.upload("product", bytes, ct);
         }
 
         if (url == null) {
@@ -99,7 +99,7 @@ public class AdminProductServlet extends HttpServlet {
             Integer seriesId = parseNullableInt(seriesStr);
 
             List<Parts> partsList;
-            
+
             // Nếu có nhập từ khóa hoặc chọn danh mục/thương hiệu thì gọi hàm Lọc
             if ((keyword != null && !keyword.trim().isEmpty()) || categoryId != null || brandId != null || seriesId != null) {
                 partsList = partsDAO.filterAdminParts(categoryId, brandId, seriesId, keyword);
@@ -161,7 +161,7 @@ public class AdminProductServlet extends HttpServlet {
             request.setAttribute("pagination", pagination);
             request.setAttribute("paginationUrl", pageUrl.toString());
             request.setAttribute("partSpecsJson", buildPartSpecsJson(pageList));
-            
+
             // Giữ lại giá trị trên form để hiển thị không bị mất sau khi ấn Lọc
             request.setAttribute("paramKeyword", keyword);
             request.setAttribute("paramCategoryId", categoryId);
@@ -169,7 +169,7 @@ public class AdminProductServlet extends HttpServlet {
             request.setAttribute("paramSeriesId", seriesId);
 
             request.getRequestDispatcher("/views/khanhnb08894/admin/products.jsp").forward(request, response);
-            
+
         } else if ("/admin/product-form".equals(action)) {
             // Gợi ý mã SKU theo danh mục (gọi bằng fetch từ form)
             if ("1".equals(request.getParameter("suggestCode"))) {
@@ -260,18 +260,7 @@ public class AdminProductServlet extends HttpServlet {
                     if (basePrice <= 0) {
                         throw new IllegalArgumentException("Giá niêm yết phải lớn hơn 0.");
                     }
-                    Double salePrice = null;
-                    String saleRaw = request.getParameter("salePrice");
-                    if (saleRaw != null && !saleRaw.trim().isEmpty()) {
-                        long sale = FormInput.parseMoney(saleRaw, "giá khuyến mãi");
-                        if (sale <= 0) {
-                            throw new IllegalArgumentException("Giá khuyến mãi phải lớn hơn 0 (hoặc để trống nếu không khuyến mãi).");
-                        }
-                        if (sale >= basePrice) {
-                            throw new IllegalArgumentException("Giá khuyến mãi phải nhỏ hơn giá niêm yết.");
-                        }
-                        salePrice = (double) sale;
-                    }
+                    Double salePrice = null; // Giá giảm chỉ do chương trình khuyến mãi quản lý.
 
                     int warrantyMonths = FormInput.parseInt(request.getParameter("warrantyMonths"), "thời gian bảo hành (tháng)", 0, 120);
 
@@ -375,18 +364,7 @@ public class AdminProductServlet extends HttpServlet {
                     if (basePrice <= 0) {
                         throw new IllegalArgumentException("Giá niêm yết phải lớn hơn 0.");
                     }
-                    Double salePrice = null;
-                    String saleRaw = request.getParameter("salePrice");
-                    if (saleRaw != null && !saleRaw.trim().isEmpty()) {
-                        long sale = FormInput.parseMoney(saleRaw, "giá khuyến mãi");
-                        if (sale <= 0) {
-                            throw new IllegalArgumentException("Giá khuyến mãi phải lớn hơn 0 (hoặc để trống nếu không khuyến mãi).");
-                        }
-                        if (sale >= basePrice) {
-                            throw new IllegalArgumentException("Giá khuyến mãi phải nhỏ hơn giá niêm yết.");
-                        }
-                        salePrice = (double) sale;
-                    }
+                    Double salePrice = null; // Giá giảm chỉ do chương trình khuyến mãi quản lý.
 
                     int warrantyMonths = FormInput.parseInt(request.getParameter("warrantyMonths"), "thời gian bảo hành (tháng)", 0, 120);
                     String description = request.getParameter("description");

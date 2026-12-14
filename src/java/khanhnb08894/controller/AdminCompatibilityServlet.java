@@ -55,20 +55,28 @@ public class AdminCompatibilityServlet extends HttpServlet {
                 rule.setErrorMessage(msg.trim());
                 String sev = request.getParameter("severity");
                 rule.setSeverity("WARNING".equals(sev) ? "WARNING" : "ERROR");
+                rule.setRuleType("CONFLICT".equals(request.getParameter("ruleType")) ? "CONFLICT" : "REQUIREMENT");
                 String matrixJson=request.getParameter("matrixJson");
                 if(matrixJson!=null&&!matrixJson.trim().isEmpty()){
                     if(matrixJson.length()>5000)throw new IllegalArgumentException("Ma trận JSON tối đa 5.000 ký tự.");
                     JsonObject matrixConfig=JsonParser.parseString(matrixJson).getAsJsonObject();
-                    String sourceField=matrixConfig.has("sourceField")?matrixConfig.get("sourceField").getAsString():"";
-                    String targetField=matrixConfig.has("targetField")?matrixConfig.get("targetField").getAsString():"";
                     String operator=matrixConfig.has("operator")?matrixConfig.get("operator").getAsString().toUpperCase(java.util.Locale.ROOT):"";
-                    if(!sourceField.matches("[A-Za-z0-9_]{1,80}")||!targetField.matches("[A-Za-z0-9_]{1,80}"))
-                        throw new IllegalArgumentException("Tên trường nguồn/đích không hợp lệ.");
-                    if(!java.util.Set.of("EQUALS","CONTAINS","MATRIX","LESS_OR_EQUAL","GREATER_OR_EQUAL").contains(operator))
-                        throw new IllegalArgumentException("Toán tử ma trận không được hỗ trợ.");
+                    if(!java.util.Set.of("EQUALS","NOT_EQUALS","CONTAINS","IN_LIST","LIST_ACCEPTS","MATRIX","LESS_OR_EQUAL",
+                            "GREATER_OR_EQUAL","GREATER_THAN","VERSION_LESS","VERSION_NOT_EQUAL","SHARED_PORT").contains(operator))
+                        throw new IllegalArgumentException("Phép so sánh không được hỗ trợ.");
+                    for(String key:new String[]{"sourceField","targetField"})
+                        if(matrixConfig.has(key)&&!matrixConfig.get(key).getAsString().matches("[A-Za-z0-9_]{1,80}"))
+                            throw new IllegalArgumentException("Tên thông số không hợp lệ.");
+                    boolean sharedPort="SHARED_PORT".equals(operator);
+                    if(!sharedPort){
+                        if(!matrixConfig.has("sourceField")&&!matrixConfig.has("sourceValue")&&!matrixConfig.has("aggregate"))
+                            throw new IllegalArgumentException("Thiếu thông số của linh kiện A.");
+                        if(!matrixConfig.has("targetField")&&!matrixConfig.has("targetFields"))
+                            throw new IllegalArgumentException("Thiếu thông số của linh kiện B.");
+                    }
                     if("MATRIX".equals(operator)&&(!matrixConfig.has("matrix")||!matrixConfig.get("matrix").isJsonObject()
                             ||matrixConfig.getAsJsonObject("matrix").size()==0))
-                        throw new IllegalArgumentException("Toán tử MATRIX cần object matrix có ít nhất một dòng.");
+                        throw new IllegalArgumentException("Phép MATRIX cần bảng matrix có ít nhất một dòng.");
                     rule.setMatrixJson(matrixConfig.toString());
                 }else{
                     rule.setMatrixJson(null);

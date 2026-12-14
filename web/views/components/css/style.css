@@ -17,8 +17,8 @@ body {
 /* Giảm margin-top xuống 20px để form không bị đẩy xuống thấp */
 .auth-container {
     width: 100%;
-    max-width: 480px; 
-    margin: 20px auto; 
+    max-width: 480px;
+    margin: 20px auto;
 }
 
 /* Thu gọn padding của thẻ card */
@@ -34,11 +34,11 @@ body {
 
 /* Logo */
 .brand-logo {
-    font-size: 30px; 
+    font-size: 30px;
     font-weight: 800;
     color: #1e293b;
     text-align: center;
-    margin-bottom: 20px; 
+    margin-bottom: 20px;
     letter-spacing: -0.5px;
 }
 .brand-logo span {
@@ -49,9 +49,9 @@ body {
 .auth-card h4 {
     color: #0f1117 !important;
     font-weight: 700;
-    font-size: 20px; 
+    font-size: 20px;
     text-align: center;
-    margin-bottom: 20px; 
+    margin-bottom: 20px;
     letter-spacing: 0.5px;
 }
 
@@ -60,7 +60,7 @@ body {
     color: #475569 !important;
     font-weight: 500;
     font-size: 14px;
-    margin-bottom: 5px; 
+    margin-bottom: 5px;
     display: block;
 }
 
@@ -70,7 +70,7 @@ body {
     border: 1.5px solid #e2e8f0;
     color: #1e293b;
     border-radius: 10px;
-    padding: 10px 14px; 
+    padding: 10px 14px;
     font-size: 15px;
     font-weight: 500;
     transition: all 0.2s ease;
@@ -92,7 +92,7 @@ body {
 .auth-card .btn-primary {
     background: linear-gradient(135deg, #ff4757 0%, #ff2a3d 100%);
     border: none;
-    padding: 12px; 
+    padding: 12px;
     border-radius: 10px;
     font-weight: 600;
     font-size: 15px;
@@ -130,18 +130,18 @@ body {
 
 /* CSS cho 6 ô OTP độc lập */
 .otp-box {
-    width: 45px !important; 
-    height: 50px !important; 
+    width: 45px !important;
+    height: 50px !important;
     text-align: center;
     font-size: 22px !important;
     font-weight: 700 !important;
-    color: #1e293b !important; 
-    background-color: #f8fafc !important; 
-    border: 1.5px solid #e2e8f0 !important; 
-    border-radius: 10px !important; 
+    color: #1e293b !important;
+    background-color: #f8fafc !important;
+    border: 1.5px solid #e2e8f0 !important;
+    border-radius: 10px !important;
     padding: 0 !important;
     transition: all 0.2s ease;
-    flex: 0 0 auto !important; 
+    flex: 0 0 auto !important;
     background-image: none !important;
     -webkit-appearance: none; appearance: none;
 }
@@ -153,7 +153,7 @@ body {
 .otp-box:focus {
     background-color: #ffffff !important;
     border-color: #ff4757 !important;
-    box-shadow: none !important; 
+    box-shadow: none !important;
     outline: none !important;
 }
 
@@ -1055,3 +1055,170 @@ body.gz-user-page .gz-back-to-top:focus-visible { outline-color: rgba(255, 71, 8
 .gz-order-expand-toggle:hover { background: #ffe4e6; color: #be123c; }
 .gz-order-serial-entry { display: inline-block; margin: 0 .2rem .2rem 0; }
 .gz-order-history-item[hidden], .gz-order-serial-entry[hidden] { display: none !important; }
+
+/* Compact card, active sidebar and shared controls */
+.app-sidebar .nav-link{height:40px;margin:2px 9px;padding:0 13px;border:0;border-radius:9px;font-size:13.5px}
+.app-sidebar .nav-link.active{position:relative;background:var(--sb-accent-bg);color:var(--sb-accent);font-weight:700;box-shadow:inset 0 0 0 1px rgba(37,99,235,.12)}
+.app-sidebar .nav-link.active:before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 4px 4px 0;background:var(--sb-accent)}
+.pcard{border-color:#dbe2ea;border-radius:11px;box-shadow:0 1px 3px rgba(15,23,42,.035)}
+.pcard .pcard-link{padding:10px 10px 5px}.pcard .pcard-img{height:112px}.pcard .pcard-img img{max-height:112px}
+.pcard .pcard-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px 10px;border-top:1px solid #f1f5f9}
+.pcard-cart{width:32px;min-width:32px;height:30px;min-height:30px;padding:0!important;border-radius:8px!important}
+.stock-label{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.stock-label.in-stock{color:#15803d}.stock-label.out-stock{color:#b91c1c}
+.pcard .pcard-price{display:inline-block;margin-right:5px}.pcard .pcard-old{display:inline-block;min-height:0;margin-right:5px}
+.gz-home-category{padding-bottom:3px}.gz-home-category>div:first-child h5{font-size:1.05rem}
+.gz-product-page .card{border-color:#e2e8f0}.gz-product-page [data-spec-category][hidden],.gz-product-page #technicalFilterWrap[hidden]{display:none!important}
+.gz-compare-category{width:100%;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn{border-radius:8px;font-weight:600;transition:transform .15s ease,box-shadow .15s ease,background-color .15s ease}
+.btn:not(:disabled):hover{transform:translateY(-1px)}
+.btn-primary{background:#2563eb;border-color:#2563eb}.btn-primary:hover{background:#1d4ed8;border-color:#1d4ed8}
+.btn-danger{background:#e11d48;border-color:#e11d48}.btn-danger:hover{background:#be123c;border-color:#be123c}
+.btn-success{background:#15803d;border-color:#15803d}.btn-warning{background:#f59e0b;border-color:#f59e0b;color:#1f2937}
+.pagination .page-link{min-width:2.25rem;min-height:2.25rem;border-radius:9px!important;margin:0 2px;font-size:.85rem}
+@media(max-width:767.98px){.pcard .pcard-img{height:96px}.pcard .pcard-img img{max-height:96px}}
+
+.app-sidebar .nav-link.active{background:var(--sb-accent-bg,#eff6ff);color:var(--sb-accent,#1d4ed8)}
+.app-sidebar .nav-link.active:before{background:var(--sb-accent,#1d4ed8)}
+
+
+/* GearZone global compact UI system (User + Admin). */
+html{font-size:14px} body{font-size:.94rem;line-height:1.48} main{padding-top:12px!important;padding-bottom:12px!important}
+.container,.container-fluid{--bs-gutter-x:1.25rem}.card{border-radius:10px}.card-body{padding:1rem!important}.card-header,.card-footer{padding:.65rem .9rem}
+.row{--bs-gutter-x:1rem;--bs-gutter-y:.85rem}.g-4{--bs-gutter-x:1rem!important;--bs-gutter-y:1rem!important}.g-3{--bs-gutter-x:.8rem!important;--bs-gutter-y:.75rem!important}
+.btn{min-height:36px;padding:.38rem .75rem;font-size:.9rem;border-radius:7px}.btn-sm{min-height:30px;padding:.25rem .55rem;font-size:.82rem}.btn-lg{min-height:42px;padding:.5rem 1rem;font-size:.98rem}
+.form-control,.form-select{min-height:36px;padding:.35rem .65rem;font-size:.9rem;border-radius:7px}.form-control-sm,.form-select-sm{min-height:30px;padding:.22rem .5rem;font-size:.82rem}.form-label{margin-bottom:.3rem;font-size:.88rem}
+.table thead th{padding:.55rem .6rem;font-size:.78rem;letter-spacing:.025em}.table tbody td{padding:.48rem .6rem;font-size:.84rem}.table tbody>tr,table tbody>tr{height:auto;max-height:none}.table tbody>tr>td,table tbody>tr>td{height:auto;max-height:none;overflow:visible}.table tbody>tr>td>*,table tbody>tr>td>*{max-height:none}
+.badge{padding:.3em .55em;font-size:.76em;border-radius:5px}.navbar-custom,.navbar-admin{padding:9px 0!important}.navbar-custom .navbar-brand,.navbar-admin .navbar-brand{font-size:21px}.navbar-custom .nav-link,.navbar-admin .nav-link{margin:0 6px;font-size:13.5px}
+.admin-content,.user-content{padding:16px!important}.app-sidebar .nav-link{height:36px;margin:2px 8px;padding:0 11px;gap:9px;font-size:13px;border-radius:8px}.app-sidebar .nav-link.active{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sb-accent) 15%,transparent)}
+.pagination{gap:.25rem}.pagination .page-link{min-width:31px;min-height:31px;padding:.25rem .5rem;font-size:.82rem;border-radius:7px!important}
+.pcard{height:100%;display:flex;flex-direction:column;border:1px solid #d9e1ea!important;border-radius:10px;overflow:hidden;transition:border-color .18s,box-shadow .18s,transform .18s}.pcard:hover{border-color:#aebdce!important;box-shadow:0 7px 18px rgba(15,23,42,.09);transform:translateY(-2px)}
+.pcard .pcard-link{display:flex;flex:1;flex-direction:column;align-items:flex-start;text-align:left;padding:9px 10px 5px}.pcard .pcard-img{width:100%;height:105px;display:flex;align-items:center;justify-content:center;margin-bottom:7px}.pcard .pcard-img img{max-width:100%;max-height:105px;object-fit:contain}
+.pcard .pcard-name{width:100%;min-height:2.6em;margin:0 0 4px;text-align:left;font-size:.9rem;line-height:1.3}.pcard .pcard-spec{width:100%;min-height:2.4em;margin:0 0 6px;color:#64748b;text-align:left;font-size:.76rem;line-height:1.3}
+.pcard .pcard-price-line{display:flex;align-items:center;flex-wrap:wrap;gap:6px;width:100%;margin-top:auto;text-align:left}.pcard .pcard-price{color:#dc2626;font-size:.98rem;font-weight:800;line-height:1.25}.pcard .pcard-discount{padding:.22em .45em;border-radius:999px;background:#fee2e2;color:#b91c1c;font-size:.7rem;font-weight:800}.pcard .pcard-old-line{width:100%;min-height:1.25em;margin-top:2px;color:#94a3b8;font-size:.75rem;text-align:left}.pcard .pcard-old{color:#94a3b8;text-decoration:line-through}
+.pcard .pcard-foot{display:flex;align-items:center;justify-content:space-between;gap:7px;width:100%;margin-top:auto;padding:7px 9px 9px;border-top:1px solid #eef2f6}.pcard-cart{width:30px;min-width:30px;height:29px;min-height:29px;padding:0!important;border-radius:7px!important}
+.gz-inventory-table{min-width:1120px;table-layout:auto!important}.gz-inventory-table th:nth-child(8),.gz-inventory-table td:nth-child(8){min-width:112px;width:112px}.gz-inventory-table th:nth-child(9),.gz-inventory-table td:nth-child(9){min-width:190px;width:190px}.gz-inventory-table th:nth-child(10),.gz-inventory-table td:nth-child(10){min-width:128px;width:128px}.gz-inventory-table td.gz-inventory-actions{white-space:normal;overflow:visible}.gz-inventory-table .gz-inventory-actions .btn{max-width:none;min-width:156px;white-space:nowrap;font-size:.76rem;padding:.25rem .45rem}
+.gz-serial-editor{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:44px;padding:7px 9px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;cursor:text}.gz-serial-editor:focus-within{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.12)}.gz-serial-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:5px 9px;border:1px solid #bfdbfe;border-radius:999px;background:#eff6ff;color:#1e40af;font:600 .8rem/1.2 ui-monospace,monospace;cursor:pointer}.gz-serial-chip:hover{background:#dbeafe}.gz-serial-chip-edit{min-width:180px;flex:1;border:0;outline:0;padding:5px 2px;font:.88rem ui-monospace,monospace}.gz-serial-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:7px}.gz-ticket-type{white-space:normal}
+ @media(max-width:767.98px){html{font-size:13.5px}.admin-content,.user-content{padding:11px!important}.pcard .pcard-img,.pcard .pcard-img img{height:92px;max-height:92px}}
+
+/* Dashboard / promotion / inventory page finishing details. */
+.gz-dashboard-filter-actions{overflow-x:auto;white-space:nowrap;padding-bottom:2px}.gz-dashboard-filter-actions>.btn{flex:0 0 auto;white-space:nowrap;min-height:32px;padding:.3rem .62rem;font-size:.82rem}
+.gz-dashboard-orders-table{min-width:960px;table-layout:auto}.gz-dashboard-orders-table th,.gz-dashboard-orders-table td{vertical-align:middle;white-space:nowrap}.gz-dashboard-orders-table th:nth-child(2),.gz-dashboard-orders-table td:nth-child(2){min-width:130px}.gz-dashboard-orders-table th:nth-child(3),.gz-dashboard-orders-table td:nth-child(3){min-width:185px;white-space:normal}.gz-dashboard-orders-table .gz-dashboard-items-cell .btn{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;min-width:104px;max-width:none;padding:.25rem .55rem;font-size:.78rem;line-height:1.25}
+.gz-promotion-page{font-size:.9rem}.gz-promotion-page>.card,.gz-promotion-page .card{border-radius:9px!important}.gz-promotion-page .card-body{padding:.85rem!important}.gz-promotion-page .form-label{font-size:.82rem;margin-bottom:.22rem}.gz-promotion-page .form-control,.gz-promotion-page .form-select{min-height:33px;padding:.28rem .55rem;font-size:.84rem}.gz-promotion-page .table th{padding:.48rem .55rem;font-size:.76rem}.gz-promotion-page .table td{padding:.4rem .55rem;font-size:.82rem}.gz-promotion-page .btn{min-height:31px;padding:.27rem .58rem;font-size:.82rem}
+.gz-serial-editor{width:100%;min-height:46px;gap:6px}.gz-serial-chip{flex:0 0 auto}.gz-serial-chip-edit{min-width:190px;min-height:30px}.gz-serial-tools{margin-top:6px}.gz-serial-editor+.gz-serial-tools+.form-text{margin-top:5px}
+@media(max-width:767.98px){.gz-dashboard-filter-actions{flex-wrap:nowrap!important}.gz-dashboard-orders-table{min-width:900px}.gz-promotion-page .card-body{padding:.7rem!important}}
+
+/* Icon-only inventory refresh: override the shared 156px action-button minimum. */
+.gz-inventory-table .gz-inventory-actions .gz-inventory-refresh{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  box-sizing:border-box!important;
+  width:34px!important;
+  min-width:34px!important;
+  max-width:34px!important;
+  height:34px!important;
+  min-height:34px!important;
+  padding:0!important;
+  margin:0 auto!important;
+  flex:0 0 34px!important;
+  white-space:nowrap!important;
+}
+.gz-inventory-table .gz-inventory-actions form:has(.gz-inventory-refresh){
+  display:flex!important;
+  justify-content:center!important;
+  align-items:center!important;
+  width:100%!important;
+  min-width:0!important;
+  margin:4px 0 0!important;
+}
+.gz-inventory-table .gz-inventory-actions .gz-inventory-refresh .fa-rotate{
+  margin:0!important;
+}
+
+/* Shared compact admin filter bar, aligned with /admin/orders. */
+.gz-admin-filterbar{display:flex;align-items:end;gap:.65rem;flex-wrap:nowrap;overflow-x:auto;padding:.75rem;background:#f8fafc;border:1px solid #e2e8f0;border-radius:.75rem}
+.gz-admin-filterbar .gz-filter-field{display:flex;flex:1 1 150px;flex-direction:column;min-width:130px}
+.gz-admin-filterbar .gz-filter-search{flex:2 1 230px;min-width:200px}
+.gz-admin-filterbar .gz-filter-field .form-control,.gz-admin-filterbar .gz-filter-field .form-select{height:38px;min-height:38px;font-size:.9rem}
+.gz-admin-filterbar .gz-filter-actions{display:flex;flex:0 0 auto;align-items:end;gap:.4rem;white-space:nowrap}
+.gz-admin-filterbar .gz-filter-actions .btn{height:38px;min-width:38px;display:inline-flex;align-items:center;justify-content:center}
+@media(max-width:900px){.gz-admin-filterbar{flex-wrap:wrap;overflow:visible}.gz-admin-filterbar .gz-filter-field{flex:1 1 180px}}
+
+.gz-admin-filterbar.row{margin-left:0;margin-right:0}.gz-admin-filterbar.row>[class*="col-"]{flex:1 1 150px;max-width:none;width:auto;padding-left:.35rem;padding-right:.35rem}.gz-admin-filterbar.row .btn{white-space:nowrap}
+
+/* GZ-UI-20261214: thang chữ chung. Tiêu đề trang 20px, tiêu đề khối 15px, nội dung 13.5px, chú thích 12.5px */
+body .user-content, body .admin-content { font-size: 13.5px; }
+body :is(.user-content, .admin-content) :is(h1, h2, h3, .h2, h1.h2) { font-size: 20px; line-height: 1.3; }
+body :is(.user-content, .admin-content) :is(h4, h5) { font-size: 15px; }
+body :is(.user-content, .admin-content) h6 { font-size: 14px; }
+body :is(.user-content, .admin-content) :is(p, li, dd, dt) { font-size: 13.5px; }
+body :is(.user-content, .admin-content) :is(small, .small) { font-size: 12.5px; }
+body :is(.user-content, .admin-content) .card-body { font-size: 13.5px; }
+body :is(.user-content, .admin-content) :is(.form-control-lg, .form-select-lg) { font-size: 14px; min-height: 40px; }
+
+/* Thanh tìm kiếm & lọc theo mẫu trang Quản lý đơn hàng */
+body form.gz-filterbar { display: flex !important; flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 8px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin-left: 0 !important; margin-right: 0 !important; overflow: visible !important; }
+body form.gz-filterbar:not(:last-child) { margin-bottom: 12px !important; }
+body form.gz-filterbar > .row, body form.gz-filterbar > .card-body, body form.gz-filterbar > .card-body > .row { display: contents !important; }
+body form.gz-filterbar :is([class*="col-"], .gz-filter-field, .filter-field) { flex: 1 1 150px !important; width: auto !important; max-width: 230px !important; min-width: 135px !important; padding: 0 !important; margin: 0 !important; }
+body form.gz-filterbar :is([class*="col-"], .gz-filter-field, .filter-field):has(input[type="search"], input[name="q"], input[name="keyword"]) { flex: 2 1 230px !important; max-width: 340px !important; }
+body form.gz-filterbar :is(div):has(> button.btn, > a.btn) { flex: 0 0 auto !important; display: flex !important; align-items: flex-end; gap: 6px; min-width: 0 !important; max-width: none !important; width: auto !important; }
+body form.gz-filterbar [class*="col-"]:not(:has(input, select, button, a)) { flex-basis: 100% !important; max-width: none !important; }
+body form.gz-filterbar label { display: block; font-size: 12px !important; font-weight: 400 !important; color: #6c757d !important; margin: 0 0 2px !important; white-space: nowrap; }
+body form.gz-filterbar :is(.form-control, .form-select) { width: 100%; height: 36px !important; min-height: 36px !important; font-size: 13px !important; border: 1px solid #dee2e6; border-radius: 7px; background-color: #fff; padding-left: 10px !important; }
+body form.gz-filterbar .input-group > select + input { min-width: 0; }
+body form.gz-filterbar .input-group-text { display: none; }
+body form.gz-filterbar .btn { flex: 0 0 auto !important; width: auto !important; height: 36px !important; min-height: 36px !important; min-width: 36px; padding: 0 12px !important; font-size: 13px !important; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+
+/* Lịch sử mua hàng, đổi trả: gọn hơn */
+body .user-content .card-header { padding: 8px 14px; font-size: 13.5px; }
+body .user-content .card-footer { padding: 6px 14px; }
+body .user-content .card-body .fs-5 { font-size: 14px !important; }
+
+/* Thông báo: một cột, đọc từ trên xuống theo thời gian */
+.gz-notification-list { display: flex; flex-direction: column; gap: 8px; max-width: 860px; margin: 0 auto; }
+.gz-notification-list > * { width: 100% !important; max-width: none !important; margin: 0 !important; }
+.gz-notification-list .card-body { padding: 10px 14px !important; }
+.gz-notification-list p { margin-bottom: 4px !important; }
+
+/* Cấu hình mẫu: cột thao tác đủ chỗ cho hai nút */
+body table.gz-preset-table { table-layout: auto !important; width: 100%; min-width: 900px; }
+body table.gz-preset-table th { width: auto !important; }
+body table.gz-preset-table th:last-child, body table.gz-preset-table td:last-child { width: 1% !important; white-space: nowrap; padding-left: 10px !important; padding-right: 10px !important; }
+body table.gz-preset-table td.gz-preset-actions > div { padding: 0 !important; justify-content: center !important; gap: 6px !important; }
+
+body .gz-notification-list { display: flex !important; flex-direction: column !important; max-width: 860px !important; margin: 0 auto !important; }
+body .user-content .gz-order-history-items h6 { font-size: 13.5px; }
+body .user-content .card-footer .fs-5 { font-size: 15px !important; }
+
+
+/* Trang hẹp (đặt max-width trực tiếp): căn giữa vùng nội dung thay vì dính trái */
+body :is(.user-content, .admin-content) > .container[style*="max-width"] { margin-left: auto !important; margin-right: auto !important; }
+
+
+/* GZ-UI-20261214b: thanh lọc có ô ngân sách ghép, trang hồ sơ, so sánh, user gọn hơn */
+body form.gz-filterbar .input-group { flex-wrap: nowrap; height: 36px; min-height: 36px; background: #fff; border: 1px solid #dee2e6; border-radius: 7px; }
+body form.gz-filterbar .input-group > .form-select { width: auto !important; flex: 0 0 106px; max-width: 106px; height: 34px !important; min-height: 34px !important; border: 0 !important; border-right: 1px solid #e2e8f0 !important; border-radius: 0 !important; background-color: transparent !important; }
+body form.gz-filterbar .input-group > .form-control { flex: 1 1 auto; width: 1% !important; min-width: 0; height: 34px !important; min-height: 34px !important; border: 0 !important; background: transparent !important; }
+
+body .gz-compare-page > .d-flex.flex-wrap.gap-2.mb-4 { margin-bottom: .75rem !important; gap: 6px !important; }
+body .gz-compare-page .btn-sm { min-height: 28px; padding: 0 10px; font-size: 12.5px; }
+body .gz-compare-page .form-label { font-size: 12.5px; font-weight: 500; margin-bottom: 3px; }
+body .gz-compare-page .form-select { min-height: 34px; font-size: 13px; }
+body .gz-compare-page .card-body { padding: .75rem !important; }
+body .gz-compare-page .alert { padding: .5rem .85rem; font-size: 13px; }
+
+body .user-content .row:has(#avatarForm) { align-items: flex-start; max-width: 1100px; margin-left: auto; margin-right: auto; }
+body .user-content .card:has(#avatarForm) { height: auto !important; padding: 1rem !important; }
+body .user-content #avatarForm img, body .user-content #avatarForm .rounded-circle { width: 104px !important; height: 104px !important; font-size: 42px !important; }
+
+body .user-content .p-4 { padding: 1rem !important; }
+body .user-content .p-5 { padding: 1.25rem !important; }
+body .user-content .my-5, body .user-content .my-4 { margin-top: 1rem !important; margin-bottom: 1rem !important; }
+body .user-content .py-5 { padding-top: 1.25rem !important; padding-bottom: 1.25rem !important; }
+body .user-content .py-4 { padding-top: .85rem !important; padding-bottom: .85rem !important; }
+body .user-content .mb-4 { margin-bottom: 1rem !important; }
+body .user-content .btn { font-size: 13px; }
+body .user-content .form-label { font-size: 12.5px; }
+body .user-content .input-group-text { font-size: 13px; padding-left: 12px; padding-right: 8px; }

@@ -26,7 +26,7 @@ html.gz-modal-scroll-locked, body.gz-modal-scroll-locked { overflow: hidden !imp
     <h1 class="h2"><i class="fas fa-box-open me-2"></i>Quản lý Linh kiện</h1>
     <div class="d-flex gap-2">
         <a href="${pageContext.request.contextPath}/admin/product-form" class="btn btn-success">
-            <i class="fas fa-plus me-1"></i> Th?m linh ki?n m?i</a>
+            <i class="fas fa-plus me-1"></i> Thêm linh kiện mới</a>
     </div>
 </div>
 
@@ -41,11 +41,11 @@ html.gz-modal-scroll-locked, body.gz-modal-scroll-locked { overflow: hidden !imp
 <!-- Form Tìm kiếm & Lọc -->
 <div class="card shadow-sm border-0 rounded-4 mb-4">
     <div class="card-body p-3">
-        <form action="${pageContext.request.contextPath}/admin/products" method="GET" class="row g-3 align-items-center">
+        <form action="${pageContext.request.contextPath}/admin/products" method="GET" class="gz-filterbar row g-3 align-items-center gz-admin-filterbar">
 
             <!-- Ô tìm kiếm Tên / Mã SKU -->
             <div class="col-md-3">
-                <div class="input-group">
+                <label class="form-label">Tìm kiếm</label><div class="input-group">
                     <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
                     <input type="text" name="keyword" value="${paramKeyword}" class="form-control" placeholder="Tìm tên linh kiện, mã SKU...">
                 </div>
@@ -53,7 +53,7 @@ html.gz-modal-scroll-locked, body.gz-modal-scroll-locked { overflow: hidden !imp
 
             <!-- Lọc theo Danh mục -->
             <div class="col-md-2">
-                <select name="categoryId" class="form-select">
+                <label class="form-label">Danh mục</label><select name="categoryId" class="form-select">
                     <option value="">-- Tất cả danh mục --</option>
                     <c:forEach var="cat" items="${categories}">
                         <option value="${cat.categoryId}" ${paramCategoryId == cat.categoryId ? 'selected' : ''}>
@@ -65,7 +65,7 @@ html.gz-modal-scroll-locked, body.gz-modal-scroll-locked { overflow: hidden !imp
 
             <!-- Lọc theo Thương hiệu -->
             <div class="col-md-2">
-                <select name="brandId" id="filterBrand" class="form-select">
+                <label class="form-label">Thương hiệu</label><select name="brandId" id="filterBrand" class="form-select">
                     <option value="">-- Tất cả thương hiệu --</option>
                     <c:forEach var="brand" items="${brands}">
                         <option value="${brand.brandId}" ${paramBrandId == brand.brandId ? 'selected' : ''}>
@@ -77,7 +77,7 @@ html.gz-modal-scroll-locked, body.gz-modal-scroll-locked { overflow: hidden !imp
 
             <!-- Lọc theo Dòng sản phẩm -->
             <div class="col-md-3">
-                <select name="seriesId" id="filterSeries" class="form-select">
+                <label class="form-label">Dòng sản phẩm</label><select name="seriesId" id="filterSeries" class="form-select">
                     <option value="">-- Tất cả dòng sản phẩm --</option>
                     <c:forEach var="series" items="${seriesList}">
                         <c:if test="${series.status == 'ACTIVE'}">
@@ -144,7 +144,7 @@ html.gz-modal-scroll-locked, body.gz-modal-scroll-locked { overflow: hidden !imp
                             <td><code>${p.productCode}</code></td>
                             <td class="fw-bold">${p.partName}</td>
                             <td class="text-danger fw-semibold">
-                                <fmt:formatNumber value="${p.salePrice != null ? p.salePrice : p.basePrice}" type="currency" currencySymbol="₫" maxFractionDigits="0"/>
+                                <fmt:formatNumber value="${p.salePrice != null ? p.salePrice : p.basePrice}" maxFractionDigits="0" type="number"/> ₫
                             </td>
                             <td class="text-center">
                                 <c:set var="availableQty" value="${availableStockByPart[p.partId]}"/>
@@ -270,11 +270,7 @@ html.gz-modal-scroll-locked, body.gz-modal-scroll-locked { overflow: hidden !imp
                             <label class="form-label fw-semibold">Giá gốc (VNĐ)</label>
                             <input type="text" data-money name="basePrice" class="form-control" required placeholder="VD: 2.500.000">
                         </div>
-                        <div class="col-md-4">
-                            <label class="form-label fw-semibold">Giá khuyến mãi (Nếu có)</label>
-                            <input type="text" data-money name="salePrice" class="form-control" placeholder="Nhỏ hơn giá gốc">
-                        </div>
-                        <div class="col-md-4">
+                                                <div class="col-md-4">
                             <label class="form-label fw-semibold">Bảo hành (Tháng)</label>
                             <input type="number" name="warrantyMonths" class="form-control" value="12" required min="0">
                         </div>
@@ -353,11 +349,7 @@ html.gz-modal-scroll-locked, body.gz-modal-scroll-locked { overflow: hidden !imp
                             <label class="form-label fw-semibold">Giá gốc (VNĐ)</label>
                             <input type="text" data-money name="basePrice" id="editBase" class="form-control" required>
                         </div>
-                        <div class="col-md-4">
-                            <label class="form-label fw-semibold">Giá khuyến mãi (Nếu có)</label>
-                            <input type="text" data-money name="salePrice" id="editSale" class="form-control" placeholder="Nhỏ hơn giá gốc">
-                        </div>
-                        <div class="col-md-4">
+                                                <div class="col-md-4">
                             <label class="form-label fw-semibold">Bảo hành (Tháng)</label>
                             <input type="number" name="warrantyMonths" id="editWarranty" class="form-control" required min="0">
                         </div>
@@ -748,7 +740,6 @@ html.gz-modal-scroll-locked, body.gz-modal-scroll-locked { overflow: hidden !imp
             document.getElementById('editCode').value = d.code;
             document.getElementById('editName').value = d.name;
             document.getElementById('editBase').value = window.gzFormatMoney ? window.gzFormatMoney(d.base) : d.base;
-            document.getElementById('editSale').value = window.gzFormatMoney ? window.gzFormatMoney(d.sale) : d.sale;
             document.getElementById('editWarranty').value = d.warranty;
             document.getElementById('editDesc').value = d.desc || '';
             toggleEditSpecSection();
@@ -829,49 +820,5 @@ html.gz-modal-scroll-locked, body.gz-modal-scroll-locked { overflow: hidden !imp
         if(saved){html.style.overflow=saved.html;body.style.overflow=saved.body;saved=null;}
     },true);
 })();</script>
-<script>
-(function () {
-    function amount(input) {
-        var digits = String(input && input.value || '').replace(/\D/g, '');
-        return digits ? Number(digits) : 0;
-    }
-    function validateSale(form, showMessage) {
-        if (!form || !form.querySelector) return true;
-        var base = form.querySelector('input[name="basePrice"]');
-        var sale = form.querySelector('input[name="salePrice"]');
-        if (!base || !sale) return true;
-        var raw = String(sale.value || '').trim(), baseValue = amount(base), saleValue = amount(sale);
-        var message = raw && (!baseValue || saleValue <= 0 || saleValue >= baseValue)
-            ? 'Giá khuyến mãi phải lớn hơn 0 và nhỏ hơn giá niêm yết.' : '';
-        sale.setCustomValidity(message);
-        sale.classList.toggle('is-invalid', !!message);
-        var feedback = sale.parentElement && sale.parentElement.querySelector('[data-sale-price-error]');
-        if (message && !feedback) {
-            feedback = document.createElement('div');
-            feedback.className = 'invalid-feedback d-block';
-            feedback.setAttribute('data-sale-price-error', '1');
-            sale.insertAdjacentElement('afterend', feedback);
-        }
-        if (feedback) { feedback.textContent = message; feedback.hidden = !message; }
-        if (message && showMessage) sale.reportValidity();
-        return !message;
-    }
-    // Capture/delegation also covers fields inside the Bootstrap edit modal.
-    document.addEventListener('input', function (event) {
-        if (event.target.matches('input[name="basePrice"],input[name="salePrice"]')) validateSale(event.target.form, false);
-    }, true);
-    document.addEventListener('change', function (event) {
-        if (event.target.matches('input[name="basePrice"],input[name="salePrice"]')) validateSale(event.target.form, false);
-    }, true);
-    document.addEventListener('submit', function (event) {
-        if (!validateSale(event.target, false)) {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            var sale = event.target.querySelector('input[name="salePrice"]');
-            if (sale) sale.reportValidity();
-        }
-    }, true);
-    document.querySelectorAll('form').forEach(function (form) { validateSale(form, false); });
-})();
-</script>
+
 <jsp:include page="/views/components/footer.jsp" />

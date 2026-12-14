@@ -46,6 +46,7 @@
 <c:if test="${reviewType == 'product'}">
 <div class="card shadow-sm border-0 rounded-4">
     <div class="card-body p-4">
+<form method="GET" action="${pageContext.request.contextPath}/admin/reviews" class="gz-filterbar gz-admin-filterbar mb-3"><input type="hidden" name="type" value="product"><div class="gz-filter-field gz-filter-search"><label class="form-label small fw-semibold mb-1">Tìm kiếm</label><input class="form-control" type="search" name="keyword" value="<c:out value='${filterKeyword}'/>" placeholder="Mã, sản phẩm, khách hàng, nội dung..."></div><div class="gz-filter-field"><label class="form-label small fw-semibold mb-1">Trạng thái</label><select class="form-select" name="status"><option value="">Tất cả</option><option value="VISIBLE" ${filterStatus == 'VISIBLE' ? 'selected' : ''}>Hiển thị</option><option value="HIDDEN" ${filterStatus == 'HIDDEN' ? 'selected' : ''}>Đã ẩn</option></select></div><div class="gz-filter-field"><label class="form-label small fw-semibold mb-1">Từ ngày</label><input class="form-control" type="date" name="from" value="${filterFrom}"></div><div class="gz-filter-field"><label class="form-label small fw-semibold mb-1">Đến ngày</label><input class="form-control" type="date" name="to" value="${filterTo}"></div><div class="gz-filter-actions"><button class="btn btn-primary" type="submit"><i class="fas fa-filter me-1"></i>Lọc</button><a class="btn btn-outline-secondary" href="${pageContext.request.contextPath}/admin/reviews?type=product" title="Làm mới"><i class="fas fa-rotate"></i></a></div></form>
         <div class="table-responsive">
             <table class="table table-hover align-middle">
                 <thead class="table-light">
@@ -126,7 +127,7 @@
                 </tbody>
             </table>
         </div>
-        <jsp:include page="/views/components/pagination.jsp"><jsp:param name="url" value="/admin/reviews"/></jsp:include>
+        <jsp:include page="/views/components/pagination.jsp"><jsp:param name="url" value="${paginationUrl}"/></jsp:include>
     </div>
 </div>
 
@@ -193,6 +194,7 @@
 <c:if test="${reviewType == 'assembly' or reviewType == 'build'}">
 <div class="card shadow-sm border-0 rounded-4">
     <div class="card-body p-4">
+<form method="GET" action="${pageContext.request.contextPath}/admin/reviews" class="gz-filterbar gz-admin-filterbar mb-3"><input type="hidden" name="type" value="${reviewType}"><div class="gz-filter-field gz-filter-search"><label class="form-label small fw-semibold mb-1">Tìm kiếm</label><input class="form-control" type="search" name="keyword" value="<c:out value='${filterKeyword}'/>" placeholder="Mã, tên cấu hình/đơn lắp ráp, khách, nội dung..."></div><div class="gz-filter-field"><label class="form-label small fw-semibold mb-1">Từ ngày</label><input class="form-control" type="date" name="from" value="${filterFrom}"></div><div class="gz-filter-field"><label class="form-label small fw-semibold mb-1">Đến ngày</label><input class="form-control" type="date" name="to" value="${filterTo}"></div><div class="gz-filter-actions"><button class="btn btn-primary" type="submit"><i class="fas fa-filter me-1"></i>Lọc</button><a class="btn btn-outline-secondary" href="${pageContext.request.contextPath}/admin/reviews?type=${reviewType}" title="Làm mới"><i class="fas fa-rotate"></i></a></div></form>
         <h5 class="fw-bold mb-3">${reviewType == 'assembly' ? 'Đánh giá dịch vụ lắp ráp' : 'Đánh giá cấu hình PC đã lưu'}</h5>
         <div class="table-responsive">
             <table class="table table-hover align-middle">

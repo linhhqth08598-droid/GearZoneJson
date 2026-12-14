@@ -16,6 +16,8 @@ import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 import khanhnb08894.dao.BrandsDAO;
 import khanhnb08894.dao.CategoriesDAO;
 import khanhnb08894.dao.PartMediaDAO;
@@ -62,6 +64,15 @@ public class ProductServlet extends HttpServlet {
                     request.setAttribute("generalSpecs", productService.getGeneralSpec(partId));
                     request.setAttribute("techSpecs", productService.getTechSpecs(partId));
                     request.setAttribute("availableStock", new khanhnb08894.service.InventoryService().getAvailable(partId));
+                    try {
+                        dungntth08581.service.PromotionService.DiscountedPart bestDiscount = null;
+                        for (dungntth08581.service.PromotionService.DiscountedPart candidate
+                                : new dungntth08581.service.PromotionService().discountedParts(Integer.MAX_VALUE)) {
+                            if (candidate.getPartId() == partId && candidate.getSalePrice() > 0 && candidate.getSalePrice() < candidate.getPrice()
+                                    && (bestDiscount == null || candidate.getSalePrice() < bestDiscount.getSalePrice())) bestDiscount = candidate;
+                        }
+                        if (bestDiscount != null) { request.setAttribute("automaticPromoPrice", bestDiscount.getSalePrice()); request.setAttribute("automaticPromoName", bestDiscount.getPromotionName()); }
+                    } catch (Exception promoError) { getServletContext().log("[ProductServlet] detail promotion lookup unavailable", promoError); }
 
                     String ogDesc = part.getDescription();
                     if (ogDesc == null || ogDesc.trim().isEmpty()) {
@@ -133,6 +144,7 @@ public class ProductServlet extends HttpServlet {
             request.setAttribute("filterError", filterValidationError);
             Integer categoryId = parsePosInt(request.getParameter("categoryId"));
             Integer brandId = parsePosInt(request.getParameter("brandId"));
+            Integer seriesId = parsePosInt(request.getParameter("seriesId"));
             Double minPrice = parsePriceFilter(request.getParameter("minPrice"));
             Double maxPrice = parsePriceFilter(request.getParameter("maxPrice"));
             String kw = request.getParameter("q");
@@ -168,42 +180,125 @@ public class ProductServlet extends HttpServlet {
                     minBaseClockGhz, minBoostClockGhz, minRamBusMhz, minGamingScore,
                     maxVgaTgpWatts, minStorageGb, storageInterface, minPsuWattage,
                     caseSize, coolerType, sortBy);
+            if (seriesId != null) {
+                final int selectedSeriesId = seriesId;
+                filtered.removeIf(part -> part.getSeriesId() == null || part.getSeriesId().intValue() != selectedSeriesId);
+            }
             if (filterValidationError != null) filtered = new java.util.ArrayList<>();
 
             Integer pageSizeParam = parsePosInt(request.getParameter("pageSize"));
-            int pageSize = pageSizeParam != null ? Math.min(pageSizeParam, 100) : Constants.DEFAULT_PAGE_SIZE;
+            int pageSize = pageSizeParam != null ? Math.min(pageSizeParam, 100) : 40;
             PaginationUtil pagination = new PaginationUtil(request.getParameter("page"), pageSize, filtered.size());
             List<Parts> pageParts = pagination.slice(filtered);
 
-            request.setAttribute("categories", categoriesDAO.getAll());
+            List<fourSome.model.Categories> categories = categoriesDAO.getAll();
+            categories.removeIf(category -> !"ACTIVE".equalsIgnoreCase(category.getStatus()));
+            Map<Integer, String> categoryNames = new HashMap<>();
+            for (fourSome.model.Categories category : categories) {
+                if (category.getCategoryId() != null) categoryNames.put(category.getCategoryId(), category.getCategoryName());
+            }
+            List<fourSome.model.ProductSeries> allSeries = new khanhnb08894.dao.ProductSeriesDAO().getAll();
+            List<fourSome.model.ProductSeries> seriesList = new java.util.ArrayList<>();
+            for (fourSome.model.ProductSeries series : allSeries) {
+                if ("ACTIVE".equalsIgnoreCase(series.getStatus())) seriesList.add(series);
+            }
+            Map<Integer, Integer> availableStockByPart = new HashMap<>();
+            try {
+                for (com.google.gson.JsonElement element : JsonTableAccess.rows("inventory")) {
+                    if (element == null || !element.isJsonObject()) continue;
+                    com.google.gson.JsonObject row = element.getAsJsonObject();
+                    if (!row.has("part_id") || row.get("part_id").isJsonNull()) continue;
+                    int id = row.get("part_id").getAsInt();
+                    int stock = row.has("stock_quantity") && !row.get("stock_quantity").isJsonNull() ? row.get("stock_quantity").getAsInt() : 0;
+                    int reserved = row.has("reserved_quantity") && !row.get("reserved_quantity").isJsonNull() ? row.get("reserved_quantity").getAsInt() : 0;
+                    int damaged = row.has("damaged_quantity") && !row.get("damaged_quantity").isJsonNull() ? row.get("damaged_quantity").getAsInt() : 0;
+                    availableStockByPart.put(id, Math.max(0, stock - reserved - damaged));
+                }
+            } catch (Exception ex) { getServletContext().log("[ProductServlet] inventory JSON unavailable", ex); }
+            Map<Integer, Double> promoSalePriceByPart = new HashMap<>();
+            Map<Integer, String> promoNameByPart = new HashMap<>();
+            Map<Integer, String> promoTypeByPart = new HashMap<>();
+            Map<Integer, String> promoCodeByPart = new HashMap<>();
+            try {
+                Map<Integer, dungntth08581.service.PromotionService.DiscountedPart> promoBest = new HashMap<>();
+                for (dungntth08581.service.PromotionService.DiscountedPart discount
+                        : new dungntth08581.service.PromotionService().discountedParts(Integer.MAX_VALUE)) {
+                    dungntth08581.service.PromotionService.DiscountedPart current = promoBest.get(discount.getPartId());
+                    if (current == null || discount.getSalePrice() < current.getSalePrice()) promoBest.put(discount.getPartId(), discount);
+                }
+                for (Map.Entry<Integer, dungntth08581.service.PromotionService.DiscountedPart> entry : promoBest.entrySet()) {
+                    promoSalePriceByPart.put(entry.getKey(), entry.getValue().getSalePrice());
+                    promoNameByPart.put(entry.getKey(), entry.getValue().getPromotionName());
+                    promoTypeByPart.put(entry.getKey(), entry.getValue().getDiscountKind());
+                    promoCodeByPart.put(entry.getKey(), entry.getValue().getDiscountCode());
+                }
+            } catch (Exception ex) { getServletContext().log("[ProductServlet] promotion/coupon price preview unavailable", ex); }
+            request.setAttribute("promoSalePriceByPart", promoSalePriceByPart);
+            request.setAttribute("promoNameByPart", promoNameByPart);
+            request.setAttribute("promoTypeByPart", promoTypeByPart);
+            request.setAttribute("promoCodeByPart", promoCodeByPart);
+            Map<Integer, String> cardDisplayPriceTextByPart = new HashMap<>();
+            Map<Integer, String> cardBasePriceTextByPart = new HashMap<>();
+            Map<Integer, String> cardDiscountPercentByPart = new HashMap<>();
+            for (Parts part : pageParts) {
+                double base = part.getBasePrice() == null ? 0d : part.getBasePrice();
+                double effective = base;
+                if (part.getSalePrice() != null && part.getSalePrice() > 0 && part.getSalePrice() < effective) effective = part.getSalePrice();
+                Double preview = promoSalePriceByPart.get(part.getPartId());
+                if (preview != null && preview > 0 && preview < effective) effective = preview;
+                cardDisplayPriceTextByPart.put(part.getPartId(), String.format(java.util.Locale.US, "%,.0f", effective).replace(",", "."));
+                cardBasePriceTextByPart.put(part.getPartId(), String.format(java.util.Locale.US, "%,.0f", base).replace(",", "."));
+                if (base > effective && base > 0) cardDiscountPercentByPart.put(part.getPartId(),
+                        String.format(java.util.Locale.US, "%.0f", (base - effective) * 100d / base));
+            }
+            request.setAttribute("cardDisplayPriceTextByPart", cardDisplayPriceTextByPart);
+            request.setAttribute("cardBasePriceTextByPart", cardBasePriceTextByPart);
+            request.setAttribute("cardDiscountPercentByPart", cardDiscountPercentByPart);
+            dungntth08581.service.PromotionService couponService = new dungntth08581.service.PromotionService();
+            java.sql.Date couponToday = new java.sql.Date(System.currentTimeMillis());
+            List<dungntth08581.service.PromotionService.CouponRow> activeCardCoupons = new java.util.ArrayList<>();
+            for (dungntth08581.service.PromotionService.CouponRow coupon : couponService.listCoupons()) {
+                if (!"ACTIVE".equalsIgnoreCase(coupon.status)) continue;
+                if (coupon.startDate != null && coupon.startDate.after(couponToday)) continue;
+                if (coupon.endDate != null && coupon.endDate.before(couponToday)) continue;
+                if (coupon.usageLimit > 0 && coupon.usedCount >= coupon.usageLimit) continue;
+                activeCardCoupons.add(coupon);
+            }
+            request.setAttribute("homeCouponCards", activeCardCoupons);
+            request.setAttribute("homeCoupons", activeCardCoupons.size() > 6 ? activeCardCoupons.subList(0, 6) : activeCardCoupons);
+            request.setAttribute("categories", categories);
+            request.setAttribute("categoryNames", categoryNames);
             request.setAttribute("brands", brandsDAO.getAll());
+            request.setAttribute("seriesList", seriesList);
+            request.setAttribute("availableStockByPart", availableStockByPart);
             request.setAttribute("parts", pageParts);
             request.setAttribute("totalFiltered", filtered.size());
             request.setAttribute("currentPage", pagination.getCurrentPage());
             request.setAttribute("totalPages", pagination.getTotalPages());
             request.setAttribute("paginationBaseUrl", buildPaginationBaseUrl(
                     request.getContextPath() + "/product",
-                    categoryId, brandId, minPrice, maxPrice, kw,
+                    categoryId, brandId, seriesId, minPrice, maxPrice, kw,
                     inStockOnly, saleOnly, minRating, socket, chipset,
                     ramDdr, ramCapacityGb, minVramGb, minCores, minThreads,
                     minBaseClockGhz, minBoostClockGhz, minRamBusMhz, minGamingScore,
                     maxVgaTgpWatts, minStorageGb, storageInterface, minPsuWattage,
-                    caseSize, coolerType, sortBy));
+                    caseSize, coolerType, sortBy, pageSize));
             request.setAttribute("specSummaries", specService.getSummaries());
             request.getRequestDispatcher("/views/khanhnb08894/product/list.jsp").forward(request, response);
         }
     }
 
     private String buildPaginationBaseUrl(
-            String base, Integer categoryId, Integer brandId, Double minPrice, Double maxPrice,
+            String base, Integer categoryId, Integer brandId, Integer seriesId, Double minPrice, Double maxPrice,
             String kw, boolean inStockOnly, boolean saleOnly, Double minRating,
             String socket, String chipset, String ramDdr, Integer ramCapacityGb, Integer minVramGb,
             Integer minCores, Integer minThreads, Double minBaseClockGhz, Double minBoostClockGhz,
             Integer minRamBusMhz, Integer minGamingScore, Integer maxVgaTgpWatts, Integer minStorageGb,
-            String storageInterface, Integer minPsuWattage, String caseSize, String coolerType, String sortBy) {
+            String storageInterface, Integer minPsuWattage, String caseSize, String coolerType, String sortBy, int pageSize) {
         StringBuilder sb = new StringBuilder(base).append("?");
         appendParam(sb, "categoryId", categoryId);
         appendParam(sb, "brandId", brandId);
+        appendParam(sb, "seriesId", seriesId);
         appendParam(sb, "minPrice", minPrice);
         appendParam(sb, "maxPrice", maxPrice);
         appendParam(sb, "q", trimOrNull(kw));
@@ -232,6 +327,7 @@ public class ProductServlet extends HttpServlet {
         appendParam(sb, "caseSize", caseSize);
         appendParam(sb, "coolerType", coolerType);
         appendParam(sb, "sort", sortBy);
+        appendParam(sb, "pageSize", pageSize);
         if (sb.charAt(sb.length() - 1) == '?') {
             sb.append("page=");
         } else {

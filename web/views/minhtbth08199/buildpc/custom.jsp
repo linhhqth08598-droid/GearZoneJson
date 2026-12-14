@@ -404,7 +404,7 @@
         loadCost();
         render()
     }
-    // UC 93, 129, 130, 165, 166, 167, 169: gợi ý linh kiện thay thế (rẻ hơn / mạnh hơn trong ngân sách dư / sửa lỗi tương thích)
+
     let altModal = null, altSlot = null, altCurrent = null;
     function openAlt(s, item) {
         altSlot = s;
@@ -483,7 +483,7 @@
             nt.classList.remove('d-none');
         }
     }
-    // UC 100 + UC 170: tổng chi phí = linh kiện - khuyến mãi - combo + phí lắp ráp (server tính lại từ DB)
+
     async function loadCost() {
         const box = document.getElementById('costBreakdown');
         if (!box)
@@ -515,7 +515,7 @@
             box.textContent = 'Không tính được chi phí: ' + e.message;
         }
     }
-    
+
     //=============================================================================================================================================
     async function loadState() {
         try {
@@ -527,7 +527,7 @@
         }
     }
     //=============================================================================================================================================
-    
+
     function openPicker(s) {
         activeSlot = s;
         if (searchTimer)
@@ -552,7 +552,7 @@
             p.classList.remove('show')
         }
     }
-    
+
     //=============================================================================================================================================
     async function loadParts() {
         if (!activeSlot)
@@ -598,7 +598,7 @@
                 l.replaceChildren(el('div', 'alert alert-danger mb-0', e.message))
         }
     }
-    
+
     //=============================================================================================================================================
     async function choose(id, q) {
         try {

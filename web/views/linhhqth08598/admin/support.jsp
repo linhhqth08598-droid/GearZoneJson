@@ -10,6 +10,11 @@
     <h1 class="h2"><i class="fas fa-headset me-2"></i>Hỗ trợ Khách hàng</h1>
 </div>
 
+<ul class="nav nav-tabs mb-3" id="supportAdminTabs" role="tablist">
+<li class="nav-item"><button id="support-requests-tab" class="nav-link ${activeTab != 'contact' ? 'active' : ''}" data-bs-toggle="tab" data-bs-target="#support-requests-pane" type="button" role="tab">Y&#234;u c&#7847;u h&#7895; tr&#7907;</button></li>
+<li class="nav-item"><button id="support-contact-tab" class="nav-link ${activeTab == 'contact' ? 'active' : ''}" data-bs-toggle="tab" data-bs-target="#support-contact-pane" type="button" role="tab">Th&#244;ng tin li&#234;n h&#7879;</button></li>
+</ul>
+
 <c:if test="${not empty sessionScope.message}">
     <div class="alert alert-success alert-dismissible fade show" role="alert">
         <i class="fas fa-check-circle me-1"></i> ${sessionScope.message}
@@ -24,11 +29,14 @@
     </div>
     <c:remove var="error" scope="session"/>
 </c:if>
+<div class="tab-content" id="supportAdminTabContent">
+<div class="tab-pane fade ${activeTab != 'contact' ? 'show active' : ''}" id="support-requests-pane">
 
 <div class="card shadow-sm border-0 rounded-4">
     <div class="card-body p-4">
+<form method="GET" action="${pageContext.request.contextPath}/admin/support" class="gz-filterbar gz-admin-filterbar mb-3"><div class="gz-filter-field gz-filter-search"><label class="form-label small fw-semibold mb-1">Tìm kiếm</label><input class="form-control" type="search" name="keyword" value="<c:out value='${filterKeyword}'/>" placeholder="Mã ticket, tên/ID khách hàng, tiêu đề..."></div><div class="gz-filter-field"><label class="form-label small fw-semibold mb-1">Loại yêu cầu</label><select class="form-select" name="type"><option value="">Tất cả</option><c:forEach var="entry" items="${ticketTypeLabels}"><option value="${entry.key}" ${filterType == entry.key ? 'selected' : ''}><c:out value="${entry.value}"/></option></c:forEach></select></div><div class="gz-filter-field"><label class="form-label small fw-semibold mb-1">Trạng thái</label><select class="form-select" name="status"><option value="">Tất cả</option><option value="OPEN" ${filterStatus == 'OPEN' ? 'selected' : ''}>Mới</option><option value="IN_PROGRESS" ${filterStatus == 'IN_PROGRESS' ? 'selected' : ''}>Đang xử lý</option><option value="RESOLVED" ${filterStatus == 'RESOLVED' ? 'selected' : ''}>Đã giải quyết</option><option value="CLOSED" ${filterStatus == 'CLOSED' ? 'selected' : ''}>Đã đóng</option></select></div><div class="gz-filter-field"><label class="form-label small fw-semibold mb-1">Từ ngày</label><input class="form-control" type="date" name="from" value="${filterFrom}"></div><div class="gz-filter-field"><label class="form-label small fw-semibold mb-1">Đến ngày</label><input class="form-control" type="date" name="to" value="${filterTo}"></div><div class="gz-filter-actions"><button class="btn btn-primary" type="submit"><i class="fas fa-filter me-1"></i>Lọc</button><a class="btn btn-outline-secondary" href="${pageContext.request.contextPath}/admin/support" title="Làm mới"><i class="fas fa-rotate"></i></a></div></form>
         <div class="table-responsive">
-            <table class="table table-hover align-middle">
+            <table class="table table-hover align-middle gz-support-table">
                 <thead class="table-light">
                     <tr>
                         <th>Mã Ticket</th>
@@ -44,12 +52,9 @@
                     <c:forEach var="t" items="${ticketsList}">
                         <tr>
                             <td><strong>#${t.ticketCode}</strong></td>
-                            <td>
-                                <div class="fw-bold">${t.userId}</div>
-                                <!-- Nếu có join full_name thì hiển thị -->
-                            </td>
+                            <td class="gz-support-customer"><div class="fw-semibold"><c:choose><c:when test="${not empty ticketCustomerNames[t.userId]}"><c:out value="${ticketCustomerNames[t.userId]}"/></c:when><c:otherwise>Khách hàng #${t.userId}</c:otherwise></c:choose></div><div class="small text-muted">ID #${t.userId}</div></td>
                             <td class="text-wrap" style="max-width: 200px;"><c:out value='${t.subject}'/></td>
-                            <td><span class="badge bg-info text-dark">${t.ticketType}</span></td>
+                            <td><span class="badge bg-info text-dark gz-ticket-type"><c:out value="${not empty ticketTypeLabels[t.ticketType] ? ticketTypeLabels[t.ticketType] : t.ticketType}"/></span></td>
                             <td>
                                 <c:choose>
                                     <c:when test="${t.status == 'OPEN'}"><span class="badge bg-warning text-dark">Mới (Open)</span></c:when>
@@ -67,16 +72,18 @@
                         </tr>
 
                         <!-- Modal chi tiết Ticket (Đặt ngay trong vòng lặp để lấy đúng ID) -->
-                        
+
                     </c:forEach>
                 </tbody>
             </table>
         </div>
-        <jsp:include page="/views/components/pagination.jsp"><jsp:param name="url" value="/admin/support"/></jsp:include>
+        <jsp:include page="/views/components/pagination.jsp"><jsp:param name="url" value="${paginationUrl}"/></jsp:include>
     </div>
 </div>
 
 <!-- Cấu hình thông tin liên hệ hiển thị cho khách (lưu vào site_contact_info) -->
+</div>
+<div class="tab-pane fade ${activeTab == 'contact' ? 'show active' : ''}" id="support-contact-pane">
 <div class="card shadow-sm border-0 rounded-4 mt-4">
     <div class="card-body p-4">
         <h5 class="fw-bold mb-3"><i class="fas fa-address-book text-primary me-2"></i>Cấu hình thông tin liên hệ</h5>
@@ -179,7 +186,8 @@
         </form>
     </div>
 </div>
-
+</div>
+</div>
 <script>
     (function () {
         var container = document.getElementById('branchListContainer');
@@ -250,12 +258,12 @@
                                         </div>
                                         <div class="modal-body p-4">
                                             <input type="hidden" name="ticketId" value="${t.ticketId}">
-                                            
+
                                             <div class="mb-4">
                                                 <h6 class="fw-bold text-dark mb-2">Tiêu đề:</h6>
                                                 <p class="text-secondary mb-0"><c:out value='${t.subject}'/></p>
                                             </div>
-                                            
+
                                             <div class="mb-4">
                                                 <h6 class="fw-bold text-dark mb-2">Nội dung:</h6>
                                                 <div class="bg-light p-3 rounded border" style="white-space: pre-wrap;"><c:out value='${t.content}'/></div>
@@ -306,8 +314,7 @@
                                                 </div>
                                                 <div class="col-md-6">
                                                     <h6 class="fw-bold text-dark mb-2">Nhân viên tiếp nhận (ID):</h6>
-                                                    <input type="number" name="assignedStaffId" class="form-control" min="1"
-                                                           value="<c:out value='${t.assignedStaffId}'/>" placeholder="Để trống nếu tự gán khi xử lý">
+                                                     <select name="assignedStaffId" class="form-select"><option value="">Chưa phân công / tự gán khi xử lý</option><c:forEach var="staff" items="${cskhStaff}"><option value="${staff.id}" ${t.assignedStaffId == staff.id ? 'selected' : ''}><c:out value="${staff.name}"/> — ID #${staff.id}</option></c:forEach></select>
                                                 </div>
                                             </div>
                                         </div>
@@ -321,4 +328,5 @@
                         </div>
 </c:forEach>
 
+<style>.gz-support-table{width:100%;table-layout:fixed}.gz-support-table th:nth-child(1){width:12%}.gz-support-table th:nth-child(2){width:16%}.gz-support-table th:nth-child(3){width:24%}.gz-support-table th:nth-child(4){width:13%}.gz-support-table th:nth-child(5){width:12%}.gz-support-table th:nth-child(6){width:14%}.gz-support-table th:nth-child(7){width:9%}.gz-support-table td.gz-support-customer{overflow-wrap:anywhere}.gz-support-table td:nth-child(3){overflow-wrap:anywhere}</style>
 <jsp:include page="/views/components/footer.jsp" />

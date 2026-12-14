@@ -166,7 +166,7 @@
                             </tr>
                         </c:forEach>
                         <c:if test="${empty budgetTiers}">
-                            <tr><td colspan="11" class="text-center text-muted py-4">Chưa có khung ngân sách nào. Hãy chạy file <code>GearZone_UC343_budget_tier_rules.sql</code> nếu bảng chưa được tạo.</td></tr>
+                            <tr><td colspan="11" class="text-center text-muted py-4">Chưa có khung ngân sách nào. Hãy chạy file <code>GearZone_budget_tier_rules.sql</code> nếu bảng chưa được tạo.</td></tr>
                         </c:if>
                     </tbody>
                 </table>
@@ -271,7 +271,7 @@
     </div>
 </div>
 
-<!-- Modal: khung ngân sách (UC 343) -->
+
 <div class="modal fade" id="budgetModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content border-0 shadow-lg rounded-4">
@@ -394,7 +394,7 @@
         });
     });
 
-    // UC 343: hiện tổng tỉ lệ phân bổ, đỏ nếu khác 100
+
     function updateBudgetSum() {
         var sum = 0;
         document.querySelectorAll('.js-pct').forEach(function (i) { sum += parseInt(i.value) || 0; });

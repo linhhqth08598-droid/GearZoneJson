@@ -13,6 +13,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 
+@jakarta.servlet.annotation.MultipartConfig(maxFileSize=2L*1024*1024,maxRequestSize=3L*1024*1024)
 @WebServlet(name = "AdminCatalogServlet", urlPatterns = {"/admin/catalog"})
 public class AdminCatalogServlet extends HttpServlet {
 
@@ -54,6 +55,12 @@ public class AdminCatalogServlet extends HttpServlet {
                 String brandName = request.getParameter("brandName");
                 String country = request.getParameter("country");
                 String logoUrl = request.getParameter("logoUrl");
+                jakarta.servlet.http.Part logoFile = request.getPart("logoFile");
+                if (logoFile != null && logoFile.getSize() > 0) {
+                    String mime = logoFile.getContentType();
+                    if (mime == null || !java.util.Set.of("image/jpeg","image/png","image/webp","image/gif").contains(mime.toLowerCase(java.util.Locale.ROOT))) throw new IllegalArgumentException("Invalid brand logo image type.");
+                    logoUrl = fourSome.util.ImageStorageService.upload("brand", logoFile.getInputStream().readAllBytes(), mime);
+                }
                 boolean isEdit = brandId > 0;
 
                 Brands brand = new Brands();

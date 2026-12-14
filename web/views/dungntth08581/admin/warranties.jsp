@@ -10,7 +10,7 @@
 <style>
 .warranty-claims-table{table-layout:fixed;width:100%}.warranty-claims-table th,.warranty-claims-table td{vertical-align:middle}.warranty-fault-summary{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.warranty-claims-table .warranty-actions{width:112px;white-space:nowrap}.warranty-claims-table .warranty-status{width:130px}.warranty-claims-table .warranty-fault{width:22%}.warranty-claims-table .warranty-part{width:23%}.warranty-claims-table .warranty-customer{width:15%}
 .gz-warranty-toast{position:fixed;top:84px;right:24px;z-index:1090;display:flex;align-items:center;gap:12px;max-width:min(440px,calc(100vw - 32px));padding:14px 18px;border-radius:14px;box-shadow:0 12px 34px rgba(15,23,42,.2);background:#fff;border-left:5px solid #198754;transition:opacity .25s ease,transform .25s ease}.gz-warranty-toast.error{border-left-color:#dc3545}.gz-warranty-toast.is-hidden{opacity:0;transform:translateY(-8px);pointer-events:none}.gz-warranty-toast .toast-message{flex:1;overflow-wrap:anywhere}.gz-warranty-toast .toast-close{border:0;background:transparent;font-size:1.2rem;line-height:1;color:#64748b}
-</style>
+.warranty-issued-table{width:100%;table-layout:fixed}.warranty-issued-table th:nth-child(1){width:17%}.warranty-issued-table th:nth-child(2){width:18%}.warranty-issued-table th:nth-child(3){width:23%}.warranty-issued-table th:nth-child(4){width:12%}.warranty-issued-table th:nth-child(5){width:17%}.warranty-issued-table th:nth-child(6){width:13%}.warranty-issued-table td{overflow-wrap:anywhere}</style>
 <div class="container-fluid">
     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
         <h3 class="fw-bold mb-0"><i class="fas fa-shield-halved text-primary me-2"></i>Quản lý Bảo hành</h3>
@@ -37,12 +37,12 @@
         <c:remove var="error" scope="session"/>
     </c:if>
 
-    <!-- Thanh công cụ nhanh: UC 271 (Hạn BH theo danh mục) & UC 272 (Phát hành phiếu BH cho đơn hàng) -->
+
     <div class="row g-3 mb-4">
         <div class="col-lg-6">
             <div class="card border-0 shadow-sm rounded-4 h-100">
                 <div class="card-body p-3">
-                    <h6 class="fw-bold mb-2"><i class="fas fa-calendar-check text-primary me-1"></i>Thiết lập hạn bảo hành theo danh mục (UC 271)</h6>
+                    <h6 class="fw-bold mb-2"><i class="fas fa-calendar-check text-primary me-1"></i>Thiết lập hạn bảo hành theo danh mục</h6>
                     <form method="POST" action="${pageContext.request.contextPath}/admin/warranty" class="d-flex gap-2 flex-wrap">
                         <input type="hidden" name="action" value="setCategoryPolicy">
                         <input type="hidden" name="statusFilter" value="${status}">
@@ -61,7 +61,7 @@
         <div class="col-lg-6">
             <div class="card border-0 shadow-sm rounded-4 h-100">
                 <div class="card-body p-3">
-                    <h6 class="fw-bold mb-2"><i class="fas fa-file-circle-plus text-success me-1"></i>Phát hành phiếu bảo hành điện tử theo Đơn hàng (UC 272)</h6>
+                    <h6 class="fw-bold mb-2"><i class="fas fa-file-circle-plus text-success me-1"></i>Phát hành phiếu bảo hành điện tử theo Đơn hàng</h6>
                     <form method="POST" action="${pageContext.request.contextPath}/admin/warranty" class="d-flex gap-2">
                         <input type="hidden" name="action" value="issueOrder">
                         <input type="hidden" name="statusFilter" value="${status}">
@@ -103,7 +103,7 @@
         </div>
     </div>
 
-    <form method="GET" action="${pageContext.request.contextPath}/admin/warranty" id="warrantyFilterForm" class="card border-0 shadow-sm rounded-4 mb-3">
+    <form method="GET" action="${pageContext.request.contextPath}/admin/warranty" id="warrantyFilterForm" class="gz-filterbar card border-0 shadow-sm rounded-4 mb-3">
         <div class="card-body p-3">
             <input type="hidden" name="tab" id="warrantyFilterTab" value="${activeTab}">
             <div class="row g-2 align-items-end">
@@ -143,7 +143,7 @@
         </div>
         <div class="card-body p-3">
             <div class="table-responsive">
-                <table class="table table-hover align-middle">
+                <table class="table table-hover align-middle warranty-issued-table">
                     <thead class="table-light"><tr><th>Mã phiếu</th><th>Khách hàng</th><th>Linh kiện / Serial</th><th>Đơn hàng</th><th>Thời hạn</th><th>Trạng thái</th></tr></thead>
                     <tbody>
                         <c:forEach var="w" items="${issuedWarranties}">

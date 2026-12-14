@@ -481,60 +481,234 @@
         }
     })();
 
-    /* Global AJAX pagination: swap only the page content, retaining shell and scroll. */
+    /* Global table AJAX pagination: update only the selected table and its pager.
+       The address bar is intentionally immutable; pagination state stays in the DOM. */
     (function installAjaxPagination() {
-        var pending = false;
-        function contentRoot(doc) {
-            return doc.querySelector('main.admin-content') || doc.querySelector('.admin-content')
-                || doc.querySelector('main.flex-grow-1.w-100') || doc.querySelector('main');
+        var pendingByPager = new WeakMap();
+
+        function paginationRoot(control) {
+            var nav = control.closest('nav');
+            if (nav && (nav.querySelector('.pagination')
+                    || /pagination|phan\s*trang/i.test(nav.getAttribute('aria-label') || ''))) return nav;
+            return control.closest('.pagination, [data-pagination], .pagination-container');
         }
+
+        function allPaginationRoots(doc) {
+            var roots = [];
+            Array.prototype.forEach.call(doc.querySelectorAll('nav, .pagination, [data-pagination], .pagination-container'), function (node) {
+                var isPagerNav = node.matches('nav') && (node.querySelector('.pagination')
+                    || /pagination|phan\s*trang/i.test(node.getAttribute('aria-label') || ''));
+                var isPagerContainer = node.matches('.pagination, [data-pagination], .pagination-container');
+                if (!isPagerNav && !isPagerContainer) return;
+                if (node.matches('.pagination') && node.closest('nav')) return;
+                if (roots.indexOf(node) < 0) roots.push(node);
+            });
+            return roots;
+        }
+
+        function previousTable(doc, pager) {
+            var tables = Array.prototype.slice.call(doc.querySelectorAll('table'));
+            var preceding = tables.filter(function (table) {
+                return !!(pager.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_PRECEDING);
+            });
+            return preceding.length ? preceding[preceding.length - 1] : null;
+        }
+
+        function collectionCandidates(doc) {
+            return Array.prototype.slice.call(doc.querySelectorAll(
+                '.row, .list-group, [data-pagination-content], .product-grid, .order-history-list'
+            )).filter(function (node) {
+                return node.querySelectorAll('.card, .pcard, .product-card, .product-item, .gz-order-history-items').length >= 2
+                    || (node.matches('.list-group') && node.children.length >= 2);
+            });
+        }
+
+        function previousCollection(doc, pager) {
+            var node = pager.previousElementSibling;
+            for (var i = 0; node && i < 5; i++, node = node.previousElementSibling) {
+                if (node.matches('.row, .list-group, [data-pagination-content], .product-grid, .order-history-list')
+                        || node.querySelectorAll('.card, .product-card, .product-item').length >= 2) return node;
+            }
+            return null;
+        }
+
+        function normalizeTargetUrl(url) {
+            var context = (window.location.pathname.split('/')[1] || '').trim();
+            if (context) {
+                var duplicatePrefix = '/' + context + '/' + context + '/';
+                if (url.pathname.indexOf(duplicatePrefix) === 0) {
+                    url.pathname = url.pathname.replace(duplicatePrefix, '/' + context + '/');
+                }
+            }
+            return url;
+        }
+
+        function pageUrl(control, pager) {
+            var raw = control.getAttribute('href') || control.getAttribute('data-url')
+                || control.getAttribute('data-page-url') || control.getAttribute('formaction');
+            if (raw && raw !== '#') return normalizeTargetUrl(new URL(raw, window.location.href));
+
+            var page = control.getAttribute('data-page') || control.getAttribute('data-page-number');
+            var onclick = control.getAttribute('onclick') || '';
+            if (!page && onclick) {
+                var call = onclick.match(/\(([^)]*)\)/);
+                if (call) {
+                    var numericArgs = call[1].match(/\d+/g);
+                    if (numericArgs && numericArgs.length) page = numericArgs[numericArgs.length - 1];
+                }
+            }
+            var url = new URL(window.location.href);
+            if (page) {
+                var param = control.getAttribute('data-page-param') || pager.getAttribute('data-page-param') || 'page';
+                url.searchParams.set(param, page);
+                return normalizeTargetUrl(url);
+            }
+
+            var form = control.closest('form');
+            if (form) {
+                var action = form.getAttribute('action') || window.location.href;
+                url = new URL(action, window.location.href);
+                var named = control.name || control.getAttribute('name');
+                if (named && control.value) url.searchParams.set(named, control.value);
+                var pageInput = form.querySelector('input[name="page"],input[name="pageNo"],input[name="currentPage"]');
+                if (pageInput) url.searchParams.set(pageInput.name, pageInput.value);
+                return normalizeTargetUrl(url);
+            }
+            return null;
+        }
+
+        function findSummary(pager) {
+            var node = pager.nextElementSibling;
+            for (var i = 0; node && i < 3; i++, node = node.nextElementSibling) {
+                if (node.matches('.text-center.text-muted, .text-center.small, .small.text-muted')
+                        && /^Trang\s+\d+/i.test((node.textContent || '').trim())) return node;
+            }
+            return null;
+        }
+
         document.addEventListener('click', function (event) {
-            var link = event.target && event.target.closest ? event.target.closest('a.page-link, .pagination a') : null;
-            if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-            if (link.closest('.disabled') || !link.href) return;
+            var control = event.target && event.target.closest
+                ? event.target.closest('a,button,input[type="button"],input[type="submit"]') : null;
+            if (!control) return;
+            var pager = paginationRoot(control);
+            if (!pager) return;
+            if (control.disabled || control.closest('.disabled') || control.getAttribute('aria-disabled') === 'true') {
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
             var targetUrl;
-            try { targetUrl = new URL(link.href, window.location.href); } catch (ignore) { return; }
-            if (targetUrl.origin !== window.location.origin || targetUrl.pathname !== window.location.pathname) return;
-            if (!/(?:[?&])(?:page|pageNo|currentPage)=/i.test(targetUrl.search)) return;
+            try { targetUrl = pageUrl(control, pager); } catch (ignore) { targetUrl = null; }
+            if (!targetUrl) {
+                // A type=button may already own an AJAX handler (for example the Serial modal).
+                // Keep that handler alive; only suppress native anchor/form navigation.
+                if (control.tagName === 'A' || control.type === 'submit') event.preventDefault();
+                return;
+            }
+            if (targetUrl.origin !== window.location.origin
+                    || targetUrl.pathname !== window.location.pathname) return;
+            if (targetUrl.href === window.location.href) {
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
+
             event.preventDefault();
-            if (pending) return;
-            pending = true;
+            event.stopPropagation();
+            if (pendingByPager.get(pager)) return;
+
+            var pagerIndex = allPaginationRoots(document).indexOf(pager);
+            var table = previousTable(document, pager);
+            var tables = Array.prototype.slice.call(document.querySelectorAll('table'));
+            var tableIndex = table ? tables.indexOf(table) : -1;
+            var collection = table ? null : previousCollection(document, pager);
+            var collections = collection ? collectionCandidates(document) : [];
+            var collectionIndex = collection ? collections.indexOf(collection) : -1;
+            if (pagerIndex < 0 || (!table && !collection)) {
+                console.warn('[GearZone pagination] Không xác định được bảng/danh sách tương ứng; giữ nguyên trang để tránh thay nhầm nội dung.');
+                return;
+            }
+            var summary = findSummary(pager);
             var scrollY = window.scrollY || window.pageYOffset || 0;
-            var currentRoot = contentRoot(document);
-            if (!currentRoot) { pending = false; window.location.href = targetUrl.href; return; }
-            currentRoot.setAttribute('aria-busy', 'true');
-            fetch(targetUrl.href, { method: 'GET', credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-                .then(function (response) {
-                    if (!response.ok) throw new Error('HTTP ' + response.status);
-                    return response.text();
-                })
-                .then(function (html) {
-                    var parsed = new DOMParser().parseFromString(html, 'text/html');
-                    var nextRoot = contentRoot(parsed);
-                    if (!nextRoot) throw new Error('Kh?ng t?m th?y v?ng n?i dung trang ??ch');
-                    currentRoot.innerHTML = nextRoot.innerHTML;
-                    currentRoot.removeAttribute('aria-busy');
-                    if (parsed.title) document.title = parsed.title;
-                    window.history.pushState({ gzAjaxPage: true }, '', targetUrl.href);
-                    applyFixedColumnGrid(currentRoot);
-                    translateVisibleStatuses(currentRoot);
-                    markRequiredFields(currentRoot);
-                    enhanceDataTables(currentRoot);
-                    normalizeTableRows(currentRoot);
-                    if (typeof window.bootstrap !== 'undefined') {
-                        currentRoot.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (node) {
-                            window.bootstrap.Tooltip.getOrCreateInstance(node);
-                        });
+            pendingByPager.set(pager, true);
+            pager.setAttribute('aria-busy', 'true');
+
+            fetch(targetUrl.href, {
+                method: 'GET',
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html'}
+            }).then(function (response) {
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                return response.text();
+            }).then(function (html) {
+                var parsed = new DOMParser().parseFromString(html, 'text/html');
+                var nextPagers = allPaginationRoots(parsed);
+                var nextTables = Array.prototype.slice.call(parsed.querySelectorAll('table'));
+                var nextPager = nextPagers[pagerIndex];
+                var nextTable = table ? nextTables[tableIndex] : null;
+                var nextCollection = null;
+                if (collection) {
+                    var nextCollections = collectionCandidates(parsed);
+                    nextCollection = nextCollections[collectionIndex];
+                }
+                if (!nextPager || (table && !nextTable) || (collection && !nextCollection)) {
+                    throw new Error('Không tìm thấy đúng bảng/danh sách và thanh phân trang trong phản hồi.');
+                }
+
+                var updatedContent = table || collection;
+                if (table) {
+                    var currentBodies = Array.prototype.slice.call(table.tBodies);
+                    var nextBodies = Array.prototype.slice.call(nextTable.tBodies);
+                    if (currentBodies.length && currentBodies.length === nextBodies.length) {
+                        currentBodies.forEach(function (body, index) { body.innerHTML = nextBodies[index].innerHTML; });
+                    } else {
+                        table.innerHTML = nextTable.innerHTML;
                     }
-                    window.scrollTo(0, Math.min(scrollY, Math.max(0, document.documentElement.scrollHeight - window.innerHeight)));
-                    currentRoot.dispatchEvent(new CustomEvent('gz:pagination-updated', { bubbles: true, detail: { url: targetUrl.href } }));
-                })
-                .catch(function () { window.location.href = targetUrl.href; })
-                .finally(function () { pending = false; if (currentRoot) currentRoot.removeAttribute('aria-busy'); });
+                } else {
+                    collection.innerHTML = nextCollection.innerHTML;
+                }
+
+                var newPager = nextPager.cloneNode(true);
+                var nextSummary = findSummary(nextPager);
+                var newSummary = nextSummary ? nextSummary.cloneNode(true) : null;
+                pager.replaceWith(newPager);
+                if (summary) {
+                    if (newSummary) summary.replaceWith(newSummary);
+                    else summary.remove();
+                } else if (newSummary) {
+                    newPager.insertAdjacentElement('afterend', newSummary);
+                }
+
+                applyFixedColumnGrid(updatedContent);
+                translateVisibleStatuses(updatedContent);
+                markRequiredFields(updatedContent);
+                enhanceDataTables(updatedContent);
+                normalizeTableRows(updatedContent);
+                if (typeof window.bootstrap !== 'undefined') {
+                    updatedContent.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (node) {
+                        window.bootstrap.Tooltip.getOrCreateInstance(node);
+                    });
+                }
+                window.scrollTo(0, scrollY);
+                updatedContent.dispatchEvent(new CustomEvent('gz:pagination-updated', {
+                    bubbles: true, detail: {
+                        content: updatedContent,
+                        requestedPage: targetUrl.searchParams.get('page')
+                            || targetUrl.searchParams.get('issuedPage')
+                            || targetUrl.searchParams.get('claimsPage')
+                            || targetUrl.searchParams.get('alertPage') || ''
+                    }
+                }));
+            }).catch(function (error) {
+                console.error('[GearZone pagination] Không thể cập nhật nội dung bằng AJAX:', error);
+            }).finally(function () {
+                pendingByPager.delete(pager);
+                if (pager.isConnected) pager.removeAttribute('aria-busy');
+            });
         }, true);
-        window.addEventListener('popstate', function () {
-            if (window.location.pathname === location.pathname) window.location.reload();
-        });
     })();
 
     /* GearZone global navigation UX: retain vertical position and expose Back-to-Top. */

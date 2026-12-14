@@ -9,102 +9,24 @@
         <h1 class="h2 mb-3"><i class="fas fa-trademark me-2"></i>Quản lý Thương hiệu</h1>
         <ul class="nav nav-tabs">
             <li class="nav-item">
-                <a class="nav-link ${param.type == 'brand' || empty param.type ? 'active fw-bold' : ''}" 
+                <a class="nav-link ${param.type == 'brand' || empty param.type ? 'active fw-bold' : ''}"
                    href="${pageContext.request.contextPath}/admin/catalog?type=brand">
                     <i class="fas fa-trademark me-1"></i> Thương hiệu
                 </a>
             </li>
             <li class="nav-item">
-                <a class="nav-link ${param.type == 'category' ? 'active fw-bold' : ''}" 
+                <a class="nav-link ${param.type == 'category' ? 'active fw-bold' : ''}"
                    href="${pageContext.request.contextPath}/admin/catalog?type=category">
                     <i class="fas fa-list-alt me-1"></i> Danh mục
                 </a>
             </li>
         </ul>
     </div>
-    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addBrandModal">
-        <i class="fas fa-plus me-1"></i> Thêm thương hiệu
-    </button>
+    <div class="d-flex flex-wrap gap-2 align-items-center"><button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addBrandModal"><i class="fas fa-plus me-1"></i> Thêm thương hiệu</button></div>
 </div>
 
-<!-- Thông báo -->
-<c:if test="${not empty sessionScope.message}">
-    <div class="alert alert-success alert-dismissible fade show">
-        <i class="fas fa-check-circle me-1"></i> ${sessionScope.message}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-    <c:remove var="message" scope="session"/>
-</c:if>
-<c:if test="${not empty sessionScope.error}">
-    <div class="alert alert-danger alert-dismissible fade show">
-        <i class="fas fa-exclamation-circle me-1"></i> ${sessionScope.error}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-    <c:remove var="error" scope="session"/>
-</c:if>
 
-<div class="card shadow-sm border-0 rounded-4">
-    <div class="card-body p-4">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle">
-                <thead class="table-light">
-                    <tr>
-                        <th>ID</th>
-                        <th>Logo</th>
-                        <th>Tên Thương hiệu</th>
-                        <th>Quốc gia</th>
-                        <th>Trạng thái</th>
-                        <th class="text-center">Thao tác</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <c:forEach var="brand" items="${brands}">
-                        <tr>
-                            <td>#${brand.brandId}</td>
-                            <td>
-                                <c:choose>
-                                    <c:when test="${not empty brand.logoUrl}">
-                                        <img src="${brand.logoUrl}" alt="${brand.brandName}" style="width: 40px; height: 40px; object-fit: contain; border-radius: 4px;">
-                                    </c:when>
-                                    <c:otherwise>
-                                        <span class="text-muted"><i class="fas fa-image"></i> Trống</span>
-                                    </c:otherwise>
-                                </c:choose>
-                            </td>
-                            <td class="fw-bold">${brand.brandName}</td>
-                            <td>${brand.country}</td>
-                            <td>
-                                <c:choose>
-                                    <c:when test="${brand.status == 'ACTIVE'}"><span class="badge bg-success">Hoạt động</span></c:when>
-                                    <c:otherwise><span class="badge bg-danger">Đã ẩn</span></c:otherwise>
-                                </c:choose>
-                            </td>
-                            <td class="text-center">
-                                <div class="d-flex justify-content-center align-items-center gap-2">
-                                    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editBrandModal-${brand.brandId}">
-                                        <i class="fas fa-edit"></i> Sửa
-                                    </button>
-                                    <form action="${pageContext.request.contextPath}/admin/catalog" method="POST" class="m-0">
-                                        <input type="hidden" name="action" value="deleteBrand">
-                                        <input type="hidden" name="brandId" value="${brand.brandId}">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Bạn có chắc muốn ẩn thương hiệu này?');">
-                                            <i class="fas fa-eye-slash"></i> Ẩn
-                                        </button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-
-                        <!-- Modal Sửa Brand - ĐÃ ĐƯỢC KÉO RA NGOÀI THẺ TR -->
-                        
-                    </c:forEach>
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
-
-<!-- UC 22: Thêm dòng sản phẩm (product_series) theo thương hiệu -->
+<div class="card shadow-sm border-0 rounded-4 mt-3"><div class="card-header bg-white py-3 d-flex justify-content-between align-items-center"><strong><i class="fas fa-trademark text-primary me-2"></i>Danh sách thương hiệu (Brand)</strong><span class="small text-muted">Quản lý tên, logo và quốc gia</span></div><div class="card-body p-0"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead class="table-light"><tr><th style="width:7%">ID</th><th style="width:14%">Logo</th><th style="width:29%">Tên thương hiệu</th><th style="width:18%">Quốc gia</th><th style="width:13%">Trạng thái</th><th style="width:19%" class="text-center">Thao tác</th></tr></thead><tbody><c:forEach var="brand" items="${brands}"><tr><td>#${brand.brandId}</td><td><c:if test="${not empty brand.logoUrl}"><img src="<c:out value='${brand.logoUrl}'/>" alt="Logo" style="max-width:76px;max-height:42px;object-fit:contain"></c:if></td><td class="fw-semibold"><c:out value="${brand.brandName}"/></td><td><c:out value="${brand.country}"/></td><td><c:choose><c:when test="${brand.status == 'ACTIVE'}"><span class="badge bg-success">Đang hoạt động</span></c:when><c:otherwise><span class="badge bg-secondary">Đã ẩn</span></c:otherwise></c:choose></td><td class="text-center text-nowrap"><button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editBrandModal-${brand.brandId}"><i class="fas fa-edit me-1"></i>Sửa</button><c:if test="${brand.status == 'ACTIVE'}"><form action="${pageContext.request.contextPath}/admin/catalog" method="POST" class="d-inline m-0" onsubmit="return confirm(&quot;Ẩn thương hiệu này?&quot;)"><input type="hidden" name="action" value="deleteBrand"><input type="hidden" name="brandId" value="${brand.brandId}"><button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-eye-slash me-1"></i>Ẩn</button></form></c:if></td></tr></c:forEach><c:if test="${empty brands}"><tr><td colspan="6" class="text-center text-muted py-4">Chưa có thương hiệu.</td></tr></c:if></tbody></table></div></div></div>
 <div class="card shadow-sm border-0 rounded-4 mt-4">
     <div class="card-body p-4">
         <h5 class="fw-bold mb-2"><i class="fas fa-layer-group text-primary me-2"></i>Dòng sản phẩm (Product Series)</h5>
@@ -194,7 +116,7 @@ document.getElementById('editSeriesModal').addEventListener('show.bs.modal', fun
 <div class="modal fade" id="addBrandModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4">
-            <form action="${pageContext.request.contextPath}/admin/catalog" method="POST">
+            <form action="${pageContext.request.contextPath}/admin/catalog" method="POST" enctype="multipart/form-data">
                 <input type="hidden" name="action" value="saveBrand">
                 <input type="hidden" name="brandId" value="0">
                 <div class="modal-header bg-white border-bottom border-primary border-3 rounded-top-4 py-3">
@@ -221,6 +143,7 @@ document.getElementById('editSeriesModal').addEventListener('show.bs.modal', fun
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-link"></i></span>
                             <input type="text" name="logoUrl" class="form-control" placeholder="https://...">
+                            <input type="file" name="logoFile" class="form-control mt-2" accept="image/jpeg,image/png,image/webp,image/gif">
                         </div>
                     </div>
                 </div>
@@ -239,7 +162,7 @@ document.getElementById('editSeriesModal').addEventListener('show.bs.modal', fun
 <div class="modal fade" id="editBrandModal-${brand.brandId}" tabindex="-1" aria-hidden="true">
                             <div class="modal-dialog modal-dialog-centered">
                                 <div class="modal-content border-0 shadow-lg rounded-4">
-                                    <form action="${pageContext.request.contextPath}/admin/catalog" method="POST">
+                                    <form action="${pageContext.request.contextPath}/admin/catalog" method="POST" enctype="multipart/form-data">
                                         <input type="hidden" name="action" value="saveBrand">
                                         <input type="hidden" name="brandId" value="${brand.brandId}">
                                         <div class="modal-header bg-white border-bottom border-primary border-3 rounded-top-4 py-3">
@@ -266,6 +189,7 @@ document.getElementById('editSeriesModal').addEventListener('show.bs.modal', fun
                                                 <div class="input-group">
                                                     <span class="input-group-text"><i class="fas fa-link"></i></span>
                                                     <input type="text" name="logoUrl" class="form-control" value="${brand.logoUrl}">
+                                                    <input type="file" name="logoFile" class="form-control mt-2" accept="image/jpeg,image/png,image/webp,image/gif">
                                                 </div>
                                             </div>
                                         </div>

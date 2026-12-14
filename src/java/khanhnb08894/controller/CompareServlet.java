@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import khanhnb08894.dao.CategoriesDAO;
+import khanhnb08894.dao.PartMediaDAO;
 import khanhnb08894.service.GameService;
 import khanhnb08894.service.ProductService;
 
@@ -36,7 +37,7 @@ public class CompareServlet extends HttpServlet {
         Map<Integer, String> categoryNames = new LinkedHashMap<>();
         for (Categories c : categoriesDAO.getAll()) {
             categoryNames.put(c.getCategoryId(), c.getCategoryName());
-            if ("ACTIuE".equalsIgnoreCase(c.getStatus())) {
+            if ("ACTIVE".equalsIgnoreCase(c.getStatus())) {
                 activeCategories.add(c);
             }
         }
@@ -63,7 +64,7 @@ public class CompareServlet extends HttpServlet {
                     String t = token.trim();
                     if (t.matches("\\d+")) {
                         int pid = Integer.parseInt(t);
-                        if (pid > 0 && !parsedIds.contains(pid) && parsedIds.size() < 4) {
+                        if (pid > 0 && !parsedIds.contains(pid) && parsedIds.size() < 3) {
                             parsedIds.add(pid);
                         }
                     }
@@ -103,6 +104,8 @@ public class CompareServlet extends HttpServlet {
         List<Parts> comparedParts = new ArrayList<>();
         Map<Integer, List<String[]>> techSpecsMap = new LinkedHashMap<>();
         Map<Integer, Double> perfPerMillionMap = new LinkedHashMap<>();
+        Map<Integer, String> compareImageMap = new LinkedHashMap<>();
+        PartMediaDAO compareMediaDAO = new PartMediaDAO();
 
         for (Integer pid : parsedIds) {
             Parts p = partById.get(pid);
@@ -112,6 +115,7 @@ public class CompareServlet extends HttpServlet {
             if (p != null && (selectedCategoryId == null
                     || (p.getCategoryId() != null && p.getCategoryId().intValue() == selectedCategoryId.intValue()))) {
                 comparedParts.add(p);
+                compareImageMap.put(pid, compareMediaDAO.getPrimaryUrl(pid));
                 techSpecsMap.put(pid, productService.getTechSpecs(pid));
                 double effectivePrice = (p.getSalePrice() != null && p.getSalePrice() > 0)
                         ? p.getSalePrice()
@@ -127,6 +131,7 @@ public class CompareServlet extends HttpServlet {
             comparedParts.clear();
             techSpecsMap.clear();
             perfPerMillionMap.clear();
+            compareImageMap.clear();
         }
 
         System.out.println("[COMPARE] categories=" + activeCategories.size()
@@ -143,10 +148,11 @@ public class CompareServlet extends HttpServlet {
         request.setAttribute("comparedParts", comparedParts);
         request.setAttribute("techSpecsMap", techSpecsMap);
         request.setAttribute("perfPerMillionMap", perfPerMillionMap);
+        request.setAttribute("compareImageMap", compareImageMap);
 
-        boolean isugaCategory = (selectedCategoryId != null && selectedCategoryId == 4);
-        request.setAttribute("isugaCategory", isugaCategory);
-        request.setAttribute("benchmarks", isugaCategory ? gameService.getBenchmarkRowsWithNames() : new ArrayList<>());
+        boolean isVgaCategory = (selectedCategoryId != null && selectedCategoryId == 4);
+        request.setAttribute("isVgaCategory", isVgaCategory);
+        request.setAttribute("benchmarks", isVgaCategory ? gameService.getBenchmarkRowsWithNames() : new ArrayList<>());
 
         request.getRequestDispatcher("/views/khanhnb08894/product/compare.jsp").forward(request, response);
     }

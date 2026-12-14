@@ -252,6 +252,15 @@ public final class GitHubJsonWriteBehind {
         }
     }
 
+    /** Wait until every durable JSON outbox record has been acknowledged by GitHub. */
+    public static boolean awaitFlush(long timeoutMillis) throws InterruptedException, IOException {
+        long deadline = System.currentTimeMillis() + Math.max(1L, timeoutMillis);
+        while (System.currentTimeMillis() < deadline) {
+            synchronized (LOCK) { if (listPendingFiles().isEmpty() && !flushing) return true; }
+            Thread.sleep(150L);
+        }
+        synchronized (LOCK) { return listPendingFiles().isEmpty() && !flushing; }
+    }
     /** Stop the worker; uncommitted outbox records remain durable for next startup. */
     public static void shutdown() {
         ScheduledExecutorService current;

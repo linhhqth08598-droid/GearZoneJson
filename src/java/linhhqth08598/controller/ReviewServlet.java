@@ -109,7 +109,7 @@ public class ReviewServlet extends HttpServlet {
                 session.setAttribute("error", "Chỉ được đính kèm file ảnh!");
                 return;
             }
-            base64Image = "data:" + type + ";base64," + Base64.getEncoder().encodeToString(filePart.getInputStream().readAllBytes());
+            base64Image = fourSome.util.ImageStorageService.upload("review", filePart.getInputStream().readAllBytes(), type);
         }
 
         String error = reviewService.addReview(review);

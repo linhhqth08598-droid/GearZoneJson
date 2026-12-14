@@ -2,328 +2,123 @@
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
 <%@ taglib uri="jakarta.tags.functions" prefix="fn" %>
-
 <jsp:include page="/views/components/admin_header.jsp" />
 <jsp:include page="/views/components/admin_sidebar.jsp" />
-
 <c:set var="base" value="${pageContext.request.contextPath}/admin/promotion"/>
-<div class="container-fluid">
-    <h3 class="fw-bold mb-3"><i class="fas fa-tags text-primary me-2"></i>Khuyến mãi & mã giảm giá</h3>
+<div class="container-fluid gz-promotion-page">
+<h3 class="fw-bold mb-3"><i class="fas fa-tags text-primary me-2"></i>Khuyến mãi &amp; mã giảm giá</h3>
+<ul class="nav nav-pills flex-wrap gap-2 mb-3">
+<li class="nav-item"><a class="nav-link ${tab == 'coupons' || tab == 'usage' ? 'active' : ''}" href="${base}?tab=coupons">Mã giảm giá</a></li>
+<li class="nav-item"><a class="nav-link ${tab == 'promotions' ? 'active' : ''}" href="${base}?tab=promotions">Khuyến mãi</a></li>
+<li class="nav-item"><a class="nav-link ${tab == 'combos' ? 'active' : ''}" href="${base}?tab=combos">Combo</a></li>
+<li class="nav-item"><a class="nav-link ${tab == 'broadcast' ? 'active' : ''}" href="${base}?tab=broadcast">Gửi thông báo</a></li>
+</ul>
+<c:if test="${not empty sessionScope.message}"><div class="alert alert-success alert-dismissible fade show"><c:out value="${sessionScope.message}"/><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div><c:remove var="message" scope="session"/></c:if>
+<c:if test="${not empty sessionScope.error}"><div class="alert alert-danger alert-dismissible fade show"><c:out value="${sessionScope.error}"/><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div><c:remove var="error" scope="session"/></c:if>
 
-    <ul class="nav nav-pills mb-3">
-        <li class="nav-item"><a class="nav-link ${tab == 'coupons' || tab == 'usage' ? 'active' : ''}" href="${base}?tab=coupons">Mã giảm giá</a></li>
-        <li class="nav-item"><a class="nav-link ${tab == 'promotions' ? 'active' : ''}" href="${base}?tab=promotions">Khuyến mãi</a></li>
-        <li class="nav-item"><a class="nav-link ${tab == 'combos' ? 'active' : ''}" href="${base}?tab=combos">Combo</a></li>
-        <li class="nav-item"><a class="nav-link ${tab == 'broadcast' ? 'active' : ''}" href="${base}?tab=broadcast">Gửi thông báo</a></li>
-    </ul>
+<c:if test="${tab == 'coupons'}">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><div class="text-muted small">Mã giảm giá khách nhập ở bước thanh toán.</div><button type="button" class="btn btn-primary" onclick="openCouponModal()"><i class="fas fa-plus me-1"></i>Thêm mã giảm giá</button></div>
+<div class="modal fade" id="couponModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title fw-bold" id="couponFormTitle">Thêm mã giảm giá</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div><div class="modal-body">
+<form action="${base}" method="post" id="couponForm"><input type="hidden" name="action" value="saveCoupon"><input type="hidden" name="id" id="cId">
+<div class="mb-2"><label class="form-label small fw-semibold">Mã giảm giá *</label><input class="form-control" name="code" id="cCode" maxlength="30" pattern="[A-Za-z0-9_-]{3,30}" required></div>
+<div class="mb-2"><label class="form-label small fw-semibold">Tên mã *</label><input class="form-control" name="name" id="cName" maxlength="150" required></div>
+<div class="row g-2">
+<div class="col-6"><label class="form-label small">Loại giảm</label><select class="form-select" name="type" id="cType"><option value="PERCENT">Phần trăm</option><option value="FIXED">Số tiền</option><option value="FREE_SHIP">Miễn phí ship</option></select></div>
+<div class="col-6"><label class="form-label small">Giá trị *</label><input class="form-control" name="value" id="cValue" type="number" min="0" step="0.01"></div>
+<div class="col-6"><label class="form-label small">Đơn tối thiểu</label><input class="form-control" name="minOrder" id="cMin" data-money value="0"></div>
+<div class="col-6"><label class="form-label small">Giảm tối đa</label><input class="form-control" name="maxDiscount" id="cMax" data-money value="0"></div>
+<div class="col-6"><label class="form-label small">Bắt đầu</label><input class="form-control" type="date" name="startDate" id="cStart"></div>
+<div class="col-6"><label class="form-label small">Kết thúc</label><input class="form-control" type="date" name="endDate" id="cEnd"></div>
+<div class="col-6"><label class="form-label small">Tổng lượt (0 = không giới hạn)</label><input class="form-control" type="number" name="usageLimit" id="cLimit" min="0" value="0"></div>
+<div class="col-6"><label class="form-label small">Lượt/khách (0 = không giới hạn)</label><input class="form-control" type="number" name="perUserLimit" id="cPer" min="0" value="0"></div>
+<div class="col-12"><label class="form-label small">Danh mục áp dụng</label><select class="form-select" name="categoryId" id="cCat"><option value="">Tất cả</option><c:forEach var="cat" items="${categories}"><option value="${cat.categoryId}"><c:out value="${cat.categoryName}"/></option></c:forEach></select></div>
+<div class="col-12"><label class="form-label small">Thương hiệu áp dụng</label><select class="form-select" name="brandId" id="cBrand"><option value="">Tất cả</option><c:forEach var="brand" items="${brands}"><option value="${brand.brandId}"><c:out value="${brand.brandName}"/></option></c:forEach></select></div>
+<div class="col-12"><label class="form-label small">Dòng sản phẩm áp dụng</label><select class="form-select" name="seriesId" id="cSeries"><option value="">Tất cả</option><c:forEach var="series" items="${seriesList}"><option value="${series.seriesId}" data-brand-id="${series.brandId}"><c:out value="${series.seriesName}"/></option></c:forEach></select></div>
+</div><button class="btn btn-primary w-100 mt-3" type="submit"><i class="fas fa-save me-1"></i>Lưu mã giảm giá</button></form>
+</div></div></div></div>
+<div class="row g-3"><div class="col-12"><div class="card border-0 shadow-sm rounded-4"><div class="card-header bg-white py-3 d-flex justify-content-between"><strong>Danh sách mã giảm giá</strong><span class="badge bg-primary">${fn:length(coupons)} mã</span></div><div class="card-body p-0"><div class="table-responsive"><table class="table table-hover align-middle mb-0 gz-coupon-table">
+<thead class="table-light"><tr><th>Mã / Tên</th><th>Ưu đãi</th><th>Điều kiện</th><th>Đã dùng</th><th>Hiệu lực</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
+<c:forEach var="c" items="${coupons}"><fmt:formatDate var="couponStartDateText" value="${c.startDate}" pattern="yyyy-MM-dd"/><fmt:formatDate var="couponEndDateText" value="${c.endDate}" pattern="yyyy-MM-dd"/><tr>
+<td><strong><c:out value="${c.code}"/></strong><div class="small text-muted"><c:out value="${c.name}"/></div></td>
+<td class="text-nowrap"><c:choose><c:when test="${c.type == 'PERCENT'}"><fmt:formatNumber value="${c.value}" maxFractionDigits="0"/>%</c:when><c:when test="${c.type == 'FREE_SHIP'}">Miễn phí ship</c:when><c:otherwise><fmt:formatNumber value="${c.value}" maxFractionDigits="0"/> ₫</c:otherwise></c:choose></td>
+<td class="small"><c:if test="${c.minOrder > 0}">Đơn từ <fmt:formatNumber value="${c.minOrder}" maxFractionDigits="0"/> ₫</c:if><c:if test="${not empty c.categoryName}"><div><c:out value="${c.categoryName}"/></div></c:if><c:if test="${not empty c.brandName}"><div><c:out value="${c.brandName}"/></div></c:if><c:if test="${not empty c.seriesName}"><div><c:out value="${c.seriesName}"/></div></c:if></td>
+<td class="text-nowrap">${c.usedCount}<c:if test="${c.usageLimit > 0}"> / ${c.usageLimit}</c:if></td><td class="small text-nowrap"><fmt:formatDate value="${c.startDate}" pattern="dd/MM/yy"/> – <fmt:formatDate value="${c.endDate}" pattern="dd/MM/yy"/></td>
+<td><span class="badge ${c.status == 'ACTIVE' ? 'bg-success' : 'bg-secondary'}"><c:out value="${c.status}"/></span></td>
+<td class="text-nowrap"><a class="btn btn-sm btn-outline-info" href="${base}?tab=usage&amp;id=${c.id}" title="Lịch sử"><i class="fas fa-clock"></i></a>
+<button type="button" class="btn btn-sm btn-outline-primary btn-edit-coupon" data-id="${c.id}" data-code="${fn:escapeXml(c.code)}" data-name="${fn:escapeXml(c.name)}" data-type="${c.type}" data-value="${c.value}" data-min="${c.minOrder}" data-max="${c.maxDiscount}" data-start="${couponStartDateText}" data-end="${couponEndDateText}" data-limit="${c.usageLimit}" data-per="${c.perUserLimit}" data-cat="${c.categoryId}" data-brand="${c.brandId}" data-series="${c.seriesId}" title="Sửa"><i class="fas fa-edit"></i></button>
+<form action="${base}" method="post" class="d-inline m-0"><input type="hidden" name="action" value="toggleCoupon"><input type="hidden" name="id" value="${c.id}"><button class="btn btn-sm ${c.status == 'ACTIVE' ? 'btn-outline-danger' : 'btn-outline-success'}" title="Đổi trạng thái"><i class="fas ${c.status == 'ACTIVE' ? 'fa-eye-slash' : 'fa-eye'}"></i></button></form></td></tr></c:forEach>
+<c:if test="${empty coupons}"><tr><td colspan="7" class="text-center text-muted py-4">Chưa có mã giảm giá.</td></tr></c:if>
+</tbody></table></div></div></div></div></div>
+</c:if>
 
-    <c:if test="${not empty sessionScope.message}">
-        <div class="alert alert-success alert-dismissible fade show"><c:out value="${sessionScope.message}"/><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
-        <c:remove var="message" scope="session"/>
-    </c:if>
-    <c:if test="${not empty sessionScope.error}">
-        <div class="alert alert-danger alert-dismissible fade show"><c:out value="${sessionScope.error}"/><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
-        <c:remove var="error" scope="session"/>
-    </c:if>
+<c:if test="${tab == 'promotions'}">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><div class="text-muted small">Khuyến mãi tự động áp dụng theo danh mục, thương hiệu hoặc linh kiện.</div><button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#promotionModal"><i class="fas fa-plus me-1"></i>Thêm khuyến mãi</button></div>
+<div class="modal fade" id="promotionModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title fw-bold">Tạo khuyến mãi tự động</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div><div class="modal-body">
+<form action="${base}" method="post"><input type="hidden" name="action" value="savePromotion"><input type="hidden" name="targetId" id="pTargetId">
+<div class="mb-2"><label class="form-label small">Tên chương trình *</label><input class="form-control" name="name" maxlength="150" required></div>
+<div class="mb-2"><label class="form-label small">Đối tượng</label><select class="form-select" name="targetKind" id="pKind"><option value="CATEGORY">Danh mục</option><option value="BRAND">Thương hiệu</option><option value="PART">Linh kiện</option></select></div>
+<div class="mb-2 pTarget" id="pCatBox"><label class="form-label small">Danh mục</label><select class="form-select" id="pCat"><option value="">-- Chọn --</option><c:forEach var="cat" items="${categories}"><option value="${cat.categoryId}"><c:out value="${cat.categoryName}"/></option></c:forEach></select></div>
+<div class="mb-2 pTarget d-none" id="pBrandBox"><label class="form-label small">Thương hiệu</label><select class="form-select" id="pBrand"><option value="">-- Chọn --</option><c:forEach var="brand" items="${brands}"><option value="${brand.brandId}"><c:out value="${brand.brandName}"/></option></c:forEach></select></div>
+<div class="mb-2 pTarget d-none" id="pPartBox"><label class="form-label small">Linh kiện</label><div class="row g-2 mb-2"><div class="col-6"><select class="form-select form-select-sm" id="pPartCategoryFilter"><option value="">Mọi danh mục</option><c:forEach var="cat" items="${categories}"><option value="${cat.categoryId}"><c:out value="${cat.categoryName}"/></option></c:forEach></select></div><div class="col-6"><select class="form-select form-select-sm" id="pPartBrandFilter"><option value="">Mọi thương hiệu</option><c:forEach var="brand" items="${brands}"><option value="${brand.brandId}"><c:out value="${brand.brandName}"/></option></c:forEach></select></div></div><select class="form-select" id="pPart"><option value="">-- Chọn linh kiện --</option><c:forEach var="part" items="${parts}"><option value="${part.partId}" data-category-id="${part.categoryId}" data-brand-id="${part.brandId}"><c:out value="${part.partName}"/></option></c:forEach></select></div>
+<div class="row g-2"><div class="col-6"><label class="form-label small">Loại giảm</label><select class="form-select" name="type"><option value="PERCENT">Phần trăm</option><option value="FIXED">Số tiền</option></select></div><div class="col-6"><label class="form-label small">Giá trị *</label><input class="form-control" name="value" type="number" min="0" step="0.01" required></div><div class="col-12"><label class="form-label small">Đơn tối thiểu</label><input class="form-control" name="minOrder" data-money value="0"></div><div class="col-6"><label class="form-label small">Bắt đầu</label><input class="form-control" type="date" name="startDate"></div><div class="col-6"><label class="form-label small">Kết thúc</label><input class="form-control" type="date" name="endDate"></div></div>
+<button class="btn btn-primary w-100 mt-3">Tạo khuyến mãi</button></form></div></div></div></div>
+<div class="row g-3"><div class="col-12"><div class="card border-0 shadow-sm rounded-4"><div class="card-header bg-white py-3 d-flex justify-content-between"><strong>Danh sách khuyến mãi</strong><span class="badge bg-primary">${fn:length(promotions)} chương trình</span></div><div class="card-body p-0"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead class="table-light"><tr><th>Tên</th><th>Đối tượng</th><th>Mức giảm</th><th>Thời gian</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
+<c:forEach var="p" items="${promotions}"><tr><td class="fw-semibold"><c:out value="${p.name}"/></td><td><c:out value="${p.type}"/><div class="small text-muted"><c:out value="${p.targetName}"/></div></td><td class="text-nowrap"><c:choose><c:when test="${p.discountType == 'PERCENT'}"><fmt:formatNumber value="${p.value}" maxFractionDigits="0"/>%</c:when><c:otherwise><fmt:formatNumber value="${p.value}" maxFractionDigits="0"/> ₫</c:otherwise></c:choose></td><td class="small text-nowrap"><fmt:formatDate value="${p.startDate}" pattern="dd/MM/yy"/> – <fmt:formatDate value="${p.endDate}" pattern="dd/MM/yy"/></td><td><span class="badge ${p.status == 'ACTIVE' ? 'bg-success' : 'bg-secondary'}"><c:out value="${p.status}"/></span></td><td><form action="${base}" method="post" class="m-0"><input type="hidden" name="action" value="togglePromotion"><input type="hidden" name="id" value="${p.id}"><button class="btn btn-sm ${p.status == 'ACTIVE' ? 'btn-outline-danger' : 'btn-outline-success'}"><i class="fas ${p.status == 'ACTIVE' ? 'fa-eye-slash' : 'fa-eye'} me-1"></i>${p.status == 'ACTIVE' ? 'Tắt' : 'Bật'}</button></form></td></tr></c:forEach>
+<c:if test="${empty promotions}"><tr><td colspan="6" class="text-center text-muted py-4">Chưa có khuyến mãi.</td></tr></c:if>
+</tbody></table></div></div></div></div></div>
+</c:if>
 
-    <%-- ================= MÃ GIẢM GIÁ ================= --%>
-    <c:if test="${tab == 'coupons'}">
-        <div class="card border-0 shadow-sm rounded-4 mb-3"><div class="card-body p-3">
-            <h5 class="fw-bold mb-2" id="couponFormTitle">Tạo mã giảm giá</h5>
-            <div class="small text-muted mb-2"><i class="fas fa-keyboard me-1"></i>Chỉ <b>mã giảm giá</b> mới được khách <b>nhập tay</b> ở ô \"Mã giảm giá\" khi đặt hàng. Khuyến mãi và combo thì tự áp dụng.</div>
-            <form action="${base}" method="POST" id="couponForm" class="row g-2">
-                <input type="hidden" name="action" value="saveCoupon">
-                <input type="hidden" name="id" id="cId" value="">
-                <div class="col-md-3"><label class="form-label small mb-1">Mã *</label><input name="code" id="cCode" class="form-control text-uppercase" maxlength="30" required placeholder="GEAR10"></div>
-                <div class="col-md-5"><label class="form-label small mb-1">Tên chương trình *</label><input name="name" id="cName" class="form-control" maxlength="150" required></div>
-                <div class="col-md-2"><label class="form-label small mb-1">Loại *</label>
-                    <select name="type" id="cType" class="form-select"><option value="PERCENT">Giảm %</option><option value="FIXED">Giảm tiền</option><option value="FREE_SHIP">Miễn phí vận chuyển</option></select></div>
-                <div class="col-md-2"><label class="form-label small mb-1">Giá trị</label><input name="value" id="cValue" class="form-control" type="number" step="any" min="0"></div>
-                <div class="col-md-2"><label class="form-label small mb-1">Đơn tối thiểu (₫)</label><input name="minOrder" id="cMin" class="form-control" type="text" inputmode="numeric" data-money></div>
-                <div class="col-md-2"><label class="form-label small mb-1">Giảm tối đa (₫)</label><input name="maxDiscount" id="cMax" class="form-control" type="text" inputmode="numeric" data-money placeholder="0 = không giới hạn"></div>
-                <div class="col-md-2"><label class="form-label small mb-1">Bắt đầu</label><input name="startDate" id="cStart" class="form-control" type="date"></div>
-                <div class="col-md-2"><label class="form-label small mb-1">Kết thúc</label><input name="endDate" id="cEnd" class="form-control" type="date"></div>
-                <div class="col-md-2"><label class="form-label small mb-1">Tổng lượt dùng</label><input name="usageLimit" id="cLimit" class="form-control" type="number" min="0" placeholder="0 = không giới hạn"></div>
-                <div class="col-md-2"><label class="form-label small mb-1">Lượt / khách</label><input name="perUserLimit" id="cPer" class="form-control" type="number" min="0" placeholder="0 = không giới hạn"></div>
-                <div class="col-md-3"><label class="form-label small mb-1">Chỉ áp dụng danh mục</label>
-                    <select name="categoryId" id="cCat" class="form-select"><option value="">Tất cả</option>
-                        <c:forEach var="ca" items="${categories}"><option value="${ca.categoryId}"><c:out value="${ca.categoryName}"/></option></c:forEach></select></div>
-                <div class="col-md-3"><label class="form-label small mb-1">Chỉ áp dụng thương hiệu</label>
-                    <select name="brandId" id="cBrand" class="form-select"><option value="">Tất cả</option>
-                        <c:forEach var="b" items="${brands}"><option value="${b.brandId}"><c:out value="${b.brandName}"/></option></c:forEach></select></div>
-                <div class="col-md-3"><label class="form-label small mb-1">Chỉ áp dụng dòng sản phẩm</label>
-                    <select name="seriesId" id="cSeries" class="form-select"><option value="">Tất cả</option>
-                        <c:forEach var="s" items="${seriesList}"><c:if test="${s.status == 'ACTIVE'}"><option value="${s.seriesId}" data-brand-id="${s.brandId}"><c:out value="${s.seriesName}"/></option></c:if></c:forEach></select></div>
-                <div class="col-12 d-flex gap-2">
-                    <button class="btn btn-primary" type="submit"><i class="fas fa-save me-1"></i>Lưu</button>
-                    <button class="btn btn-outline-secondary" type="button" onclick="resetCouponForm()">Làm mới</button>
-                </div>
-            </form>
-        </div></div>
+<c:if test="${tab == 'combos'}">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><div class="text-muted small">Ưu đãi giảm giá khi mua trọn bộ PC hoặc nhóm linh kiện.</div><button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#comboModal"><i class="fas fa-plus me-1"></i>Thêm combo</button></div>
+<div class="modal fade" id="comboModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title fw-bold">Tạo ưu đãi combo</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div><div class="modal-body"><form action="${base}" method="post"><input type="hidden" name="action" value="saveCombo">
+<div class="mb-2"><label class="form-label small">Tên combo *</label><input class="form-control" name="name" maxlength="150" required></div>
+<div class="mb-2"><label class="form-label small">Loại combo</label><select class="form-select" name="type"><option value="FULL_BUILD">Trọn bộ PC</option><option value="PART_COMBO">Nhóm linh kiện</option></select></div>
+<div class="row g-2"><div class="col-6"><label class="form-label small">Giảm (%) *</label><input class="form-control" type="number" name="percent" min="0.01" max="100" step="0.01" required></div><div class="col-6"><label class="form-label small">Số linh kiện tối thiểu</label><input class="form-control" type="number" name="minParts" min="2" value="2" required></div><div class="col-6"><label class="form-label small">Bắt đầu</label><input class="form-control" type="date" name="startDate"></div><div class="col-6"><label class="form-label small">Kết thúc</label><input class="form-control" type="date" name="endDate"></div></div><button class="btn btn-primary w-100 mt-3">Tạo combo</button></form></div></div></div></div>
+<div class="row g-3"><div class="col-12"><div class="card border-0 shadow-sm rounded-4"><div class="card-header bg-white py-3 d-flex justify-content-between"><strong>Danh sách combo</strong><span class="badge bg-primary">${fn:length(combos)} combo</span></div><div class="card-body p-0"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead class="table-light"><tr><th>Tên</th><th>Loại</th><th>Điều kiện</th><th>Thời gian</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
+<c:forEach var="c" items="${combos}"><tr><td class="fw-semibold"><c:out value="${c.name}"/></td><td><c:choose><c:when test="${c.type == 'FULL_BUILD'}">Trọn bộ PC</c:when><c:otherwise>Nhóm linh kiện</c:otherwise></c:choose></td><td class="text-nowrap"><fmt:formatNumber value="${c.percent}" maxFractionDigits="2"/>% · Tối thiểu ${c.minParts} linh kiện</td><td class="small text-nowrap"><fmt:formatDate value="${c.startDate}" pattern="dd/MM/yy"/> – <fmt:formatDate value="${c.endDate}" pattern="dd/MM/yy"/></td><td><span class="badge ${c.status == 'ACTIVE' ? 'bg-success' : 'bg-secondary'}"><c:out value="${c.status}"/></span></td><td><form action="${base}" method="post" class="m-0"><input type="hidden" name="action" value="toggleCombo"><input type="hidden" name="id" value="${c.id}"><button class="btn btn-sm ${c.status == 'ACTIVE' ? 'btn-outline-danger' : 'btn-outline-success'}"><i class="fas ${c.status == 'ACTIVE' ? 'fa-eye-slash' : 'fa-eye'} me-1"></i>${c.status == 'ACTIVE' ? 'Tắt' : 'Bật'}</button></form></td></tr></c:forEach>
+<c:if test="${empty combos}"><tr><td colspan="6" class="text-center text-muted py-4">Chưa có combo.</td></tr></c:if>
+</tbody></table></div></div></div></div></div>
+</c:if>
 
-        <div class="card border-0 shadow-sm rounded-4"><div class="card-body p-3"><div class="table-responsive">
-            <table class="table table-hover align-middle">
-                <thead class="table-light"><tr><th>Mã</th><th>Chương trình</th><th>Giảm</th><th>Điều kiện</th><th>Thời gian</th><th>Đã dùng</th><th>Trạng thái</th><th style="min-width:200px">Thao tác</th></tr></thead>
-                <tbody>
-                <c:forEach var="c" items="${coupons}">
-                    <tr>
-                        <td class="fw-bold"><c:out value="${c.code}"/></td>
-                        <td><c:out value="${c.name}"/>
-                            <c:if test="${not empty c.categoryName}"><div class="small text-muted">Danh mục: <c:out value="${c.categoryName}"/></div></c:if>
-                            <c:if test="${not empty c.brandName}"><div class="small text-muted">Thương hiệu: <c:out value="${c.brandName}"/></div></c:if>
-                            <c:if test="${not empty c.seriesName}"><div class="small text-muted">Dòng: <c:out value="${c.seriesName}"/></div></c:if></td>
-                        <td><c:choose>
-                            <c:when test="${c.type == 'PERCENT'}">${c.value}%<c:if test="${c.maxDiscount > 0}"> <span class="small text-muted">(tối đa <fmt:formatNumber value="${c.maxDiscount}" maxFractionDigits="0"/> ₫)</span></c:if></c:when>
-                            <c:when test="${c.type == 'FIXED'}"><fmt:formatNumber value="${c.value}" maxFractionDigits="0"/> ₫</c:when>
-                            <c:otherwise>Miễn phí vận chuyển</c:otherwise></c:choose></td>
-                        <td class="small">Đơn từ <fmt:formatNumber value="${c.minOrder}" maxFractionDigits="0"/> ₫<br>${c.perUserLimit > 0 ? c.perUserLimit : '∞'} lượt/khách</td>
-                        <td class="small"><fmt:formatDate value="${c.startDate}" pattern="dd/MM/yyyy"/> - <fmt:formatDate value="${c.endDate}" pattern="dd/MM/yyyy"/></td>
-                        <td>${c.usedCount}<c:if test="${c.usageLimit > 0}"> / ${c.usageLimit}</c:if></td>
-                        <td><span class="badge ${c.status == 'ACTIVE' ? 'bg-success' : 'bg-secondary'}">${c.status == 'ACTIVE' ? 'Đang bật' : 'Đã tắt'}</span></td>
-                        <td><div class="d-flex gap-1 flex-wrap">
-                            <button type="button" class="btn btn-sm btn-outline-primary btn-edit-coupon"
-                                data-id="${c.id}" data-code="${c.code}" data-name="${fn:escapeXml(c.name)}" data-type="${c.type}" data-value="${c.value}" data-min="${c.minOrder}"
-                                data-max="${c.maxDiscount}" data-start="<fmt:formatDate value='${c.startDate}' pattern='yyyy-MM-dd'/>" data-end="<fmt:formatDate value='${c.endDate}' pattern='yyyy-MM-dd'/>"
-                                data-limit="${c.usageLimit}" data-per="${c.perUserLimit}" data-cat="${c.categoryId}" data-brand="${c.brandId}" data-series="${c.seriesId}">Sửa</button>
-                            <a class="btn btn-sm btn-outline-info" href="${base}?tab=usage&id=${c.id}">Lịch sử</a>
-                            <form action="${base}" method="POST" class="m-0"><input type="hidden" name="action" value="toggleCoupon"><input type="hidden" name="id" value="${c.id}">
-                                <button class="btn btn-sm ${c.status == 'ACTIVE' ? 'btn-outline-danger' : 'btn-outline-success'}" type="submit">${c.status == 'ACTIVE' ? 'Tắt' : 'Bật'}</button></form>
-                        </div></td>
-                    </tr>
-                </c:forEach>
-                <c:if test="${empty coupons}"><tr><td colspan="8" class="text-center text-muted py-4">Chưa có mã giảm giá nào.</td></tr></c:if>
-                </tbody>
-            </table>
-        </div></div></div>
-    </c:if>
+<c:if test="${tab == 'usage'}"><div class="card border-0 shadow-sm rounded-4"><div class="card-body p-3"><div class="d-flex justify-content-between align-items-center mb-2"><h5 class="fw-bold mb-0">Lịch sử sử dụng mã <c:out value="${coupon.code}"/></h5><a href="${base}?tab=coupons" class="btn btn-outline-secondary btn-sm">Quay lại</a></div><div class="table-responsive"><table class="table align-middle"><thead class="table-light"><tr><th>Mã đơn</th><th>Khách hàng</th><th class="text-end">Số tiền giảm</th><th>Ngày đặt</th><th>Trạng thái đơn</th></tr></thead><tbody><c:forEach var="u" items="${usage}"><tr><td><c:out value="${u.orderCode}"/></td><td><c:out value="${u.customerName}"/></td><td class="text-end"><fmt:formatNumber value="${u.discount}" maxFractionDigits="0"/> ₫</td><td><fmt:formatDate value="${u.usedAt}" pattern="dd/MM/yyyy HH:mm"/></td><td><jsp:include page="/views/components/order_status_badge.jsp"><jsp:param name="status" value="${u.orderStatus}"/></jsp:include></td></tr></c:forEach><c:if test="${empty usage}"><tr><td colspan="5" class="text-center text-muted py-4">Mã này chưa được sử dụng.</td></tr></c:if></tbody></table></div></div></div></c:if>
 
-    <%-- ================= LỊCH SỬ DÙNG MÃ (UC 248) ================= --%>
-    <c:if test="${tab == 'usage'}">
-        <div class="card border-0 shadow-sm rounded-4"><div class="card-body p-3">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <h5 class="fw-bold mb-0">Lịch sử dùng mã <c:out value="${coupon.code}"/></h5>
-                <a href="${base}?tab=coupons" class="btn btn-outline-secondary btn-sm">Quay lại</a>
-            </div>
-            <div class="table-responsive"><table class="table align-middle">
-                <thead class="table-light"><tr><th>Mã đơn</th><th>Khách hàng</th><th class="text-end">Số tiền giảm</th><th>Ngày đặt</th><th>Trạng thái đơn</th></tr></thead>
-                <tbody>
-                <c:forEach var="u" items="${usage}">
-                    <tr><td class="fw-bold"><c:out value="${u.orderCode}"/></td><td><c:out value="${u.customerName}"/></td>
-                        <td class="text-end"><fmt:formatNumber value="${u.discount}" maxFractionDigits="0"/> ₫</td>
-                        <td><fmt:formatDate value="${u.usedAt}" pattern="dd/MM/yyyy HH:mm"/></td>
-                        <td><jsp:include page="/views/components/order_status_badge.jsp"><jsp:param name="status" value="${u.orderStatus}"/></jsp:include></td></tr>
-                </c:forEach>
-                <c:if test="${empty usage}"><tr><td colspan="5" class="text-center text-muted py-4">Mã này chưa được dùng.</td></tr></c:if>
-                </tbody>
-            </table></div>
-        </div></div>
-    </c:if>
-
-    <%-- ================= KHUYẾN MÃI ================= --%>
-    <c:if test="${tab == 'promotions'}">
-        <div class="card border-0 shadow-sm rounded-4 mb-3"><div class="card-body p-3">
-            <h5 class="fw-bold mb-2">Tạo khuyến mãi (giảm tự động)</h5>
-            <div class="alert alert-info py-2 small">
-                <div><i class="fas fa-info-circle me-1"></i>Khuyến mãi <b>không có mã để nhập</b>: khi còn hạn và giỏ hàng có đúng đối tượng, hệ thống <b>tự trừ</b> vào đơn ở bước thanh toán. Cột <b>Mã</b> (KM-số) chỉ để quản trị nhận biết. Muốn khách nhập mã, hãy tạo ở tab <a href="${base}?tab=coupons">Mã giảm giá</a>.</div>
-                <hr class="my-2">
-                <div><b>Cách kết hợp giảm giá:</b> hệ thống chọn mức khuyến mãi tự động tốt nhất cho từng linh kiện (một linh kiện không cộng dồn nhiều khuyến mãi tự động); sau đó tính giảm giá combo trên phần tiền hàng còn lại; cuối cùng mới áp dụng mã giảm giá hợp lệ. Combo “Trọn bộ PC” yêu cầu tối thiểu số linh kiện và phải có CPU, Mainboard, RAM, Nguồn.</div>
-            </div>
-            <form action="${base}" method="POST" class="row g-2">
-                <input type="hidden" name="action" value="savePromotion">
-                <div class="col-md-4"><label class="form-label small mb-1">Tên khuyến mãi *</label><input name="name" class="form-control" maxlength="150" required></div>
-                <div class="col-md-2"><label class="form-label small mb-1">Áp dụng cho *</label>
-                    <select name="targetKind" id="pKind" class="form-select"><option value="CATEGORY">Danh mục</option><option value="BRAND">Thương hiệu</option><option value="PART">Linh kiện cụ thể</option></select></div>
-                <div class="col-md-3"><label class="form-label small mb-1">Đối tượng *</label>
-                    <div class="pTarget" id="pCatBox"><select id="pCat" class="form-select"><c:forEach var="ca" items="${categories}"><option value="${ca.categoryId}"><c:out value="${ca.categoryName}"/></option></c:forEach></select></div>
-                    <div class="pTarget d-none" id="pBrandBox"><select id="pBrand" class="form-select"><c:forEach var="b" items="${brands}"><option value="${b.brandId}"><c:out value="${b.brandName}"/></option></c:forEach></select></div>
-                    <div class="pTarget d-none" id="pPartBox">
-                        <div class="row g-1 mb-1">
-                            <div class="col-6"><select id="pPartCategoryFilter" class="form-select form-select-sm"><option value="">Tất cả danh mục</option><c:forEach var="ca" items="${categories}"><option value="${ca.categoryId}"><c:out value="${ca.categoryName}"/></option></c:forEach></select></div>
-                            <div class="col-6"><select id="pPartBrandFilter" class="form-select form-select-sm"><option value="">Tất cả thương hiệu</option><c:forEach var="br" items="${brands}"><option value="${br.brandId}"><c:out value="${br.brandName}"/></option></c:forEach></select></div>
-                        </div>
-                        <select id="pPart" class="form-select"><option value="">Chọn linh kiện cụ thể</option><c:forEach var="part" items="${parts}"><option value="${part.partId}" data-category-id="${part.categoryId}" data-brand-id="${part.brandId}"><c:out value="${part.productCode}"/> - <c:out value="${part.partName}"/></option></c:forEach></select>
-                    </div>
-                    <input type="hidden" name="targetId" id="pTargetId"></div>
-                <div class="col-md-2"><label class="form-label small mb-1">Loại *</label>
-                    <select name="type" class="form-select"><option value="PERCENT">Giảm %</option><option value="FIXED">Giảm tiền</option></select></div>
-                <div class="col-md-1"><label class="form-label small mb-1">Giá trị *</label><input name="value" type="number" step="any" min="0" class="form-control" required></div>
-                <div class="col-md-2"><label class="form-label small mb-1">Đơn tối thiểu (₫)</label><input name="minOrder" type="text" inputmode="numeric" data-money class="form-control"></div>
-                <div class="col-md-2"><label class="form-label small mb-1">Bắt đầu</label><input name="startDate" type="date" class="form-control"></div>
-                <div class="col-md-2"><label class="form-label small mb-1">Kết thúc</label><input name="endDate" type="date" class="form-control"></div>
-                <div class="col-12"><button class="btn btn-primary" type="submit"><i class="fas fa-save me-1"></i>Tạo khuyến mãi</button></div>
-            </form>
-        </div></div>
-        <div class="card border-0 shadow-sm rounded-4"><div class="card-body p-3"><div class="table-responsive">
-            <table class="table table-hover align-middle">
-                <thead class="table-light"><tr><th>Mã</th><th>Tên</th><th>Đối tượng</th><th>Giảm</th><th>Thời gian</th><th>Trạng thái</th><th></th></tr></thead>
-                <tbody>
-                <c:forEach var="p" items="${promotions}">
-                    <tr><td class="fw-bold text-nowrap">KM-${p.id}<div><span class="badge bg-info text-dark fw-normal">Tự động</span></div></td><td class="fw-semibold"><c:out value="${p.name}"/></td>
-                        <td><span class="badge bg-light text-dark border"><c:out value="${p.type}"/></span> <c:out value="${p.targetName}"/></td>
-                        <td><c:choose><c:when test="${p.discountType == 'PERCENT'}">${p.value}%</c:when><c:otherwise><fmt:formatNumber value="${p.value}" maxFractionDigits="0"/> ₫</c:otherwise></c:choose></td>
-                        <td class="small"><fmt:formatDate value="${p.startDate}" pattern="dd/MM/yyyy"/> - <fmt:formatDate value="${p.endDate}" pattern="dd/MM/yyyy"/></td>
-                        <td><span class="badge ${p.status == 'ACTIVE' ? 'bg-success' : 'bg-secondary'}">${p.status == 'ACTIVE' ? 'Đang bật' : 'Đã tắt'}</span></td>
-                        <td><form action="${base}" method="POST" class="m-0"><input type="hidden" name="action" value="togglePromotion"><input type="hidden" name="id" value="${p.id}">
-                            <button class="btn btn-sm ${p.status == 'ACTIVE' ? 'btn-outline-danger' : 'btn-outline-success'}" type="submit">${p.status == 'ACTIVE' ? 'Tắt' : 'Bật'}</button></form></td></tr>
-                </c:forEach>
-                <c:if test="${empty promotions}"><tr><td colspan="7" class="text-center text-muted py-4">Chưa có khuyến mãi nào.</td></tr></c:if>
-                </tbody>
-            </table>
-        </div></div></div>
-    </c:if>
-
-    <%-- ================= COMBO ================= --%>
-    <c:if test="${tab == 'combos'}">
-        <div class="card border-0 shadow-sm rounded-4 mb-3"><div class="card-body p-3">
-            <h5 class="fw-bold mb-2">Tạo combo / ưu đãi trọn bộ PC</h5>
-            <div class="alert alert-info py-2 small"><i class="fas fa-info-circle me-1"></i>Combo <b>không có mã để nhập</b>: khi giỏ đủ điều kiện (đủ số món; \"Trọn bộ PC\" cần thêm CPU + Mainboard + RAM + Nguồn) hệ thống <b>tự trừ</b> vào đơn, lấy combo giảm nhiều nhất. Cột <b>Mã</b> (CB-số) chỉ để quản trị nhận biết.</div>
-            <form action="${base}" method="POST" class="row g-2">
-                <input type="hidden" name="action" value="saveCombo">
-                <div class="col-md-4"><label class="form-label small mb-1">Tên combo *</label><input name="name" class="form-control" maxlength="150" required></div>
-                <div class="col-md-2"><label class="form-label small mb-1">Loại *</label>
-                    <select name="type" class="form-select"><option value="PART_COMBO">Combo linh kiện</option><option value="FULL_BUILD">Trọn bộ PC</option></select></div>
-                <div class="col-md-2"><label class="form-label small mb-1">Giảm (%) *</label><input name="percent" type="number" step="any" min="0" max="100" class="form-control" required></div>
-                <div class="col-md-2"><label class="form-label small mb-1">Tối thiểu (món) *</label><input name="minParts" type="number" min="2" value="2" class="form-control" required></div>
-                <div class="col-md-2"></div>
-                <div class="col-md-2"><label class="form-label small mb-1">Bắt đầu</label><input name="startDate" type="date" class="form-control"></div>
-                <div class="col-md-2"><label class="form-label small mb-1">Kết thúc</label><input name="endDate" type="date" class="form-control"></div>
-                <div class="col-12"><button class="btn btn-primary" type="submit"><i class="fas fa-save me-1"></i>Tạo combo</button>
-                    <span class="small text-muted ms-2">Combo được tự trừ vào đơn khi khách thanh toán.</span></div>
-            </form>
-        </div></div>
-        <div class="card border-0 shadow-sm rounded-4"><div class="card-body p-3"><div class="table-responsive">
-            <table class="table table-hover align-middle">
-                <thead class="table-light"><tr><th>Mã</th><th>Tên</th><th>Loại</th><th>Giảm</th><th>Tối thiểu</th><th>Thời gian</th><th>Trạng thái</th><th></th></tr></thead>
-                <tbody>
-                <c:forEach var="cb" items="${combos}">
-                    <tr><td class="fw-bold text-nowrap">CB-${cb.id}<div><span class="badge bg-info text-dark fw-normal">Tự động</span></div></td><td class="fw-semibold"><c:out value="${cb.name}"/></td><td><c:out value="${cb.type == 'FULL_BUILD' ? 'Trọn bộ PC' : 'Combo linh kiện'}"/></td><td>${cb.percent}%</td><td>${cb.minParts} món</td>
-                        <td class="small"><fmt:formatDate value="${cb.startDate}" pattern="dd/MM/yyyy"/> - <fmt:formatDate value="${cb.endDate}" pattern="dd/MM/yyyy"/></td>
-                        <td><span class="badge ${cb.status == 'ACTIVE' ? 'bg-success' : 'bg-secondary'}">${cb.status == 'ACTIVE' ? 'Đang bật' : 'Đã tắt'}</span></td>
-                        <td><form action="${base}" method="POST" class="m-0"><input type="hidden" name="action" value="toggleCombo"><input type="hidden" name="id" value="${cb.id}">
-                            <button class="btn btn-sm ${cb.status == 'ACTIVE' ? 'btn-outline-danger' : 'btn-outline-success'}" type="submit">${cb.status == 'ACTIVE' ? 'Tắt' : 'Bật'}</button></form></td></tr>
-                </c:forEach>
-                <c:if test="${empty combos}"><tr><td colspan="8" class="text-center text-muted py-4">Chưa có combo nào.</td></tr></c:if>
-                </tbody>
-            </table>
-        </div></div></div>
-    </c:if>
-
-    <%-- ================= GỬI THÔNG BÁO (UC 250) ================= --%>
-    <c:if test="${tab == 'broadcast'}">
-        <div class="card border-0 shadow-sm rounded-4" style="max-width:720px"><div class="card-body p-3">
-            <h5 class="fw-bold mb-3">Gửi thông báo khuyến mãi</h5>
-            <form action="${base}" method="POST" id="promotionBroadcastForm" onsubmit="return confirmPromotionBroadcast();">
-                <input type="hidden" name="action" value="broadcast">
-                <div class="mb-3"><label class="form-label small mb-1">Đối tượng nhận *</label>
-                    <select name="recipientScope" id="recipientScope" class="form-select"><option value="ALL">Tất cả khách hàng (broadcast)</option><option value="QA">Chỉ tài khoản QA / Cá nhân chỉ định</option></select>
-                </div>
-                <div class="mb-3" id="qaRecipientBox" hidden><label class="form-label small mb-1">Tài khoản QA nhận thông báo *</label>
-                    <select name="qaUserId" id="qaUserId" class="form-select"><option value="">-- Chọn một tài khoản QA --</option><c:forEach var="qa" items="${qaRecipients}"><option value="${qa.userId}">#${qa.userId} · <c:out value="${qa.fullName}"/> (<c:out value="${qa.email}"/>)</option></c:forEach></select>
-                    <div class="form-text">Chế độ QA chỉ tạo thông báo IN-APP cho đúng một tài khoản; không gửi email và không broadcast.</div>
-                </div>
-                <div class="mb-2"><label class="form-label small mb-1">Tiêu đề *</label><input name="title" class="form-control" maxlength="150" required></div>
-                <div class="mb-3"><label class="form-label small mb-1">Nội dung *</label><textarea name="content" class="form-control" rows="4" maxlength="1000" required></textarea></div>
-                <button class="btn btn-primary" type="submit"><i class="fas fa-paper-plane me-1"></i>Gửi</button>
-            </form>
-        </div></div>
-    </c:if>
+<c:if test="${tab == 'broadcast'}"><div class="card border-0 shadow-sm rounded-4" style="max-width:720px"><div class="card-body p-3"><h5 class="fw-bold mb-3">Gửi thông báo khuyến mãi</h5><form action="${base}" method="post" id="promotionBroadcastForm" onsubmit="return confirmPromotionBroadcast();"><input type="hidden" name="action" value="broadcast">
+<div class="mb-3"><label class="form-label small">Đối tượng nhận *</label><select name="recipientScope" id="recipientScope" class="form-select"><option value="ALL">Tất cả khách hàng</option><option value="QA">Chỉ tài khoản QA / Cá nhân chỉ định</option></select></div>
+<div class="mb-3" id="qaRecipientBox" hidden><label class="form-label small">Tài khoản QA nhận thông báo *</label><select name="qaUserId" id="qaUserId" class="form-select"><option value="">-- Chọn tài khoản QA --</option><c:forEach var="qa" items="${qaRecipients}"><option value="${qa.userId}">#${qa.userId} · <c:out value="${qa.fullName}"/> (<c:out value="${qa.email}"/>)</option></c:forEach></select><div class="form-text">Chế độ QA chỉ gửi IN-APP cho đúng một tài khoản.</div></div>
+<div class="mb-2"><label class="form-label small">Tiêu đề *</label><input name="title" class="form-control" maxlength="150" required></div><div class="mb-3"><label class="form-label small">Nội dung *</label><textarea name="content" class="form-control" rows="4" maxlength="1000" required></textarea></div><button class="btn btn-primary">Gửi thông báo</button></form></div></div>
+<c:if test="${not empty broadcastDetailId}">
+<div class="card border-0 shadow-sm rounded-4 mt-3"><div class="card-header bg-white d-flex justify-content-between align-items-center"><strong>Ng&#432;&#7901;i nh&#7853;n th&#244;ng b&#225;o</strong><a class="btn btn-sm btn-outline-secondary" href="${base}?tab=broadcast">Quay l&#7841;i danh s&#225;ch</a></div><div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0"><thead class="table-light"><tr><th>User ID</th><th>H&#7885; t&#234;n</th><th>Email</th><th>Th&#7901;i &#273;i&#7875;m g&#7917;i</th></tr></thead><tbody><c:forEach var="recipient" items="${broadcastRecipients}"><tr><td>#<c:out value="${recipient.userId}"/></td><td><c:out value="${recipient.fullName}"/></td><td><c:out value="${recipient.email}"/></td><td><c:out value="${recipient.sentAt}"/></td></tr></c:forEach><c:if test="${empty broadcastRecipients}"><tr><td colspan="4" class="text-center text-muted py-3">Kh&#244;ng c&#243; d&#7919; li&#7879;u ng&#432;&#7901;i nh&#7853;n.</td></tr></c:if></tbody></table></div></div>
+</c:if>
+<div class="card border-0 shadow-sm rounded-4 mt-3"><div class="card-header bg-white d-flex justify-content-between align-items-center"><strong>L&#7883;ch s&#7917; th&#244;ng b&#225;o khuy&#7871;n m&#227;i &#273;&#227; g&#7917;i</strong><span class="badge bg-secondary">${fn:length(broadcastHistory)}</span></div><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead class="table-light"><tr><th>Ti&#234;u &#273;&#7873;</th><th>N&#7897;i dung</th><th>Th&#7901;i &#273;i&#7875;m</th><th class="text-end">Ng&#432;&#7901;i nh&#7853;n</th><th>Thao t&#225;c</th></tr></thead><tbody><c:forEach var="broadcast" items="${broadcastHistory}"><tr><td class="fw-semibold"><c:out value="${broadcast.title}"/></td><td class="small"><c:out value="${broadcast.content}"/></td><td class="small text-nowrap"><c:out value="${broadcast.sentAt}"/></td><td class="text-end"><c:out value="${broadcast.recipientCount}"/></td><td><a class="btn btn-sm btn-outline-primary" href="${base}?tab=broadcast&amp;detail=${broadcast.id}">Chi ti&#7871;t</a></td></tr></c:forEach><c:if test="${empty broadcastHistory}"><tr><td colspan="5" class="text-center text-muted py-3">Ch&#432;a c&#243; th&#244;ng b&#225;o n&#224;o &#273;&#432;&#7907;c ghi nh&#7853;n theo l&#244; g&#7917;i.</td></tr></c:if></tbody></table></div></div>
+</c:if>
 </div>
-
 <script>
-(function () {
-    var $ = function (id) { return document.getElementById(id); };
-    window.resetCouponForm = function () {
-        var f = $('couponForm'); if (!f) return;
-        f.reset(); $('cId').value = ''; $('cCode').readOnly = false; $('couponFormTitle').textContent = 'Tạo mã giảm giá';
-    };
-    document.querySelectorAll('.btn-edit-coupon').forEach(function (b) {
-        b.addEventListener('click', function () {
-            var d = b.dataset;
-            $('cId').value = d.id; $('cCode').value = d.code; $('cCode').readOnly = true; $('cName').value = d.name; $('cType').value = d.type;
-            $('cValue').value = d.value; $('cMin').value = formatMoney(d.min); $('cMax').value = formatMoney(d.max); $('cStart').value = d.start; $('cEnd').value = d.end;
-            $('cLimit').value = d.limit; $('cPer').value = d.per; $('cCat').value = d.cat || ''; $('cBrand').value = d.brand || '';
-            $('cSeries').value = d.series || ''; filterCouponSeries();
-            $('couponFormTitle').textContent = 'Sửa mã ' + d.code;
-            window.scrollTo({top: 0, behavior: 'smooth'});
-        });
-    });
-    function formatMoney(value) {
-        var digits = String(value == null ? '' : value).replace(/[^0-9]/g, '');
-        return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    }
-    function filterCouponSeries() {
-        var brand = $('cBrand'), series = $('cSeries');
-        if (!brand || !series) return;
-        Array.prototype.forEach.call(series.options, function (option) {
-            if (!option.value) { option.hidden = false; return; }
-            option.hidden = !!brand.value && option.getAttribute('data-brand-id') !== brand.value;
-        });
-        if (series.options[series.selectedIndex] && series.options[series.selectedIndex].hidden) series.value = '';
-    }
-    var couponBrandSelect = $('cBrand');
-    if (couponBrandSelect) couponBrandSelect.addEventListener('change', filterCouponSeries);
-    filterCouponSeries();
-
-    document.querySelectorAll('[data-money]').forEach(function (input) {
-        input.addEventListener('input', function () {
-            input.value = formatMoney(input.value);
-        });
-    });
-    document.querySelectorAll('form').forEach(function (form) {
-        form.addEventListener('submit', function () {
-            form.querySelectorAll('[data-money]').forEach(function (input) {
-                input.value = input.value.replace(/[^0-9]/g, '');
-            });
-        });
-    });
-
-    var recipientScope = $('recipientScope'), qaRecipientBox = $('qaRecipientBox'), qaUserId = $('qaUserId');
-    function syncBroadcastRecipient() {
-        if (!recipientScope || !qaRecipientBox || !qaUserId) return;
-        var qaOnly = recipientScope.value === 'QA';
-        qaRecipientBox.hidden = !qaOnly;
-        qaUserId.required = qaOnly;
-        if (!qaOnly) qaUserId.value = '';
-    }
-    if (recipientScope) recipientScope.addEventListener('change', syncBroadcastRecipient);
-    syncBroadcastRecipient();
-    window.confirmPromotionBroadcast = function () {
-        var qaOnly = recipientScope && recipientScope.value === 'QA';
-        if (qaOnly && (!qaUserId || !qaUserId.value)) { alert('Vui lòng chọn một tài khoản QA nhận thông báo.'); return false; }
-        return confirm(qaOnly
-            ? 'Chỉ gửi thông báo IN-APP tới đúng tài khoản QA đã chọn? Không gửi email và không gửi tới khách hàng khác.'
-            : 'Gửi thông báo này đến toàn bộ khách hàng?');
-    };
-
-    var kind = $('pKind');
-    if (kind) {
-        var sync = function () {
-            var map = {CATEGORY: 'pCat', BRAND: 'pBrand', PART: 'pPart'}, box = {CATEGORY: 'pCatBox', BRAND: 'pBrandBox', PART: 'pPartBox'};
-            document.querySelectorAll('.pTarget').forEach(function (e) { e.classList.add('d-none'); });
-            var cur = $(map[kind.value]); $(box[kind.value]).classList.remove('d-none');
-            $('pTargetId').value = cur.value;
-            cur.oninput = cur.onchange = function () { $('pTargetId').value = cur.value; };
-        };
-        kind.addEventListener('change', sync); sync();
-    }
-    var partCategoryFilter = $('pPartCategoryFilter'), partBrandFilter = $('pPartBrandFilter'), partSelect = $('pPart');
-    function filterPromotionParts() {
-        if (!partSelect) return;
-        Array.prototype.forEach.call(partSelect.options, function (option) {
-            if (!option.value) { option.hidden = false; return; }
-            var okCategory = !partCategoryFilter.value || option.getAttribute('data-category-id') === partCategoryFilter.value;
-            var okBrand = !partBrandFilter.value || option.getAttribute('data-brand-id') === partBrandFilter.value;
-            option.hidden = !(okCategory && okBrand);
-        });
-        if (partSelect.options[partSelect.selectedIndex] && partSelect.options[partSelect.selectedIndex].hidden) {
-            partSelect.value = ''; $('pTargetId').value = '';
-        }
-    }
-    if (partCategoryFilter) partCategoryFilter.addEventListener('change', filterPromotionParts);
-    if (partBrandFilter) partBrandFilter.addEventListener('change', filterPromotionParts);
-    if (partSelect) partSelect.addEventListener('change', function () { $('pTargetId').value = partSelect.value; });
-    filterPromotionParts();
+(function(){
+ const el=id=>document.getElementById(id); const couponType=el('cType'),couponValue=el('cValue');
+ function syncCouponValue(){if(!couponType||!couponValue)return;couponValue.required=couponType.value!=='FREE_SHIP';if(couponType.value==='FREE_SHIP'&&!couponValue.value)couponValue.value='0';}
+ if(couponType)couponType.addEventListener('change',syncCouponValue);syncCouponValue();
+ window.resetCouponForm=function(){const f=el('couponForm');if(!f)return;f.reset();el('cId').value='';el('cCode').readOnly=false;el('couponFormTitle').textContent='Thêm mã giảm giá';};window.openCouponModal=function(){window.resetCouponForm();bootstrap.Modal.getOrCreateInstance(el('couponModal')).show();};
+ const money=v=>String(v==null?'':v).replace(/[^0-9]/g,'').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+ document.querySelectorAll('.btn-edit-coupon').forEach(b=>b.addEventListener('click',()=>{const d=b.dataset;['id','code','name','type','value','min','max','start','end','limit','per','cat','brand','series'].forEach(k=>{});el('cId').value=d.id;el('cCode').value=d.code;el('cCode').readOnly=true;el('cName').value=d.name;el('cType').value=d.type;el('cValue').value=d.value;el('cMin').value=money(d.min);el('cMax').value=money(d.max);el('cStart').value=d.start;el('cEnd').value=d.end;el('cLimit').value=d.limit;el('cPer').value=d.per;el('cCat').value=d.cat||'';el('cBrand').value=d.brand||'';filterSeries();el('cSeries').value=d.series||'';el('couponFormTitle').textContent='Sửa mã '+d.code;bootstrap.Modal.getOrCreateInstance(el('couponModal')).show();}));
+ function filterSeries(){const b=el('cBrand'),s=el('cSeries');if(!b||!s)return;Array.from(s.options).forEach(o=>o.hidden=!!o.value&&!!b.value&&o.dataset.brandId!==b.value);if(s.selectedOptions[0]&&s.selectedOptions[0].hidden)s.value='';}
+ if(el('cBrand'))el('cBrand').addEventListener('change',filterSeries);filterSeries();
+ document.querySelectorAll('[data-money]').forEach(i=>i.addEventListener('input',()=>i.value=money(i.value)));
+ document.querySelectorAll('form').forEach(f=>f.addEventListener('submit',()=>f.querySelectorAll('[data-money]').forEach(i=>i.value=i.value.replace(/[^0-9]/g,''))));
+ const kind=el('pKind');if(kind){function sync(){const m={CATEGORY:'pCat',BRAND:'pBrand',PART:'pPart'},b={CATEGORY:'pCatBox',BRAND:'pBrandBox',PART:'pPartBox'};document.querySelectorAll('.pTarget').forEach(x=>x.classList.add('d-none'));const s=el(m[kind.value]);el(b[kind.value]).classList.remove('d-none');el('pTargetId').value=s.value;s.onchange=()=>el('pTargetId').value=s.value;}kind.addEventListener('change',sync);sync();}
+ const cat=el('pPartCategoryFilter'),brand=el('pPartBrandFilter'),part=el('pPart');
+ function filterParts(){if(!part)return;Array.from(part.options).forEach(o=>{o.hidden=!!o.value&&((cat&&cat.value&&o.dataset.categoryId!==cat.value)||(brand&&brand.value&&o.dataset.brandId!==brand.value));});if(part.selectedOptions[0]&&part.selectedOptions[0].hidden){part.value='';el('pTargetId').value='';}}
+ if(cat)cat.addEventListener('change',filterParts);if(brand)brand.addEventListener('change',filterParts);if(part)part.addEventListener('change',()=>el('pTargetId').value=part.value);filterParts();
+ const scope=el('recipientScope'),box=el('qaRecipientBox'),qa=el('qaUserId');
+ function syncRecipient(){if(!scope||!box||!qa)return;const only=scope.value==='QA';box.hidden=!only;qa.required=only;if(!only)qa.value='';}
+ if(scope)scope.addEventListener('change',syncRecipient);syncRecipient();
+ window.confirmPromotionBroadcast=function(){const only=scope&&scope.value==='QA';if(only&&(!qa||!qa.value)){alert('Vui lòng chọn tài khoản QA.');return false;}return confirm(only?'Chỉ gửi IN-APP tới tài khoản QA đã chọn?':'Gửi thông báo tới toàn bộ khách hàng?');};
 })();
 </script>
-
+<style>
+.gz-promotion-page #couponForm .form-label{margin-bottom:.25rem;font-size:.78rem}.gz-promotion-page #couponForm .form-control,.gz-promotion-page #couponForm .form-select{min-height:36px;padding:.35rem .55rem;font-size:.88rem}.gz-promotion-page #couponForm>.mb-2{display:inline-block;vertical-align:top;width:calc(50% - .4rem);margin-right:.35rem}.gz-promotion-page #couponForm>.row.g-2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin:0}.gz-promotion-page #couponForm>.row.g-2>[class*="col-"]{width:auto;max-width:none;padding:0}.gz-promotion-page #couponForm .form-label{margin-bottom:.25rem;font-size:.78rem}.gz-promotion-page #couponForm .form-control,.gz-promotion-page #couponForm .form-select{min-height:36px;padding:.35rem .55rem;font-size:.88rem}@media(max-width:767.98px){.gz-promotion-page #couponForm>.row.g-2{grid-template-columns:repeat(2,minmax(0,1fr))}.gz-promotion-page #couponForm>.mb-2{width:100%;margin-right:0}}.gz-promotion-page .gz-coupon-table{width:100%;min-width:980px;table-layout:fixed}
+.gz-promotion-page .gz-coupon-table th,.gz-promotion-page .gz-coupon-table td{vertical-align:middle;overflow:visible;text-overflow:clip;white-space:normal}
+.gz-promotion-page .gz-coupon-table th:nth-child(1){width:17%}.gz-promotion-page .gz-coupon-table th:nth-child(2){width:11%}.gz-promotion-page .gz-coupon-table th:nth-child(3){width:20%}.gz-promotion-page .gz-coupon-table th:nth-child(4){width:8%}.gz-promotion-page .gz-coupon-table th:nth-child(5){width:16%}.gz-promotion-page .gz-coupon-table th:nth-child(6){width:11%}.gz-promotion-page .gz-coupon-table th:nth-child(7){width:17%}
+.gz-promotion-page .gz-coupon-table td:nth-child(1),.gz-promotion-page .gz-coupon-table td:nth-child(3),.gz-promotion-page .gz-coupon-table td:nth-child(5){overflow-wrap:anywhere}
+.gz-promotion-page .gz-coupon-table td:nth-child(6){white-space:nowrap}.gz-promotion-page .gz-coupon-table td:nth-child(7){white-space:nowrap;padding:8px 6px}.gz-promotion-page .gz-coupon-table td:nth-child(7) .btn{min-width:30px;padding:0 7px}.gz-promotion-page .gz-coupon-table td:nth-child(7) form{display:inline-flex;vertical-align:middle}
+</style>
 <jsp:include page="/views/components/footer.jsp" />

@@ -93,11 +93,19 @@
                 <input type="text" name="reason" class="form-control" maxlength="500" placeholder="Kiểm kê định kỳ, rơi vỡ..." required>
             </div>
             <div class="col-12" id="newSerialEntry">
-                <label class="form-label fw-semibold">Serial mới (mỗi dòng một mã)</label>
-                <textarea name="serialNumbers" id="newSerialNumbers" class="form-control font-monospace" rows="3" required
-                          placeholder="Nhập đúng số lượng Serial mới tương ứng với số lượng tăng."></textarea>
-                <div class="form-text">Chỉ dùng cho tăng tồn. Hệ thống từ chối Serial trùng đã có trong kho.</div>
-            </div>
+                <label class="form-label fw-semibold mb-2" for="newSerialTagInput">Serial mới</label>
+                <textarea name="serialNumbers" id="newSerialNumbers" class="d-none" aria-hidden="true" tabindex="-1"></textarea>
+                <div class="gz-serial-editor" id="newSerialTagEditor" role="group" aria-label="Danh sách Serial mới">
+                    <input type="text" class="gz-serial-chip-edit" id="newSerialTagInput" autocomplete="off" aria-label="Nhập mã Serial mới" placeholder="Nhập Serial, nhấn Enter hoặc dấu phẩy để thêm...">
+                </div>
+                <div class="gz-serial-tools">
+                    <label class="btn btn-sm btn-outline-secondary mb-0" for="serialImportFile"><i class="fas fa-file-import me-1"></i>Nhập CSV/TXT</label>
+                    <input type="file" id="serialImportFile" accept=".csv,.txt,text/csv,text/plain" hidden>
+                    <span class="small text-muted" id="serialTagCount">0 Serial</span>
+                </div>
+                <div class="form-text">Dán nhiều mã Serial theo từng dòng, dấu phẩy hoặc chấm phẩy. Bấm vào tag để chỉnh sửa; nhấn Enter để xác nhận.</div>
+
+</div>
             <div class="col-12" id="existingSerialPicker" hidden>
                 <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
                     <label class="form-label fw-semibold mb-1">Chọn Serial IN_STOCK cần giảm / ghi nhận hỏng / thất thoát</label>
@@ -120,7 +128,7 @@
     <div class="card-body p-4">
         <h6 class="fw-bold mb-2"><i class="fas fa-barcode text-primary me-2"></i>Bổ sung Serial cho tồn kho cũ</h6>
         <p class="small text-muted mb-3">Tạo Serial IN_STOCK còn thiếu theo số tồn khả dụng đã ghi nhận (tồn kho - đang giữ - hỏng/lỗi). Số tồn kho không bị tăng thêm.</p>
-        <form action="${pageContext.request.contextPath}/admin/inventory" method="POST" class="row g-2 align-items-end">
+        <form action="${pageContext.request.contextPath}/admin/inventory" method="POST" class="row g-2 align-items-end gz-admin-filterbar">
             <input type="hidden" name="action" value="fillMissingSerials">
             <div class="col-md-8">
                 <label class="form-label fw-semibold">Linh kiện cần đối soát</label>
@@ -149,7 +157,7 @@
                 <c:param name="categoryId" value="${categoryFilter}"/><c:param name="brandId" value="${brandFilter}"/>
                 <c:param name="stockStatus" value="${stockFilter}"/>
             </c:url>
-            <form action="${pageContext.request.contextPath}/admin/inventory" method="GET" class="row g-2 align-items-end">
+            <form action="${pageContext.request.contextPath}/admin/inventory" method="GET" class="gz-filterbar row g-2 align-items-end gz-admin-filterbar">
                 <div class="col-xl-3 col-md-6"><label class="form-label small mb-1">Từ khóa</label>
                     <input type="search" name="keyword" value="<c:out value='${paramKeyword}'/>" class="form-control form-control-sm" placeholder="Tên linh kiện hoặc mã SKU..."></div>
                 <div class="col-xl-2 col-md-6"><label class="form-label small mb-1">Danh mục linh kiện</label>
@@ -175,7 +183,7 @@
             </form>
         </div>
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-sm table-hover align-middle mb-0 gz-inventory-table">
                 <thead class="table-light">
                     <tr>
                         <th>ID</th>
@@ -217,7 +225,7 @@
                                     <c:otherwise><span class="badge bg-danger">Hết hàng</span></c:otherwise>
                                 </c:choose>
                             </td>
-                            <td class="text-center text-nowrap">
+                            <td class="text-center gz-inventory-actions">
                                 <c:choose>
                                     <c:when test="${item.status == 'ACTIVE'}"><span class="badge bg-success">Đang hoạt động</span></c:when>
                                     <c:otherwise><span class="badge bg-secondary">Ngừng hoạt động</span></c:otherwise>
@@ -225,12 +233,12 @@
                                 <form action="${pageContext.request.contextPath}/admin/inventory" method="POST" class="mt-1">
                                     <input type="hidden" name="action" value="updateAvailabilityStatus">
                                     <input type="hidden" name="partId" value="${item.partId}">
-                                    <button type="submit" class="btn btn-sm btn-outline-primary" ${avail <= 0 ? 'disabled' : ''}>
-                                        <i class="fas fa-sync-alt me-1"></i>Cập nhật còn hàng
+                                    <button type="submit" class="btn btn-sm btn-outline-primary gz-inventory-refresh" title="Đồng bộ trạng thái còn hàng" aria-label="Đồng bộ trạng thái còn hàng" ${avail <= 0 ? 'disabled' : ''}>
+                                        <i class="fas fa-rotate"></i>
                                     </button>
                                 </form>
                             </td>
-                            <td class="text-center text-nowrap">
+                            <td class="text-center gz-inventory-actions">
                                 <button type="button" class="btn btn-sm btn-outline-dark js-open-serial-modal"
                                         data-serial-part-id="${item.partId}" data-serial-part-name="<c:out value='${matchedName}'/>">
                                     <i class="fas fa-barcode"></i> Xem Serial
@@ -452,6 +460,23 @@
 </div>
 
 <script>
+(function(){
+ var form=document.getElementById('inventoryAdjustForm'),hidden=document.getElementById('newSerialNumbers'),editor=document.getElementById('newSerialTagEditor'),input=document.getElementById('newSerialTagInput'),file=document.getElementById('serialImportFile'),count=document.getElementById('serialTagCount');
+ if(!form||!hidden||!editor||!input)return;var tags=[],editing=-1;
+ function unique(list){var seen=new Set();return list.map(function(x){return String(x||"").trim();}).filter(function(x){var k=x.toUpperCase();if(!k||seen.has(k))return false;seen.add(k);return true;});}
+ function sync(){hidden.value=tags.join('\n');if(count)count.textContent=tags.length+' Serial';}
+ function render(){editor.querySelectorAll(".gz-serial-chip").forEach(function(n){n.remove();});tags.forEach(function(v,i){var chip=document.createElement("button");chip.type="button";chip.className="gz-serial-chip";chip.textContent=v;chip.title="Bấm để sửa Serial này";chip.addEventListener("click",function(){if(editing>=0&&input.value.trim())commit();editing=i;input.value=tags[i];input.focus();input.select();});editor.insertBefore(chip,input);});sync();}
+ function commit(){var v=input.value.trim();if(!v)return;if(editing>=0){tags[editing]=v;editing=-1;}else tags.push(v);tags=unique(tags);input.value="";render();}
+ function addMany(raw){var vals=String(raw||"").split(/[\r\n,;]+/).map(function(v){return v.trim();}).filter(Boolean);if(input.value.trim())commit();tags=unique(tags.concat(vals));render();}
+ input.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===","){e.preventDefault();e.stopPropagation();commit();input.focus();}else if(e.key==="Backspace"&&!input.value&&tags.length){e.preventDefault();input.value=tags.pop();editing=-1;render();input.focus();}});
+ input.addEventListener("beforeinput",function(e){if(e.inputType==="insertLineBreak"||e.inputType==="insertParagraph"){e.preventDefault();commit();}});
+ input.addEventListener("paste",function(e){var txt=(e.clipboardData||window.clipboardData).getData("text");if(/[\r\n,;]/.test(txt)){e.preventDefault();addMany(txt);input.focus();}});
+ input.addEventListener("blur",function(){if(input.value.trim())commit();});editor.addEventListener("click",function(e){if(e.target===editor)input.focus();});
+ if(file)file.addEventListener("change",function(){var f=file.files&&file.files[0];if(!f)return;var reader=new FileReader();reader.onload=function(){addMany(reader.result||"");file.value="";};reader.onerror=function(){window.alert("Cannot read the selected Serial file.");file.value="";};reader.readAsText(f);});
+ form.addEventListener("submit",function(){if(input.value.trim())commit();sync();});render();
+})();
+</script>
+<script>
 (function () {
     var datalist = document.getElementById('inventoryPartSuggestions');
     if (!datalist) return;
@@ -552,7 +577,7 @@
         var increase = type.value === 'ADJUSTMENT_INCREASE';
         entry.hidden = !increase;
         picker.hidden = increase;
-        newSerials.required = increase;
+        newSerials.required = false;
         qty.readOnly = !increase;
         if (increase) qty.value = Math.max(1, parseInt(qty.value, 10) || 1);
         else { refreshCount(); loadSerials(); }
@@ -762,4 +787,16 @@
 })();
 </script>
 
+<style>.gz-inventory-table{width:100%;table-layout:fixed;font-size:.82rem}.gz-inventory-table th,.gz-inventory-table td{padding:.45rem .35rem;overflow-wrap:anywhere}.gz-inventory-table th:nth-child(1){width:5%}.gz-inventory-table th:nth-child(2){width:23%}.gz-inventory-table th:nth-child(3),.gz-inventory-table th:nth-child(4),.gz-inventory-table th:nth-child(5),.gz-inventory-table th:nth-child(6),.gz-inventory-table th:nth-child(7){width:7%}.gz-inventory-table th:nth-child(8){width:9%}.gz-inventory-table th:nth-child(9){width:16%}.gz-inventory-table th:nth-child(10){width:12%}.gz-inventory-refresh{width:30px;height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center}.gz-inventory-actions form{margin-top:4px!important}</style>
+
+<style>
+.gz-inventory-table{width:100%!important;min-width:0!important;table-layout:fixed;font-size:.78rem}
+.gz-inventory-table th,.gz-inventory-table td{padding:.38rem .32rem!important;vertical-align:middle;overflow-wrap:anywhere}
+.gz-inventory-table th:nth-child(1){width:4%}.gz-inventory-table th:nth-child(2){width:22%}
+.gz-inventory-table th:nth-child(3),.gz-inventory-table th:nth-child(4),.gz-inventory-table th:nth-child(5),.gz-inventory-table th:nth-child(6){width:7%}
+.gz-inventory-table th:nth-child(7){width:7%}.gz-inventory-table th:nth-child(8){width:10%}
+.gz-inventory-table th:nth-child(9){width:15%}.gz-inventory-table th:nth-child(10){width:14%}
+.gz-inventory-table .gz-inventory-actions .btn{max-width:100%;padding:.25rem .35rem;font-size:.72rem;white-space:normal}
+.gz-inventory-table .gz-inventory-refresh{width:30px}.gz-inventory-table .gz-inventory-actions form{margin:0!important}
+</style>
 <jsp:include page="/views/components/footer.jsp" />

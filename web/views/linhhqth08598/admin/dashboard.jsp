@@ -29,7 +29,7 @@
 <!-- Bộ lọc thời gian -->
 <div class="card shadow-sm border-0 rounded-4 mb-4">
     <div class="card-body py-3 px-4">
-        <form id="dashboardFilterForm" method="GET" action="${pageContext.request.contextPath}/admin/dashboard" class="row g-2 align-items-end">
+        <form id="dashboardFilterForm" method="GET" action="${pageContext.request.contextPath}/admin/dashboard" class="gz-filterbar row g-2 align-items-end">
             <div class="col-sm-6 col-lg-2">
                 <label for="filterFrom" class="form-label small fw-semibold mb-1">Từ ngày</label>
                 <input type="date" id="filterFrom" name="from" class="form-control" value="<c:out value='${from}'/>">
@@ -96,7 +96,7 @@
                     </c:forEach>
                 </select>
             </div>
-            <div class="col-12 d-flex flex-wrap gap-2 mt-2">
+            <div class="col-12 gz-dashboard-filter-actions d-flex align-items-center flex-nowrap gap-2 mt-2">
                 <button type="submit" class="btn btn-primary"><i class="fas fa-filter me-1"></i> Lọc đơn hàng</button>
                 <a href="${pageContext.request.contextPath}/admin/dashboard" class="btn btn-outline-secondary">Xóa lọc</a>
                 <button type="button" class="btn btn-outline-primary btn-sm align-self-center gz-preset" data-preset="7d">7 ngày</button>
@@ -115,7 +115,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="text-uppercase mb-2 fw-semibold" style="opacity: 0.8;">Tổng Doanh Thu</h6>
-                        <h2 class="mb-0 fw-bold"><fmt:formatNumber value="${totalRevenue}" type="currency" currencySymbol="₫" maxFractionDigits="0"/></h2>
+                        <h2 class="mb-0 fw-bold"><fmt:formatNumber value="${totalRevenue}" maxFractionDigits="0" type="number"/> ₫</h2>
                     </div>
                     <i class="fas fa-money-bill-wave fa-3x" style="opacity: 0.5;"></i>
                 </div>
@@ -288,7 +288,7 @@
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive border-0">
-                    <table class="table table-hover align-middle mb-0">
+                    <table class="table table-hover align-middle mb-0 gz-dashboard-orders-table">
                         <thead class="table-light">
                             <tr>
                                 <th>Mã Đơn</th>
@@ -313,9 +313,9 @@
                                         <div class="text-muted">Đổi trả: <c:out value="${order.returnStatus}"/></div>
                                     </td>
                                     <td class="text-nowrap">
-                                        <div class="text-danger fw-semibold"><fmt:formatNumber value="${order.netAmount}" type="currency" currencySymbol="₫" maxFractionDigits="0"/></div>
+                                        <div class="text-danger fw-semibold"><fmt:formatNumber value="${order.netAmount}" maxFractionDigits="0" type="number"/> ₫</div>
                                         <c:if test="${order.refundedAmount > 0}">
-                                            <small class="text-success">Đã hoàn: <fmt:formatNumber value="${order.refundedAmount}" type="currency" currencySymbol="₫" maxFractionDigits="0"/></small>
+                                            <small class="text-success">Đã hoàn: <fmt:formatNumber value="${order.refundedAmount}" maxFractionDigits="0" type="number"/> ₫</small>
                                         </c:if>
                                     </td>
                                     <td class="text-nowrap"><fmt:formatDate value="${order.createdAt}" pattern="dd/MM/yyyy HH:mm"/></td>
@@ -353,7 +353,7 @@
                                 <tr>
                                     <td class="fw-bold text-truncate" style="max-width: 200px;" title="<c:out value='${topPart.partName}'/>"><c:out value='${topPart.partName}'/></td>
                                     <td><span class="badge bg-success">${topPart.totalSold}</span></td>
-                                    <td class="text-danger fw-semibold"><fmt:formatNumber value="${topPart.revenue}" type="currency" currencySymbol="₫" maxFractionDigits="0"/></td>
+                                    <td class="text-danger fw-semibold"><fmt:formatNumber value="${topPart.revenue}" maxFractionDigits="0" type="number"/> ₫</td>
                                 </tr>
                             </c:forEach>
                             <c:if test="${empty topSellingPartsDetail}">
@@ -401,4 +401,11 @@
     syncPart();
 })();
 </script>
+
+<style>
+.gz-dashboard-filter-actions{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:.5rem!important;white-space:nowrap;overflow-x:auto;padding-bottom:2px}
+.gz-dashboard-filter-actions>.btn{flex:0 0 auto;white-space:nowrap;min-height:38px}
+#dashboardFilterForm>.col-sm-6{min-width:0}
+@media(min-width:1200px){#dashboardFilterForm{align-items:end}}
+</style>
 <jsp:include page="/views/components/footer.jsp" />

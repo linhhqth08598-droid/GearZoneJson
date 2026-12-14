@@ -27,32 +27,24 @@
     <c:remove var="error" scope="session"/>
 </c:if>
 
-<!-- Form Tìm kiếm & Lọc (Giống products.jsp) -->
-<div class="card shadow-sm border-0 rounded-4 mb-4">
+<div class="card shadow-sm border-0 rounded-4 mb-3">
     <div class="card-body p-3">
-        <form action="${pageContext.request.contextPath}/admin/suppliers" method="GET" class="row g-3 align-items-center">
-
-            <!-- Ô tìm kiếm -->
-            <div class="col-md-6">
-                <div class="input-group">
-                    <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
-                    <input type="text" name="keyword" value="${paramKeyword}" class="form-control" placeholder="Tìm tên nhà cung cấp, SĐT, Email...">
-                </div>
+        <form action="${pageContext.request.contextPath}/admin/suppliers" method="GET" class="gz-filterbar gz-admin-filterbar mb-0">
+            <div class="gz-filter-field gz-filter-search">
+                <label class="form-label small fw-semibold mb-1" for="supplierKeyword">T&#236;m ki&#7871;m</label>
+                <input id="supplierKeyword" type="search" name="keyword" value="<c:out value='${paramKeyword}'/>" class="form-control form-control-sm" placeholder="T&#234;n nh&#224; cung c&#7845;p, S&#272;T, Email...">
             </div>
-
-            <!-- Lọc theo Trạng thái -->
-            <div class="col-md-4">
-                <select name="status" class="form-select">
-                    <option value="">-- Tất cả trạng thái --</option>
-                    <option value="ACTIVE" ${paramStatus == 'ACTIVE' ? 'selected' : ''}>Đang hợp tác</option>
-                    <option value="INACTIVE" ${paramStatus == 'INACTIVE' ? 'selected' : ''}>Ngừng hợp tác</option>
+            <div class="gz-filter-field">
+                <label class="form-label small fw-semibold mb-1" for="supplierStatus">Tr&#7841;ng th&#225;i</label>
+                <select id="supplierStatus" name="status" class="form-select form-select-sm">
+                    <option value="">T&#7845;t c&#7843; tr&#7841;ng th&#225;i</option>
+                    <option value="ACTIVE" ${paramStatus == 'ACTIVE' ? 'selected' : ''}>&#272;ang h&#7907;p t&#225;c</option>
+                    <option value="INACTIVE" ${paramStatus == 'INACTIVE' ? 'selected' : ''}>Ng&#7915;ng h&#7907;p t&#225;c</option>
                 </select>
             </div>
-
-            <!-- Nút Action -->
-            <div class="col-md-2 d-flex gap-2">
-                <button type="submit" class="btn btn-primary w-100"><i class="fas fa-filter me-1"></i> Lọc</button>
-                <a href="${pageContext.request.contextPath}/admin/suppliers" class="btn btn-outline-secondary" title="Hủy lọc"><i class="fas fa-sync-alt"></i></a>
+            <div class="gz-filter-actions">
+                <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-filter me-1"></i>L&#7885;c</button>
+                <a href="${pageContext.request.contextPath}/admin/suppliers" class="btn btn-sm btn-outline-secondary" title="L&#224;m m&#7899;i"><i class="fas fa-undo"></i></a>
             </div>
         </form>
     </div>

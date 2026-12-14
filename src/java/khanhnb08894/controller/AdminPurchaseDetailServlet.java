@@ -42,7 +42,7 @@ public class AdminPurchaseDetailServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        
+
         response.setContentType("text/html;charset=UTF-8");
         String poIdParam = request.getParameter("poId");
         if (poIdParam == null || poIdParam.isEmpty()) {
@@ -64,12 +64,12 @@ public class AdminPurchaseDetailServlet extends HttpServlet {
             return;
         }
         List<PurchaseOrderDetailDTO> details = detailDAO.getDetailsByPoId(poId);
-        List<Parts> partsList = partsDAO.getAll(); 
+        List<Parts> partsList = partsDAO.getAll();
         final String poStatus = getPoStatus(poId);
         final boolean locked = isLocked(poStatus);
         final boolean pending = "PENDING".equalsIgnoreCase(poStatus);
         final boolean received = "RECEIVED".equalsIgnoreCase(poStatus);
-        
+
         HttpSession session = request.getSession();
         String message = (String) session.getAttribute("message");
         String error = (String) session.getAttribute("error");
@@ -113,7 +113,7 @@ public class AdminPurchaseDetailServlet extends HttpServlet {
             out.println("<form action='" + request.getContextPath() + "/admin/purchase-detail' method='POST' class='row g-3' id='addDetailForm'>");
             out.println("<input type='hidden' name='action' value='addDetail'>");
             out.println("<input type='hidden' name='poId' value='" + poId + "'>");
-            
+
             out.println("<div class='col-md-5'>");
             out.println("<label class='form-label small fw-semibold mb-1'>Linh kiện <span class='text-danger'>*</span></label>");
             out.println("<input type='text' id='addPartText' list='partsDatalist' class='form-control' autocomplete='off' placeholder='Gõ SKU hoặc tên linh kiện để tìm...' required>");
@@ -124,17 +124,17 @@ public class AdminPurchaseDetailServlet extends HttpServlet {
             }
             out.println("</datalist>");
             out.println("</div>");
-            
+
             out.println("<div class='col-md-3'>");
             out.println("<label class='form-label small fw-semibold mb-1'>Số lượng <span class='text-danger'>*</span></label>");
             out.println("<input type='number' name='importQuantity' class='form-control' required min='1' max='1000000' value='10' placeholder='Số lượng'>");
             out.println("</div>");
-            
+
             out.println("<div class='col-md-3'>");
             out.println("<label class='form-label small fw-semibold mb-1'>Đơn giá nhập <span class='text-danger'>*</span></label>");
             out.println("<input type='text' name='importUnitPrice' data-money class='form-control' required placeholder='Đơn giá nhập (VD: 2.500.000)'>");
             out.println("</div>");
-            
+
             out.println("<div class='col-md-1 d-flex align-items-end'>");
             out.println("<button type='submit' class='btn btn-primary w-100'><i class='fas fa-plus'></i></button>");
             out.println("</div>");
@@ -153,7 +153,7 @@ public class AdminPurchaseDetailServlet extends HttpServlet {
             out.println("<thead class='table-light'><tr><th>ID</th><th>Mã SKU</th><th>Tên Linh Kiện</th><th title='Số lượng đặt mua từ nhà cung cấp'>SL đặt nhập</th><th title='Số lượng thực tế đã nhận và đã nhập Serial'>Đã nhận (có Serial)</th><th>Còn phải nhận</th><th>Thiếu / Sai / Hỏng</th><th>Đơn Giá</th><th>Thành Tiền</th><th class='text-center'>Thao tác</th></tr></thead>");
             out.println("<tbody>");
             StringBuilder modals = new StringBuilder();
-            
+
             if (details.isEmpty()) {
                 out.println("<tr><td colspan='10' class='text-center text-muted py-4'>Chưa có linh kiện nào trong đơn nhập này.</td></tr>");
             } else {
@@ -171,18 +171,18 @@ public class AdminPurchaseDetailServlet extends HttpServlet {
                     out.println("<td><span class='text-warning'>Thiếu: " + item.getMissingQuantity() + "</span><br><span class='text-info'>Sai: " + item.getWrongItemQuantity() + "</span><br><span class='text-danger'>Hỏng: " + item.getDamagedQuantity() + "</span></td>");
                     out.println("<td class='text-danger'>" + String.format("%,.0f đ", item.getImportUnitPrice()) + "</td>");
                     out.println("<td class='text-danger fw-semibold'>" + String.format("%,.0f đ", thanhTien) + "</td>");
-                    out.println("<td class='text-center'>");
-                    
+                    out.println("<td class='text-center gz-po-actions' style='min-width:250px;white-space:nowrap'>");
+
                     if (!locked && !pending) {
                         out.println("<button type='button' class='btn btn-sm btn-outline-primary me-1' data-bs-toggle='modal' data-bs-target='#serialModal" + item.getPoDetailId() + "'><i class='fas fa-barcode'></i> Nhập Serial</button>");
                         out.println("<button type='button' class='btn btn-sm btn-outline-warning me-1' data-bs-toggle='modal' data-bs-target='#discrepancyModal" + item.getPoDetailId() + "'><i class='fas fa-clipboard-check'></i> Ghi nhận lệch</button>");
                     }
-                    out.println("<a class='btn btn-sm btn-outline-dark me-1' href='" + request.getContextPath() + "/admin/part-serials?partId=" + item.getPartId() + "'><i class='fas fa-list'></i> Xem Serial</a>");
+                    out.println("<a class='btn btn-sm btn-outline-dark me-1 text-nowrap' title='Xem Serial' href='" + request.getContextPath() + "/admin/part-serials?partId=" + item.getPartId() + "'><i class='fas fa-list'></i> Xem Serial</a>");
                     // Nút mở modal / form trả hàng: chỉ khi hàng đã vào kho (đơn Đã nhập kho)
                     if (received) {
                         out.println("<button type='button' class='btn btn-sm btn-outline-danger me-1' data-bs-toggle='modal' data-bs-target='#returnModal" + item.getPoDetailId() + "'><i class='fas fa-undo'></i> Trả hàng</button>");
                     }
-                    
+
                     if (!locked) {
                     // Form xóa chi tiết
                     out.println("<form action='" + request.getContextPath() + "/admin/purchase-detail' method='POST' style='display:inline;'>");
@@ -191,7 +191,7 @@ public class AdminPurchaseDetailServlet extends HttpServlet {
                     out.println("<input type='hidden' name='poId' value='" + poId + "'>");
                     out.println("<button type='submit' class='btn btn-sm btn-outline-secondary' onclick=\"return confirm('Xóa linh kiện này?');\"><i class='fas fa-trash'></i></button>");
                     out.println("</form>");
-                    
+
                     }
 
                     out.println("</td>");
@@ -226,11 +226,12 @@ public class AdminPurchaseDetailServlet extends HttpServlet {
                     modals.append("<div class='modal-header'><h5 class='modal-title fw-bold text-primary'><i class='fas fa-barcode me-2'></i>Nhận hàng & nhập Serial (SKU: " + item.getProductCode() + ")</h5>").append('\n');
                     modals.append("<button type='button' class='btn-close' data-bs-dismiss='modal'></button></div>").append('\n');
                     modals.append("<div class='modal-body p-4'>").append('\n');
-                    modals.append("<p class='text-muted small mb-2'>Mỗi dòng 1 mã Serial. Số dòng = số lượng thực nhận (tối đa " + item.getImportQuantity() + ").</p>").append('\n');
+                    modals.append("<p class='text-muted small mb-2'>Mỗi dòng 1 mã Serial. Số lượng thực nhận tự tính bằng số Serial duy nhất hợp lệ; Serial trùng bị từ chối (tối đa " + item.getImportQuantity() + ").</p>").append('\n');
                     modals.append("<div class='d-flex justify-content-end mb-2'>").append('\n');
                     modals.append("<button type='button' class='btn btn-sm btn-outline-secondary' onclick='suggestSerialsForModal(" + item.getPoDetailId() + ", " + Math.max(item.getImportQuantity() - item.getReceivedQuantity() - item.getMissingQuantity() - item.getWrongItemQuantity() - item.getDamagedQuantity(), 0) + ", \"" + esc(item.getProductCode()) + "\")'><i class='fas fa-magic me-1'></i>Gợi ý mã Serial</button>").append('\n');
                     modals.append("</div>").append('\n');
                     modals.append("<textarea name='serialList' id='serialList" + item.getPoDetailId() + "' autocomplete='off' class='form-control mb-3' rows='6' placeholder='SN20260001&#10;SN20260002'></textarea>").append('\n');
+                    modals.append("<div class='mb-3'><label class='form-label small fw-semibold'>Nhập danh sách Serial từ file CSV/TXT</label><input type='file' class='form-control form-control-sm' accept='.csv,.txt,text/csv,text/plain' onchange='importPoSerialFile(this," + item.getPoDetailId() + ")'><div class='form-text'>Mỗi dòng một Serial; hỗ trợ dấu phẩy/chấm phẩy trong file CSV. Tối đa 1 MB.</div></div>").append('\n');
                     modals.append("<div class='form-check mb-2'><input class='form-check-input' type='checkbox' name='autoGen' value='1' id='auto" + item.getPoDetailId() + "'><label class='form-check-label' for='auto" + item.getPoDetailId() + "'>Tạo nhanh dải Serial theo khoảng số (bỏ qua ô trên)</label></div>").append('\n');
                     modals.append("<div class='row g-2'><div class='col-12'><label class='form-label small mb-1'>Tiền tố</label><input type='text' name='autoPrefix' id='autoPrefix" + item.getPoDetailId() + "' autocomplete='off' class='form-control' value='SN-2026-' placeholder='Tiền tố'></div>").append('\n');
                     modals.append("<div class='col-6'><label class='form-label small mb-1'>Từ số</label><input type='number' name='autoFrom' id='autoFrom" + item.getPoDetailId() + "' autocomplete='off' class='form-control' min='0' placeholder='VD: 3262 (trống = nối tiếp)'></div>").append('\n');
@@ -256,10 +257,10 @@ public class AdminPurchaseDetailServlet extends HttpServlet {
                     modals.append("<div class='modal-body p-4'>").append('\n');
                     int maxReturnQty = Math.max(item.getReceivedQuantity(), 1);
                     modals.append("<div class='mb-3'><label class='form-label fw-semibold'>Số lượng trả *</label><input type='number' name='returnQty' class='form-control' required min='1' max='" + maxReturnQty + "' value='1'><div class='form-text'>Đã nhận: " + item.getReceivedQuantity() + " (tối đa trả: " + maxReturnQty + ").</div></div>").append('\n');
-                    
+
                     // FIX LỖI Ở ĐÂY: Đổi value thành tiếng Anh chuẩn (DEFECTIVE, DAMAGED, WRONG_ITEM, OTHER)
                     modals.append("<div class='mb-3'><label class='form-label fw-semibold'>Loại lỗi (Defect Type)</label><select name='defectType' class='form-select'><option value='DEFECTIVE'>Lỗi kỹ thuật</option><option value='DAMAGED'>Móp méo vỏ</option><option value='WRONG_ITEM'>Giao sai loại</option><option value='OTHER'>Lý do khác</option></select></div>").append('\n');
-                    
+
                     modals.append("<div class='mb-3'><label class='form-label fw-semibold'>Lý do chi tiết</label><textarea name='reason' class='form-control' rows='2' placeholder='Nhập lý do hoàn trả...'></textarea></div>").append('\n');
                     modals.append("</div><div class='modal-footer border-0 bg-light py-3'>").append('\n');
                     modals.append("<button type='button' class='btn btn-outline-secondary' data-bs-dismiss='modal'>Hủy</button>").append('\n');
@@ -267,11 +268,12 @@ public class AdminPurchaseDetailServlet extends HttpServlet {
                     modals.append("</div></form></div></div></div>").append('\n');
                 }
             }
-            
-            out.println("</tbody></table></div></div></div>");
+
+            out.println("</tbody></table></div><style>.gz-po-actions{min-width:250px;white-space:nowrap}.gz-po-actions .btn{margin-bottom:3px}</style></div></div>");
             out.println(modals.toString());
             if (!locked) {
                 out.println("<script>"
+                        + "function importPoSerialFile(input,detailId){var file=input.files&&input.files[0];if(!file)return;if(file.size>1048576){alert(\'File vượt quá 1 MB.\');input.value=\'\';return;}var reader=new FileReader();reader.onload=function(){var ta=document.getElementById(\'serialList\'+detailId);if(!ta)return;var text=String(reader.result||\'\').replace(/^\\uFEFF/,\'\');var list=text.split(/[,;\\t\\r\\n]+/).map(function(x){return x.trim();}).filter(Boolean);var existing=ta.value.trim();ta.value=(existing?existing+\'\\n\':\'\')+list.join(\'\\n\');input.value=\'\';};reader.onerror=function(){alert(\'Không đọc được file Serial.\');input.value=\'\';};reader.readAsText(file,\'UTF-8\');}"
                         + "function suggestSerialsForModal(detailId, remaining, sku){"
                         + "var ta=document.getElementById('serialList'+detailId);"
                         + "var pf=document.getElementById('autoPrefix'+detailId);"
@@ -406,7 +408,7 @@ public class AdminPurchaseDetailServlet extends HttpServlet {
                     if (autoFrom != null && autoTo != null && autoTo < autoFrom) throw new IllegalArgumentException("\"Đến số\" phải lớn hơn hoặc bằng \"Từ số\".");
                 } else {
                     Set<String> uniq = new LinkedHashSet<>();
-                    for (String line : String.valueOf(request.getParameter("serialList")).split("\\r?\\n")) {
+                    for (String line : String.valueOf(request.getParameter("serialList")).split("[,;\\t\\r\\n]+")) {
                         String sn = line.trim();
                         if (sn.isEmpty() || sn.equals("null")) continue;
                         if (!uniq.add(sn)) throw new IllegalArgumentException("Mã Serial bị lặp trong danh sách: " + sn);

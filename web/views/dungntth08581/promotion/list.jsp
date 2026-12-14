@@ -13,6 +13,8 @@
         <a href="${pageContext.request.contextPath}/checkout" class="btn btn-outline-danger btn-sm">Đến thanh toán</a>
     </div>
 
+    <div class="nav nav-pills gz-promo-tabs mb-3" role="tablist"><button type="button" class="nav-link active" data-promo-tab="coupon">Mã giảm giá</button><button type="button" class="nav-link" data-promo-tab="promotion">Khuyến mãi</button><button type="button" class="nav-link" data-promo-tab="combo">Combo</button></div>
+    <style>.gz-promo-tabs{gap:.45rem}.gz-promo-tabs .nav-link{border:1px solid #dee2e6;color:#495057;padding:.45rem .9rem}.gz-promo-tabs .nav-link.active{background:#dc3545;border-color:#dc3545}.gz-promo-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.gz-promo-grid>[data-promo-item]{min-width:0}.gz-promo-grid .card-body{padding:12px!important}.gz-promo-grid .fs-4{font-size:1.25rem!important}@media(max-width:1100px){.gz-promo-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:760px){.gz-promo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.gz-promo-grid{grid-template-columns:1fr}}</style>
     <div class="card border-0 shadow-sm rounded-4 mb-4">
         <div class="card-body">
             <div class="row g-2">
@@ -26,7 +28,7 @@
                         <option value="">Tất cả</option>
                         <option value="coupon">Mã giảm giá có thể sao chép</option>
                         <option value="promotion">Khuyến mãi tự động</option>
-                        <option value="part">Linh kiện đang giảm giá</option>
+                        <option value="part">Linh kiện đang giảm giá</option><option value="combo">Combo</option>
                     </select>
                 </div>
             </div>
@@ -34,16 +36,16 @@
         </div>
     </div>
 
-    <section id="couponSection" class="mb-4">
+    <section id="couponSection" class="mb-4 gz-promo-panel">
         <h5 class="fw-bold mb-3"><i class="fas fa-ticket-alt text-primary me-2"></i>Mã giảm giá</h5>
         <c:choose>
             <c:when test="${empty coupons}">
                 <div class="text-muted small border rounded-3 p-3">Hiện chưa có mã giảm giá nào còn hiệu lực.</div>
             </c:when>
             <c:otherwise>
-                <div class="row g-3">
+                <div class="gz-promo-grid">
                     <c:forEach var="c" items="${coupons}">
-                        <div class="col-md-6 col-xl-4" data-promo-item data-promo-kind="coupon"
+                        <div data-promo-item data-promo-kind="coupon"
                              data-search="<c:out value='${c.code}'/> <c:out value='${c.name}'/> <c:out value='${c.categoryName}'/> <c:out value='${c.brandName}'/>">
                             <div class="card h-100 border-0 shadow-sm rounded-4">
                                 <div class="card-body d-flex flex-column">
@@ -88,16 +90,16 @@
         </c:choose>
     </section>
 
-    <section id="automaticPromoSection" class="mb-4">
+    <section id="automaticPromoSection" class="mb-4 gz-promo-panel">
         <h5 class="fw-bold mb-3"><i class="fas fa-bolt text-warning me-2"></i>Khuyến mãi tự động đang diễn ra</h5>
         <c:choose>
             <c:when test="${empty promotions}">
                 <div class="text-muted small border rounded-3 p-3">Hiện chưa có chương trình khuyến mãi tự động nào.</div>
             </c:when>
             <c:otherwise>
-                <div class="row g-3">
+                <div class="gz-promo-grid">
                     <c:forEach var="p" items="${promotions}">
-                        <div class="col-md-6 col-xl-4" data-promo-item data-promo-kind="promotion"
+                        <div data-promo-item data-promo-kind="promotion"
                              data-search="<c:out value='${p.name}'/> <c:out value='${p.targetName}'/>">
                             <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body p-3">
                                 <div class="fw-bold mb-1"><c:out value="${p.name}"/></div>
@@ -117,8 +119,9 @@
         </c:choose>
     </section>
 
+    <section id="comboSection" class="mb-4 gz-promo-panel d-none"><h5 class="fw-bold mb-3">Combo linh kiện</h5><c:choose><c:when test="${empty combos}"><div class="text-muted small border rounded-3 p-3">Hiện chưa có combo đang hoạt động.</div></c:when><c:otherwise><div class="gz-promo-grid"><c:forEach var="combo" items="${combos}"><div data-promo-item data-promo-kind="combo" data-search="<c:out value='${combo.name}'/>"><div class="card h-100 border-0 shadow-sm rounded-4"><div class="card-body d-flex flex-column"><div class="fw-bold"><c:out value="${combo.name}"/></div><div class="text-danger fw-bold fs-4 my-2">Giảm <fmt:formatNumber value="${combo.percent}" maxFractionDigits="0"/>%</div><div class="small text-muted">Tối thiểu ${combo.minParts} linh kiện</div><div class="small text-muted mt-1"><c:if test="${not empty combo.endDate}">Đến hết <fmt:formatDate value="${combo.endDate}" pattern="dd/MM/yyyy"/></c:if></div><c:choose><c:when test="${activeComboIds.contains(combo.id)}"><div class="small text-success mt-auto pt-2">Áp dụng tự động khi cấu hình đủ điều kiện.</div></c:when><c:otherwise><div class="small text-muted mt-auto pt-2">Chương trình hiện không còn hiệu lực.</div></c:otherwise></c:choose></div></div></div></c:forEach></div></c:otherwise></c:choose></section>
     <c:if test="${not empty parts}">
-        <section id="discountedPartsSection" class="mb-4">
+        <section id="discountedPartsSection" class="mb-4 gz-promo-panel">
             <h5 class="fw-bold mb-3">Linh kiện đang được giảm giá</h5>
             <div class="card border-0 shadow-sm rounded-4"><div class="card-body p-3"><div class="table-responsive">
                 <table class="table align-middle mb-0">
@@ -144,6 +147,8 @@
     var search = document.getElementById('promoSearch');
     var kind = document.getElementById('promoKind');
     var items = Array.from(document.querySelectorAll('[data-promo-item]'));
+    var activeTab = 'coupon';
+    document.querySelectorAll('[data-promo-tab]').forEach(function(tab){tab.addEventListener('click',function(){activeTab=tab.dataset.promoTab;kind.value='';document.querySelectorAll('[data-promo-tab]').forEach(x=>x.classList.toggle('active',x===tab));filterItems();});});
     var count = document.getElementById('promoResultCount');
     var noResults = document.getElementById('promoNoResults');
     function filterItems() {
@@ -151,16 +156,16 @@
         var k = kind.value;
         var visible = 0;
         items.forEach(function (item) {
-            var matches = (!k || item.dataset.promoKind === k)
+            var matches = ((activeTab==='coupon' && item.dataset.promoKind==='coupon') || (activeTab==='promotion' && (item.dataset.promoKind==='promotion'||item.dataset.promoKind==='part')) || (activeTab==='combo' && item.dataset.promoKind==='combo')) && (!k || item.dataset.promoKind === k)
                     && (!q || (item.dataset.search || '').toLocaleLowerCase('vi').includes(q));
             item.classList.toggle('d-none', !matches);
             if (matches) visible++;
         });
-        ['couponSection','automaticPromoSection','discountedPartsSection'].forEach(function (id) {
+        ['couponSection','automaticPromoSection','discountedPartsSection','comboSection'].forEach(function (id) {
             var section = document.getElementById(id);
             if (!section) return;
             var hasVisible = section.querySelector('[data-promo-item]:not(.d-none)');
-            section.classList.toggle('d-none', !hasVisible);
+            section.classList.toggle('d-none', !hasVisible || (activeTab==='coupon' && id!=='couponSection') || (activeTab==='promotion' && id==='couponSection') || (activeTab==='combo' && id!=='comboSection'));
         });
         count.textContent = 'Hiển thị ' + visible + '/' + items.length + ' kết quả';
         noResults.classList.toggle('d-none', visible > 0);

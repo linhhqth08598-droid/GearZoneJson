@@ -33,7 +33,7 @@
         <link rel="icon" type="image/png" href="${pageContext.request.contextPath}/views/components/image/GearZone.png">
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
         <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/views/components/css/style.css?v=7">
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/views/components/css/style.css?v=12">
         <script>
             /* Mặc định sidebar ẩn (chỉ mở khi bấm nút 3 gạch); nhớ lựa chọn lần trước trên máy tính */
             (function () {
@@ -202,11 +202,11 @@
                             <c:otherwise>
                                 <c:set var="currentAction" value="${param.action}" />
                                 <li class="nav-item">
-                                    <a class="nav-link ${currentAction == 'login' ? 'btn-register' : ''} ${currentAction == 'login' ? 'ms-2' : ''}" 
+                                    <a class="nav-link ${currentAction == 'login' ? 'btn-register' : ''} ${currentAction == 'login' ? 'ms-2' : ''}"
                                        href="${pageContext.request.contextPath}/auth?action=login">Đăng nhập</a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link ${currentAction == 'register' ? 'btn-register' : ''} ${currentAction != 'login' ? 'ms-2' : ''}" 
+                                    <a class="nav-link ${currentAction == 'register' ? 'btn-register' : ''} ${currentAction != 'login' ? 'ms-2' : ''}"
                                        href="${pageContext.request.contextPath}/auth?action=register">Đăng ký</a>
                                 </li>
                             </c:otherwise>

@@ -40,7 +40,7 @@
 
 <div class="container mt-5" id="reviews">
     <h3 class="fw-bold mb-4"><i class="fas fa-star text-warning me-2"></i>Đánh giá sản phẩm</h3>
-    
+
     <div class="row">
         <!-- Form viết đánh giá -->
         <div class="col-md-5 mb-4">
@@ -53,7 +53,7 @@
                     <form action="${pageContext.request.contextPath}/review" method="POST" enctype="multipart/form-data" onsubmit="return prepareRating()">
                         <input type="hidden" name="action" value="add">
                         <input type="hidden" name="partId" value="${part.partId}">
-                        
+
                         <!-- Input ẩn để lưu số sao (mặc định 5) -->
                         <input type="hidden" name="qualityRating" id="selectedRating" value="5">
 
@@ -74,7 +74,7 @@
                             </div>
                             <span id="rating-text" class="ms-2 fw-bold text-warning fs-5">5.0</span>
                         </div>
-                        
+
                         <div class="mb-3">
                             <label class="form-label fw-semibold">Điểm hiệu năng <span class="text-muted fw-normal">(không bắt buộc)</span></label>
                             <select name="performanceRating" class="form-select">
@@ -104,7 +104,7 @@
             </div>
         </div>
 
-        <!-- UC 302: báo cáo thông tin sai -->
+
         <div class="col-md-5 mb-4" style="margin-top:-8px">
             <div class="card shadow-sm border-0 rounded-4 p-4">
                 <h6 class="fw-bold mb-2"><i class="fas fa-flag text-danger me-1"></i>Báo cáo thông tin sai</h6>
@@ -136,7 +136,7 @@
                             <strong><c:out value="${r.userName}"/></strong>
                             <span class="text-muted" style="font-size: 13px;"><fmt:formatDate value="${r.createdAt}" pattern="dd/MM/yyyy"/></span>
                         </div>
-                        
+
                         <!-- Hiển thị sao đánh giá (hỗ trợ nửa sao khi xem) -->
                         <div class="text-warning my-1">
                             <c:set var="rating" value="${r.qualityRating}" />
@@ -148,10 +148,10 @@
                                 </c:choose>
                             </c:forEach>
                         </div>
-                        
+
                         <c:if test="${not empty r.performanceRating}"><div class="small text-muted">Hiệu năng: <strong>${r.performanceRating}/5</strong></div></c:if>
                         <p class="mb-0 text-secondary"><c:out value='${r.comment}'/></p>
-                        
+
                         <!-- Hiển thị ảnh nếu có -->
                         <c:if test="${not empty r.imageUrl}">
                             <div class="mt-2">
@@ -183,10 +183,10 @@
             // Nếu value = 4.5 thì che 90%
             const percentage = (value / 5) * 100;
             starsFg.style.width = percentage + '%';
-            
+
             // Cập nhật text hiển thị số sao
             ratingText.innerText = parseFloat(value).toFixed(1);
-            
+
             // Cập nhật giá trị input ẩn để gửi về Server
             hiddenRating.value = value;
         }
