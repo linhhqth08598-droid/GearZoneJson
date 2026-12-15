@@ -5,7 +5,7 @@
 <jsp:include page="/views/components/header.jsp" />
 <jsp:include page="/views/components/sidebar.jsp" />
 
-<div class="container mt-4">
+<div class="gz-standard-page gz-detail-alerts mt-0">
     <c:if test="${not empty sessionScope.message}">
         <div class="alert alert-success alert-dismissible fade show shadow-lg"
              style="position: fixed; top: 85px; right: 20px; z-index: 9999; min-width: 300px;">
@@ -23,128 +23,57 @@
         </c:if>
 </div>
 
-<div class="container my-4 gz-product-detail">
+<div class="gz-standard-page gz-product-detail gz-page-frame gz-page-banner-wrap">
     <c:set var="curPrice" value="${not empty automaticPromoPrice ? automaticPromoPrice : part.basePrice}" />
-    <div class="row g-3">
-        <!-- Ảnh sản phẩm -->
-        <div class="col-md-5">
-            <div class="card shadow-sm border-0 rounded-4 position-relative">
+    <div class="gz-detail-layout">
+        <section class="gz-detail-left">
+            <div class="card shadow-sm border-0 rounded-4 position-relative gz-detail-image-card">
                 <div class="card-body p-4 text-center">
                     <c:choose>
                         <c:when test="${not empty primaryImage}">
-                            <img src="<c:out value='${primaryImage}'/>" alt="<c:out value='${part.partName}'/>" class="img-fluid rounded" style="max-height:320px; object-fit:contain;">
+                            <img src="<c:out value='${primaryImage}'/>" alt="<c:out value='${part.partName}'/>" class="img-fluid rounded">
                         </c:when>
                         <c:otherwise>
-                            <div class="d-flex flex-column align-items-center justify-content-center rounded bg-light text-muted" style="height:260px;">
+                            <div class="d-flex flex-column align-items-center justify-content-center rounded bg-light text-muted gz-detail-image-placeholder">
                                 <i class="fas fa-image fa-3x mb-2"></i><span>Chưa có ảnh sản phẩm</span>
                             </div>
                         </c:otherwise>
                     </c:choose>
                 </div>
-
-                <!-- NÚT YÊU THÍCH -->
                 <button type="button" id="wishlistBtn" onclick="toggleWishlist(${part.partId})"
                         class="btn btn-light rounded-circle shadow-sm position-absolute p-0"
                         style="top: 12px; right: 12px; width: 38px; height: 38px; color: ${isWishlisted ? '#ff4757' : '#ccc'};">
                     <i class="fas fa-heart"></i>
                 </button>
             </div>
-        </div>
 
-        <!-- Thông tin sản phẩm -->
-        <div class="col-md-7">
-            <h1 class="fw-bold mb-2"><c:out value="${part.partName}"/></h1>
-            <p class="text-muted mb-3">Mã sản phẩm: <code><c:out value="${part.productCode}"/></code></p>
+            <section class="gz-detail-description">
+                <h5 class="fw-bold mb-2"><i class="fas fa-align-left text-danger me-2"></i>Mô tả sản phẩm</h5>
+                <div class="gz-detail-description-content"><c:choose><c:when test="${not empty part.description}"><c:out value="${part.description}"/></c:when><c:otherwise><span class="text-muted fst-italic">Đang cập nhật mô tả...</span></c:otherwise></c:choose></div>
+            </section>
 
-            <div class="mb-3 gz-detail-price">
-                <div class="d-flex align-items-center flex-wrap gap-2">
-                    <h3 class="text-danger fw-bold mb-0"><fmt:formatNumber value="${curPrice}" maxFractionDigits="0" type="number"/> ₫</h3>
-                    <c:if test="${not empty automaticPromoPrice and automaticPromoPrice < part.basePrice}"><span class="pcard-discount">-<fmt:formatNumber value="${(part.basePrice-automaticPromoPrice)*100/part.basePrice}" maxFractionDigits="0"/>%</span></c:if>
-                </div>
-                <c:if test="${not empty automaticPromoPrice and automaticPromoPrice < part.basePrice}"><div class="text-muted small mt-1"><span class="text-decoration-line-through"><fmt:formatNumber value="${part.basePrice}" maxFractionDigits="0" type="number"/> ₫</span> <span class="ms-1">Giá niêm yết</span></div><div class="small text-success mt-1"><i class="fas fa-bolt me-1"></i>Khuyến mãi tự động<c:if test="${not empty automaticPromoName}">: <c:out value="${automaticPromoName}"/></c:if> (đã trừ trực tiếp vào giá).</div></c:if>
-                <div class="small text-muted mt-1">Mã giảm giá nhập lúc thanh toán được áp dụng riêng ở bước thanh toán nếu đủ điều kiện.</div>
-            </div>
-            <div class="mb-3 p-3 bg-light rounded-3">
-                <p class="mb-1"><strong><i class="fas fa-shield-alt text-success me-2"></i> Bảo hành:</strong> ${part.warrantyMonths} tháng</p>
-                <p class="mb-1"><strong><i class="fas fa-info-circle text-primary me-2"></i> Trạng thái:</strong>
-                    <c:choose>
-                        <c:when test="${part.status == 'ACTIVE' and availableStock > 0}"><span class="text-success">Còn hàng</span></c:when>
-                        <c:otherwise><span class="text-danger">Hết hàng</span></c:otherwise>
-                    </c:choose>
-                </p>
-                <p class="mb-0"><strong><i class="fas fa-boxes-stacked text-secondary me-2"></i> Số lượng sẵn có:</strong> <span id="detailAvailableStock">${availableStock}</span> sản phẩm</p>
-            </div>
-
-            <div class="mb-3">
-                <h6 class="fw-bold mb-1">Mô tả sản phẩm</h6>
-                <p class="text-secondary mb-0"><c:out value="${empty part.description ? 'Đang cập nhật mô tả...' : part.description}"/></p>
-            </div>
-
-            <div class="d-flex align-items-center gap-3 mb-3">
-                <label class="form-label fw-semibold mb-0">Số lượng</label>
-                <div class="d-inline-flex align-items-center gap-1" id="detailQtyBox" data-max="${availableStock > 0 ? (availableStock > 99 ? 99 : availableStock) : 1}">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" id="detailQtyMinus" tabindex="-1">−</button>
-                    <input type="number" id="detailQtyInput" value="1" min="1" max="${availableStock > 0 ? (availableStock > 99 ? 99 : availableStock) : 1}" class="form-control form-control-sm text-center" style="width:72px">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" id="detailQtyPlus" tabindex="-1">+</button>
-                </div>
-                <span class="text-muted small"><c:out value="${availableStock}"/> sản phẩm có sẵn</span>
-            </div>
-
-            <div class="d-flex flex-wrap gap-2">
-                <%-- MUA NGAY: thêm đúng số lượng đã chọn rồi chuyển thẳng sang /checkout --%>
-                <form id="buyNowForm" action="${pageContext.request.contextPath}/cart" method="POST" class="flex-grow-1 m-0">
-                    <input type="hidden" name="action" value="add">
-                    <input type="hidden" name="buyNow" value="1">
-                    <input type="hidden" name="partId" value="${part.partId}">
-                    <input type="hidden" name="quantity" id="buyNowQty" value="1">
-                    <button type="submit" class="btn btn-danger w-100" ${part.status == 'ACTIVE' and availableStock > 0 ? '' : 'disabled'}>
-                        <i class="fas fa-bolt"></i> Mua ngay
-                    </button>
-                </form>
-
-                <form id="addToCartForm" action="${pageContext.request.contextPath}/cart" method="POST" class="flex-grow-1 m-0">
-                    <input type="hidden" name="action" value="add">
-                    <input type="hidden" name="partId" value="${part.partId}">
-                    <input type="hidden" name="quantity" id="addToCartQty" value="1">
-                    <button type="submit" class="btn btn-outline-danger w-100" ${part.status == 'ACTIVE' and availableStock > 0 ? '' : 'disabled'}>
-                        <i class="fas fa-cart-plus"></i> Thêm vào giỏ
-                    </button>
-                </form>
-
-                <!-- NÚT THEO DÕI GIÁ -->
-                <button type="button" id="priceAlertBtn" onclick="togglePriceAlert(${part.partId})"
-                        class="btn btn-outline-warning ${isPriceAlerted ? 'active' : ''}">
-                    <i class="fas fa-bell"></i> <span id="priceAlertText">${isPriceAlerted ? 'Hủy theo dõi' : 'Theo dõi giá'}</span>
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- THÔNG SỐ KỸ THUẬT (đọc từ bảng spec_* trong CSDL) -->
-    <div class="row mt-4">
-        <div class="col-lg-8">
-            <div class="spec-card">
+            <section class="spec-card gz-detail-spec-card">
                 <div class="spec-head"><i class="fas fa-list-ul text-danger me-2"></i>Thông số kỹ thuật</div>
-                <table class="table table-bordered table-striped spec-table mb-0">
-                    <tbody>
-                        <c:forEach var="r" items="${generalSpecs}">
-                            <tr><th><c:out value="${r[0]}"/></th><td><c:out value="${r[1]}"/></td></tr>
-                        </c:forEach>
-                        <c:forEach var="r" items="${techSpecs}">
-                            <tr><th><c:out value="${r[0]}"/></th><td><c:out value="${r[1]}"/></td></tr>
-                        </c:forEach>
-                        <c:if test="${empty techSpecs}">
-                            <tr><td colspan="2" class="text-muted fst-italic">Thông số kỹ thuật chi tiết đang được cập nhật.</td></tr>
-                        </c:if>
-                    </tbody>
-                </table>
-            </div>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped spec-table mb-0">
+                        <tbody>
+                            <c:forEach var="r" items="${generalSpecs}">
+                                <tr><th><c:out value="${r[0]}"/></th><td><c:out value="${r[1]}"/></td></tr>
+                            </c:forEach>
+                            <c:forEach var="r" items="${techSpecs}">
+                                <tr><th><c:out value="${r[0]}"/></th><td><c:out value="${r[1]}"/></td></tr>
+                            </c:forEach>
+                            <c:if test="${empty techSpecs}">
+                                <tr><td colspan="2" class="text-muted fst-italic">Thông số kỹ thuật chi tiết đang được cập nhật.</td></tr>
+                            </c:if>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
 
             <c:if test="${not empty productVideos}">
-                <div class="card shadow-sm border-0 rounded-4 mt-4">
-                    <div class="card-header bg-white fw-bold">
-                        <i class="fas fa-video text-danger me-2"></i>Video giới thiệu linh kiện
-                    </div>
+                <div class="card shadow-sm border-0 rounded-4 mt-3">
+                    <div class="card-header bg-white fw-bold"><i class="fas fa-video text-danger me-2"></i>Video giới thiệu linh kiện</div>
                     <div class="card-body">
                         <div class="row g-3">
                             <c:forEach var="vUrl" items="${productVideos}">
@@ -152,25 +81,15 @@
                                     <c:choose>
                                         <c:when test="${vUrl.contains('youtube.com/watch?v=')}">
                                             <c:set var="ytId" value="${vUrl.substring(vUrl.indexOf('v=') + 2)}"/>
-                                            <c:if test="${ytId.contains('&')}">
-                                                <c:set var="ytId" value="${ytId.substring(0, ytId.indexOf('&'))}"/>
-                                            </c:if>
-                                            <div class="ratio ratio-16x9 rounded overflow-hidden border">
-                                                <iframe src="https://www.youtube.com/embed/${ytId}" title="Video giới thiệu linh kiện" allowfullscreen></iframe>
-                                            </div>
+                                            <c:if test="${ytId.contains('&')}"><c:set var="ytId" value="${ytId.substring(0, ytId.indexOf('&'))}"/></c:if>
+                                            <div class="ratio ratio-16x9 rounded overflow-hidden border"><iframe src="https://www.youtube.com/embed/${ytId}" title="Video giới thiệu linh kiện" allowfullscreen></iframe></div>
                                         </c:when>
                                         <c:when test="${vUrl.contains('youtu.be/')}">
                                             <c:set var="ytShortId" value="${vUrl.substring(vUrl.indexOf('youtu.be/') + 9)}"/>
-                                            <c:if test="${ytShortId.contains('?')}">
-                                                <c:set var="ytShortId" value="${ytShortId.substring(0, ytShortId.indexOf('?'))}"/>
-                                            </c:if>
-                                            <div class="ratio ratio-16x9 rounded overflow-hidden border">
-                                                <iframe src="https://www.youtube.com/embed/${ytShortId}" title="Video giới thiệu linh kiện" allowfullscreen></iframe>
-                                            </div>
+                                            <c:if test="${ytShortId.contains('?')}"><c:set var="ytShortId" value="${ytShortId.substring(0, ytShortId.indexOf('?'))}"/></c:if>
+                                            <div class="ratio ratio-16x9 rounded overflow-hidden border"><iframe src="https://www.youtube.com/embed/${ytShortId}" title="Video giới thiệu linh kiện" allowfullscreen></iframe></div>
                                         </c:when>
-                                        <c:otherwise>
-                                            <video src="<c:out value='${vUrl}'/>" controls class="w-100 rounded border" style="max-height: 360px;"></video>
-                                        </c:otherwise>
+                                        <c:otherwise><video src="<c:out value='${vUrl}'/>" controls class="w-100 rounded border" style="max-height:360px"></video></c:otherwise>
                                     </c:choose>
                                 </div>
                             </c:forEach>
@@ -178,7 +97,56 @@
                     </div>
                 </div>
             </c:if>
-        </div>
+        </section>
+
+        <aside class="gz-detail-right">
+            <div class="gz-detail-purchase">
+                <h1 class="gz-page-title fw-bold mb-2"><c:out value="${part.partName}"/></h1>
+                <p class="text-muted mb-3">Mã sản phẩm: <code><c:out value="${part.productCode}"/></code></p>
+                <div class="mb-3 gz-detail-price">
+                    <div class="d-flex align-items-center flex-wrap gap-2">
+                        <h3 class="text-danger fw-bold mb-0"><fmt:formatNumber value="${curPrice}" maxFractionDigits="0" type="number"/> ₫</h3>
+                        <c:if test="${not empty automaticPromoPrice and automaticPromoPrice < part.basePrice}"><span class="pcard-discount">-<fmt:formatNumber value="${(part.basePrice-automaticPromoPrice)*100/part.basePrice}" maxFractionDigits="0"/>%</span></c:if>
+                    </div>
+                    <c:if test="${not empty automaticPromoPrice and automaticPromoPrice < part.basePrice}">
+                        <div class="text-muted small mt-1"><span class="text-decoration-line-through"><fmt:formatNumber value="${part.basePrice}" maxFractionDigits="0" type="number"/> ₫</span> <span class="ms-1">Giá niêm yết</span></div>
+                        <div class="small text-success mt-1"><i class="fas fa-bolt me-1"></i>Khuyến mãi tự động<c:if test="${not empty automaticPromoName}">: <c:out value="${automaticPromoName}"/></c:if> (đã trừ trực tiếp vào giá).</div>
+                    </c:if>
+                    <div class="small text-muted mt-1">Mã giảm giá nhập lúc thanh toán được áp dụng riêng ở bước thanh toán nếu đủ điều kiện.</div>
+                </div>
+                <div class="mb-3 p-3 bg-light rounded-3 gz-detail-stock">
+                    <p class="mb-1"><strong><i class="fas fa-shield-alt text-success me-2"></i> Bảo hành:</strong> ${part.warrantyMonths} tháng</p>
+                    <p class="mb-1"><strong><i class="fas fa-info-circle text-primary me-2"></i> Trạng thái:</strong>
+                        <c:choose><c:when test="${part.status == 'ACTIVE' and availableStock > 0}"><span class="text-success">Còn hàng</span></c:when><c:otherwise><span class="text-danger">Hết hàng</span></c:otherwise></c:choose>
+                    </p>
+                    <p class="mb-0"><strong><i class="fas fa-boxes-stacked text-secondary me-2"></i> Số lượng sẵn có:</strong> <span id="detailAvailableStock">${availableStock}</span> sản phẩm</p>
+                </div>
+                <div class="d-flex align-items-center gap-3 mb-3 gz-detail-quantity">
+                    <label class="form-label fw-semibold mb-0">Số lượng</label>
+                    <div class="d-inline-flex align-items-center gap-1" id="detailQtyBox" data-max="${availableStock > 0 ? (availableStock > 99 ? 99 : availableStock) : 1}">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="detailQtyMinus" tabindex="-1">−</button>
+                        <input type="number" id="detailQtyInput" value="1" min="1" max="${availableStock > 0 ? (availableStock > 99 ? 99 : availableStock) : 1}" class="form-control form-control-sm text-center" style="width:72px">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="detailQtyPlus" tabindex="-1">+</button>
+                    </div>
+                    <span class="text-muted small"><c:out value="${availableStock}"/> sản phẩm có sẵn</span>
+                </div>
+                <div class="gz-detail-actions">
+                    <form id="buyNowForm" action="${pageContext.request.contextPath}/cart" method="POST" class="m-0">
+                        <input type="hidden" name="action" value="add"><input type="hidden" name="buyNow" value="1">
+                        <input type="hidden" name="partId" value="${part.partId}"><input type="hidden" name="quantity" id="buyNowQty" value="1">
+                        <button type="submit" class="btn btn-danger w-100" ${part.status == 'ACTIVE' and availableStock > 0 ? '' : 'disabled'}><i class="fas fa-bolt"></i> Mua ngay</button>
+                    </form>
+                    <form id="addToCartForm" action="${pageContext.request.contextPath}/cart" method="POST" class="m-0">
+                        <input type="hidden" name="action" value="add"><input type="hidden" name="partId" value="${part.partId}">
+                        <input type="hidden" name="quantity" id="addToCartQty" value="1">
+                        <button type="submit" class="btn btn-outline-danger w-100" ${part.status == 'ACTIVE' and availableStock > 0 ? '' : 'disabled'}><i class="fas fa-cart-plus"></i> Thêm vào giỏ</button>
+                    </form>
+                    <button type="button" id="priceAlertBtn" onclick="togglePriceAlert(${part.partId})" class="btn btn-outline-warning ${isPriceAlerted ? 'active' : ''}">
+                        <i class="fas fa-bell"></i> <span id="priceAlertText">${isPriceAlerted ? 'Hủy theo dõi' : 'Theo dõi giá'}</span>
+                    </button>
+                </div>
+            </div>
+        </aside>
     </div>
 </div>
 

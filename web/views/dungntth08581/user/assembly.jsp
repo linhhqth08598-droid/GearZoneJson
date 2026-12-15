@@ -4,9 +4,10 @@
 
 <jsp:include page="/views/components/header.jsp" />
 <jsp:include page="/views/components/sidebar.jsp" />
+<div class="gz-page-frame gz-page-auto">
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h4 class="fw-bold mb-0"><i class="fas fa-tools text-danger me-2"></i>Dịch vụ lắp ráp & bảo dưỡng của tôi</h4>
+<div class="d-flex justify-content-between align-items-center mb-4 gz-page-header">
+    <h4 class="gz-page-title fw-bold mb-0"><i class="fas fa-tools text-danger me-2"></i>Dịch vụ lắp ráp & bảo dưỡng của tôi</h4>
     <a href="${pageContext.request.contextPath}/assembly/order" class="btn btn-danger"><i class="fas fa-plus me-1"></i>Đăng ký dịch vụ</a>
 </div>
 
@@ -109,4 +110,5 @@
     </c:otherwise>
 </c:choose>
 
+</div><%-- /gz-page-frame --%>
 <jsp:include page="/views/components/footer.jsp" />

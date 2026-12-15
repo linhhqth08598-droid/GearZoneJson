@@ -1,14 +1,23 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
+<%@ taglib uri="jakarta.tags.functions" prefix="fn" %>
 
 <jsp:include page="/views/components/header.jsp" />
 <jsp:include page="/views/components/sidebar.jsp" />
 
-<div class="mx-auto" style="max-width: 1140px;">
-    <h3 class="fw-bold mb-4"><i class="fas fa-shopping-cart text-primary me-2"></i>Giỏ hàng</h3>
-
-    <c:if test="${not empty sessionScope.message}">
+<div class="mx-auto gz-cart-page gz-checkout-shell gz-page-frame">
+    <div class="gz-checkout-page-header gz-page-header">
+        <h3 class="gz-checkout-heading gz-page-title fw-bold mb-0"><i class="fas fa-shopping-cart gz-cart-title-icon me-2" aria-hidden="true"></i>Gi&#7887; h&#224;ng</h3>
+        <nav class="gz-checkout-progress" aria-label="Ti&#7871;n tr&#236;nh &#273;&#7863;t h&#224;ng">
+        <ol class="gz-checkout-steps">
+            <li class="is-current" aria-current="step"><span class="gz-step-number">1</span><span>Gi&#7887; h&#224;ng</span></li><li class="gz-step-separator" aria-hidden="true">&gt;</li>
+            <li><span class="gz-step-number">2</span><span>&#272;&#7863;t h&#224;ng</span></li><li class="gz-step-separator" aria-hidden="true">&gt;</li>
+            <li><span class="gz-step-number">3</span><span>Ho&#224;n t&#7845;t</span></li>
+        </ol>
+    </nav>
+    </div>
+<c:if test="${not empty sessionScope.message}">
         <div class="alert alert-success alert-dismissible fade show"><i class="fas fa-check-circle me-1"></i> <c:out value="${sessionScope.message}"/><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
         <c:remove var="message" scope="session"/>
     </c:if>
@@ -35,9 +44,9 @@
                         <ul class="mb-0"><c:forEach var="w" items="${compat.warnings}"><li><c:out value="${w}"/></li></c:forEach></ul></div>
                 </c:if>
             </div>
-            <div class="card border-0 shadow-sm rounded-4"><div class="card-body p-3">
+            <div class="card gz-cart-table-card border-0 shadow-sm rounded-4"><div class="card-body p-3">
                 <div class="table-responsive">
-                    <table class="table align-middle mb-0" style="table-layout:fixed;width:100%;">
+                    <table class="table align-middle mb-0 gz-cart-table">
                         <colgroup>
                             <col style="width:42px;">
                             <col>
@@ -61,6 +70,7 @@
                         </thead>
                         <tbody>
                             <c:forEach var="l" items="${cartLines}">
+                                <c:set var="partNameLower" value="${fn:toLowerCase(l.partName)}"/><c:set var="partCategoryLower" value="${fn:toLowerCase(l.categoryCode)}"/>
                                 <c:set var="isChecked" value="false"/>
                                 <c:forEach var="sid" items="${selectedPartIds}">
                                     <c:if test="${sid == l.partId}"><c:set var="isChecked" value="true"/></c:if>
@@ -73,22 +83,24 @@
                                                <c:if test="${isChecked}">checked</c:if>>
                                     </td>
                                     <td>
-                                        <div class="fw-medium text-break"><c:out value="${l.partName}"/></div>
-                                        <div class="small text-muted mt-1">
-                                            <i class="fas fa-box-open me-1"></i>Tồn kho: <strong><c:out value="${l.available}"/></strong>
-                                        </div>
+                                        <div class="gz-cart-product">
+                                            <span class="gz-product-thumb" aria-hidden="true"><c:choose><c:when test="${fn:contains(partNameLower, 'ram') or fn:contains(partNameLower, 'ddr') or fn:contains(partCategoryLower, 'ram')}"><i class="fas fa-memory"></i></c:when><c:when test="${fn:contains(partNameLower, 'ssd') or fn:contains(partNameLower, 'nvme') or fn:contains(partNameLower, 'hdd') or fn:contains(partNameLower, 'wd blue') or fn:contains(partNameLower, 'samsung 980') or fn:contains(partCategoryLower, 'storage') or fn:contains(partCategoryLower, 'ssd') or fn:contains(partCategoryLower, 'hdd')}"><i class="fas fa-hdd"></i></c:when><c:when test="${fn:contains(partNameLower, 'b760') or fn:contains(partNameLower, 'z790') or fn:contains(partNameLower, 'h610') or fn:contains(partNameLower, 'main') or fn:contains(partNameLower, 'board') or fn:contains(partCategoryLower, 'mainboard')}"><i class="fas fa-server"></i></c:when><c:when test="${fn:contains(partNameLower, 'rm750') or fn:contains(partNameLower, 'psu') or fn:contains(partNameLower, 'nguồn') or fn:contains(partNameLower, 'watt') or fn:contains(partNameLower, 'gold') or fn:contains(partCategoryLower, 'power') or fn:contains(partCategoryLower, 'psu')}"><i class="fas fa-bolt"></i></c:when><c:when test="${fn:contains(partNameLower, 'cooler') or fn:contains(partNameLower, 'tản') or fn:contains(partNameLower, 'fan') or fn:contains(partNameLower, 'case') or fn:contains(partCategoryLower, 'cooling') or fn:contains(partCategoryLower, 'cooler') or fn:contains(partCategoryLower, 'case')}"><i class="fas fa-fan"></i></c:when><c:when test="${fn:contains(partNameLower, 'rtx') or fn:contains(partNameLower, 'gtx') or fn:contains(partNameLower, 'geforce') or fn:contains(partNameLower, 'radeon') or fn:contains(partNameLower, 'vga') or fn:contains(partNameLower, 'gpu') or fn:contains(partNameLower, 'graphics') or fn:contains(partCategoryLower, 'vga') or fn:contains(partCategoryLower, 'gpu') or fn:contains(partCategoryLower, 'graphics') or fn:contains(partCategoryLower, 'video')}"><i class="fas fa-microchip"></i></c:when><c:when test="${fn:contains(partNameLower, 'monitor') or fn:contains(partCategoryLower, 'monitor')}"><i class="fas fa-desktop"></i></c:when><c:otherwise><i class="fas fa-microchip"></i></c:otherwise></c:choose></span>
+                                            <div class="gz-cart-product-info">
+                                                <div class="fw-medium text-break"><c:out value="${l.partName}"/></div><div class="small text-muted mt-1 text-nowrap"><c:if test="${l.warrantyMonths gt 0}">B&#7843;o h&#224;nh ${l.warrantyMonths}T</c:if><c:if test="${l.warrantyMonths gt 0}"> &#8226; </c:if>T&#7891;n kho: <strong><c:out value="${l.available}"/></strong></div>
                                         <c:if test="${l.shortage}">
                                             <div class="small text-danger stock-warn mt-1">
                                                 <i class="fas fa-exclamation-triangle me-1"></i>Chỉ còn ${l.available} trong kho
                                             </div>
                                         </c:if>
+                                            </div>
+                                        </div>
                                     </td>
                                     <td class="text-end text-nowrap"><fmt:formatNumber value="${l.unitPrice}" type="number" maxFractionDigits="0"/> ₫</td>
                                     <td class="text-center text-nowrap">
-                                        <div class="d-inline-flex align-items-center justify-content-center gap-1 cart-qty" data-cart-id="${l.cartId}" data-part-id="${l.partId}" data-price="${l.unitPrice}" data-available="${l.available}">
-                                            <button type="button" class="btn btn-sm btn-outline-secondary qty-minus" tabindex="-1">−</button>
+                                        <div class="d-inline-flex align-items-center justify-content-center cart-qty gz-qty-control" data-cart-id="${l.cartId}" data-part-id="${l.partId}" data-price="${l.unitPrice}" data-available="${l.available}">
+                                            <button type="button" class="btn btn-sm btn-outline-secondary qty-minus gz-qty-button" tabindex="-1">−</button>
                                             <input type="number" value="${l.quantity}" min="0" max="99" class="form-control form-control-sm text-center qty-input" style="width:68px">
-                                            <button type="button" class="btn btn-sm btn-outline-secondary qty-plus" tabindex="-1">+</button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary qty-plus gz-qty-button" tabindex="-1">+</button>
                                         </div>
                                     </td>
                                     <td class="text-end text-nowrap fw-semibold line-total"><fmt:formatNumber value="${l.lineTotal}" type="number" maxFractionDigits="0"/> ₫</td>
@@ -107,7 +119,7 @@
                         </tbody>
                     </table>
                 </div>
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+                <div class="gz-cart-summary d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
                     <div class="d-flex align-items-center gap-3">
                         <label class="form-check-label d-inline-flex align-items-center gap-2 mb-0" style="cursor:pointer;">
                             <input type="checkbox" class="form-check-input mt-0" id="selectAllCartBottom"
@@ -398,3 +410,5 @@
 </script>
 
 <jsp:include page="/views/components/footer.jsp" />
+
+[executed on device: DESKTOP-7LH9N19 (e50ea4e4-5834-4cd9-b126-4c4e4e486592)]

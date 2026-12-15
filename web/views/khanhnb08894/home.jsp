@@ -9,7 +9,7 @@
 .carousel-item img{height:280px;object-fit:cover}.carousel-caption{background:rgba(0,0,0,.5);padding:10px 18px;border-radius:10px;bottom:1.5rem}
 .carousel-caption h2{font-size:1.35rem;margin-bottom:4px}.carousel-caption p{font-size:.88rem;margin-bottom:0}
 </style>
-<div class="gz-home-hero"><div id="heroCarousel" class="carousel slide" data-bs-ride="carousel">
+<div class="gz-home-hero gz-standard-hero gz-page-banner"><div id="heroCarousel" class="carousel slide" data-bs-ride="carousel">
  <div class="carousel-indicators"><button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="0" class="active"></button><button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="1"></button><button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="2"></button></div>
  <div class="carousel-inner">
   <div class="carousel-item active"><img src="https://images.unsplash.com/photo-1587202372775-e229f172b9d7?q=80&w=2070&auto=format&fit=crop" class="d-block w-100" alt="GearZone PC"><div class="carousel-caption d-none d-md-block"><h2 class="fw-bold">Chào mừng đến với GearZone</h2><p>Chuyên cung cấp linh kiện PC và phụ kiện Gaming chính hãng.</p></div></div>
@@ -18,10 +18,10 @@
  </div>
  <button class="carousel-control-prev" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev"><span class="carousel-control-prev-icon"></span></button><button class="carousel-control-next" type="button" data-bs-target="#heroCarousel" data-bs-slide="next"><span class="carousel-control-next-icon"></span></button>
 </div></div>
-<div class="container my-4">
+<div class="gz-standard-page my-4 gz-home-content gz-page-frame">
  <c:if test="${not empty sessionScope.message}"><div class="alert alert-success alert-dismissible fade show"><c:out value="${sessionScope.message}"/> <a href="${pageContext.request.contextPath}/cart" class="alert-link ms-2">Xem giỏ hàng</a><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div><c:remove var="message" scope="session"/></c:if>
  <c:if test="${not empty sessionScope.error}"><div class="alert alert-danger"><c:out value="${sessionScope.error}"/></div><c:remove var="error" scope="session"/></c:if>
- <div class="d-flex justify-content-between align-items-center mb-3"><h3 class="fw-bold mb-0"><i class="fas fa-layer-group text-danger me-2"></i>Linh kiện theo danh mục</h3><span class="small text-muted">Tối đa 40 sản phẩm · 5 sản phẩm mỗi hàng</span></div>
+ <div class="d-flex justify-content-between align-items-center mb-3"><h3 class="gz-page-title fw-bold mb-0"><i class="fas fa-layer-group text-danger me-2"></i>Linh kiện theo danh mục</h3><span class="small text-muted">Tối đa 40 sản phẩm · 5 sản phẩm mỗi hàng</span></div>
  <c:forEach var="row" items="${homeCategoryRows}">
   <section class="gz-home-category mb-4">
    <div class="d-flex justify-content-between align-items-center mb-2"><h5 class="fw-bold mb-0"><c:out value="${row.categoryName}"/></h5><a class="small text-decoration-none" href="${pageContext.request.contextPath}/product?categoryId=${row.categoryId}">Xem tất cả <i class="fas fa-angle-right"></i></a></div>
@@ -56,7 +56,7 @@
  <c:if test="${empty homeCategoryRows}"><div class="text-center text-muted py-5">Hiện chưa có linh kiện đang kinh doanh.</div></c:if>
  <div class="text-center"><a href="${pageContext.request.contextPath}/product" class="btn btn-outline-danger">Xem tất cả linh kiện</a></div>
 </div>
-<div class="container my-4">
+<div class="gz-standard-page my-4 gz-home-content">
  <h3 class="fw-bold mb-3"><i class="fas fa-tags text-warning me-2"></i>Khuyến mãi hấp dẫn</h3>
  <c:if test="${empty homePromos and empty homeCoupons}"><div class="text-center text-muted py-4">Hiện chưa có chương trình khuyến mãi nào.</div></c:if>
  <div class="row g-3">

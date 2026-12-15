@@ -3,10 +3,11 @@
 <%@taglib uri="jakarta.tags.fmt" prefix="fmt"%>
 <jsp:include page="/views/components/header.jsp"/>
 <jsp:include page="/views/components/sidebar.jsp"/>
+<div class="gz-page-frame gz-page-auto">
 
 <div>
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 class="fw-bold mb-0">Tư vấn & Đề xuất Nâng cấp PC</h2>
+    <div class="d-flex justify-content-between align-items-center mb-3 gz-page-header">
+        <h2 class="gz-page-title fw-bold mb-0"><i class="fas fa-arrow-up-right-dots text-danger me-2"></i>Đề xuất Nâng cấp PC</h2>
         <div class="d-flex gap-2">
             <a href="${pageContext.request.contextPath}/user/pc-build-history" class="btn btn-outline-primary btn-sm">
                 <i class="fas fa-history me-1"></i>Lịch sử cấu hình
@@ -186,4 +187,5 @@
     </c:if>
 </div>
 
+</div><%-- /gz-page-frame --%>
 <jsp:include page="/views/components/footer.jsp"/>

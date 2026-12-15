@@ -5,8 +5,9 @@
 <jsp:include page="/views/components/header.jsp" />
 
 <jsp:include page="/views/components/sidebar.jsp" />
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h3 class="fw-bold mb-0"><i class="fas fa-bell text-primary me-2"></i>Thông báo của bạn</h3>
+<div class="gz-page-frame gz-page-auto">
+    <div class="d-flex justify-content-between align-items-center mb-4 gz-page-header">
+        <h3 class="gz-page-title fw-bold mb-0"><i class="fas fa-bell text-primary me-2"></i>Thông báo của bạn</h3>
         <a href="${pageContext.request.contextPath}/user/notifications?action=markRead" class="btn btn-outline-secondary">
             <i class="fas fa-check-double me-1"></i> Đánh dấu tất cả đã đọc
         </a>
@@ -52,5 +53,6 @@
     </c:choose>
 
 
-<style>.gz-notification-list{max-width:980px;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.gz-notification-card{margin:0!important}.gz-notification-card .card-body{padding:12px!important}.gz-notification-card p{font-size:.92rem;line-height:1.45}@media(max-width:760px){.gz-notification-list{grid-template-columns:1fr}}</style>
+<style>.gz-notification-list{width:100%;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}.gz-notification-card{margin:0!important;height:100%}.gz-notification-card .card-body{padding:12px 14px!important}.gz-notification-card p{font-size:.92rem;line-height:1.45}@media(max-width:991.98px){.gz-notification-list{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:575.98px){.gz-notification-list{grid-template-columns:1fr}}</style>
+</div><%-- /gz-page-frame --%>
 <jsp:include page="/views/components/footer.jsp" />

@@ -3,11 +3,12 @@
 <%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
 <jsp:include page="/views/components/header.jsp" />
 <jsp:include page="/views/components/sidebar.jsp" />
+<div class="gz-page-frame gz-page-auto">
 
 <div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 gz-page-header">
         <div>
-            <h3 class="fw-bold mb-1"><i class="fas fa-tags text-danger me-2"></i>Khuyến mãi & mã giảm giá</h3>
+            <h3 class="gz-page-title fw-bold mb-1"><i class="fas fa-tags text-danger me-2"></i>Khuyến mãi & mã giảm giá</h3>
             <div class="text-muted small">Tìm chương trình phù hợp, sao chép mã và dán vào ô mã giảm giá khi thanh toán.</div>
         </div>
         <a href="${pageContext.request.contextPath}/checkout" class="btn btn-outline-danger btn-sm">Đến thanh toán</a>
@@ -198,4 +199,5 @@
     filterItems();
 })();
 </script>
+</div><%-- /gz-page-frame --%>
 <jsp:include page="/views/components/footer.jsp" />

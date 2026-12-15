@@ -4,6 +4,7 @@
 
 <jsp:include page="/views/components/header.jsp" />
 <jsp:include page="/views/components/sidebar.jsp" />
+<div class="gz-page-frame gz-page-auto">
 
 <div class="container my-5" style="min-height: 60vh; max-width: 900px;">
 
@@ -74,4 +75,5 @@
     </c:choose>
 </div>
 
+</div><%-- /gz-page-frame --%>
 <jsp:include page="/views/components/footer.jsp" />

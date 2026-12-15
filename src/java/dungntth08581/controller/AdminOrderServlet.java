@@ -132,6 +132,22 @@ public class AdminOrderServlet extends HttpServlet {
         Users admin = (Users) session.getAttribute("loggedUser");
         String err;
         int id = 0;
+        String action = request.getParameter("action");
+        if ("approveCancelRequest".equals(action) || "rejectCancelRequest".equals(action) || "confirmCancelRefund".equals(action)) {
+            try {
+                id = Integer.parseInt(request.getParameter("id"));
+                String error;
+                if ("approveCancelRequest".equals(action)) error = service.processPaidCancellation(id, true, null, admin == null ? 0 : admin.getUserId());
+                else if ("rejectCancelRequest".equals(action)) error = service.processPaidCancellation(id, false, request.getParameter("reason"), admin == null ? 0 : admin.getUserId());
+                else error = service.confirmPaidCancellationRefund(id, Double.parseDouble(request.getParameter("amount")), request.getParameter("transaction"), admin == null ? 0 : admin.getUserId());
+                if (error == null) {
+                    session.setAttribute("message", "Đã xử lý yêu cầu hủy/hoàn tiền đơn hàng #" + id + ".");
+                    if (admin != null) audit.logAction(admin.getUserId(), "ORDER_" + action, "orders", id, "Admin xử lý yêu cầu hủy/hoàn tiền đơn #" + id);
+                } else session.setAttribute("error", error);
+            } catch (Exception ex) { session.setAttribute("error", "Dữ liệu xử lý hủy/hoàn tiền không hợp lệ!"); }
+            response.sendRedirect(request.getContextPath() + "/admin/order?id=" + id);
+            return;
+        }
         if ("pay".equals(request.getParameter("action"))) {
             try {
                 id = Integer.parseInt(request.getParameter("id"));

@@ -38,12 +38,12 @@
     }
 </style>
 
-<div class="container mt-5" id="reviews">
+<div class="gz-review-section" id="reviews">
     <h3 class="fw-bold mb-4"><i class="fas fa-star text-warning me-2"></i>Đánh giá sản phẩm</h3>
 
     <div class="row">
         <!-- Form viết đánh giá -->
-        <div class="col-md-5 mb-4">
+        <div class="col-md-6 mb-3 gz-review-form-column">
             <div class="card shadow-sm border-0 rounded-4 p-4">
                 <h5 class="fw-bold mb-3">Viết đánh giá của bạn</h5>
                 <c:if test="${not empty sessionScope.loggedUser and not canReview}">
@@ -105,7 +105,7 @@
         </div>
 
 
-        <div class="col-md-5 mb-4" style="margin-top:-8px">
+        <div class="col-md-6 mb-3 gz-review-report-column">
             <div class="card shadow-sm border-0 rounded-4 p-4">
                 <h6 class="fw-bold mb-2"><i class="fas fa-flag text-danger me-1"></i>Báo cáo thông tin sai</h6>
                 <c:if test="${not empty sessionScope.loggedUser}">
@@ -124,7 +124,7 @@
         <div class="w-100"></div>
 
         <!-- Danh sách đánh giá -->
-        <div class="col-md-7">
+        <div class="col-12 gz-review-list-column">
             <div class="card shadow-sm border-0 rounded-4 p-4">
                 <h5 class="fw-bold mb-3">Khách hàng nhận xét</h5>
                 <c:if test="${empty reviews}">

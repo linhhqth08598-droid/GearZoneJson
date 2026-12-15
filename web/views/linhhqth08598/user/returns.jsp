@@ -5,8 +5,9 @@
 <jsp:include page="/views/components/header.jsp" />
 
 <jsp:include page="/views/components/sidebar.jsp" />
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h3 class="fw-bold mb-0"><i class="fas fa-exchange-alt text-danger me-2"></i>Yêu cầu đổi trả</h3>
+<div class="gz-page-frame gz-page-auto">
+    <div class="d-flex justify-content-between align-items-center mb-4 gz-page-header">
+        <h3 class="gz-page-title fw-bold mb-0"><i class="fas fa-exchange-alt text-danger me-2"></i>Yêu cầu đổi trả</h3>
         <a href="${pageContext.request.contextPath}/user/order-history" class="btn btn-outline-secondary">
             <i class="fas fa-history me-1"></i> Lịch sử mua hàng
         </a>
@@ -27,23 +28,67 @@
         <c:remove var="error" scope="session"/>
     </c:if>
 
-    <section class="card border rounded-3 mb-4 gz-return-policy">
-      <div class="card-body p-3">
-        <h6 class="fw-bold mb-3"><i class="fas fa-info-circle text-primary me-2"></i>Chính sách đổi trả &amp; hoàn tiền</h6>
-        <div class="gz-return-grid">
-  <div class="col-md-4"><div class="h-100 border rounded-3 p-3"><span class="badge bg-primary mb-2">B&#432;&#7899;c 1</span><h6 class="fw-bold">Ti&#7871;p nh&#7853;n &amp; ki&#7875;m tra</h6><p class="small mb-0">G&#7917;i y&#234;u c&#7847;u k&#232;m m&#227; &#273;&#417;n, l&#253; do v&#224; &#7843;nh/video. Linh ki&#7879;n gi&#225; tr&#7883; cao c&#243; th&#7875; &#273;&#432;&#7907;c thu h&#7891;i &#273;&#7875; ki&#7875;m tra t&#236;nh tr&#7841;ng, tem v&#224; serial.</p></div></div>
-  <div class="col-md-4"><div class="h-100 border rounded-3 p-3"><span class="badge bg-success mb-2">B&#432;&#7899;c 2</span><h6 class="fw-bold">&#272;&#7893;i m&#7899;i ho&#7863;c ho&#224;n ti&#7873;n</h6><p class="small mb-0">N&#7871;u &#273;&#7911; &#273;i&#7873;u ki&#7879;n, c&#7917;a h&#224;ng x&#225;c nh&#7853;n ph&#432;&#417;ng &#225;n &#273;&#7893;i s&#7843;n ph&#7849;m c&#249;ng m&#227; ho&#7863;c ho&#224;n ti&#7873;n theo k&#7871;t qu&#7843; ki&#7875;m tra v&#224; tr&#7841;ng th&#225;i thanh to&#225;n.</p></div></div>
-  <div class="col-md-4"><div class="h-100 border rounded-3 p-3"><span class="badge bg-warning text-dark mb-2">B&#432;&#7899;c 3</span><h6 class="fw-bold">&#272;i&#7873;u ki&#7879;n &#225;p d&#7909;ng</h6><p class="small mb-0">Gi&#7919; tem/serial v&#224; ph&#7909; ki&#7879;n. Tr&#432;&#7901;ng h&#7907;p &#273;&#7893;i &#253; ho&#7863;c mua nh&#7847;m ch&#7881; &#273;&#432;&#7907;c xem x&#233;t khi c&#242;n nguy&#234;n seal/ch&#432;a s&#7917; d&#7909;ng; c&#243; th&#7875; ph&#225;t sinh ph&#237; v&#7853;n chuy&#7875;n/x&#7917; l&#253;.</p></div></div>
-  <div class="gz-return-policy-card"><div class="h-100 border rounded-3 p-3"><span class="badge bg-info text-dark mb-2">B&#432;&#7899;c 4</span><h6 class="fw-bold">Theo d&#245;i ti&#7871;n tr&#236;nh</h6><p class="small mb-0">Theo d&#245;i tr&#7841;ng th&#225;i ti&#7871;p nh&#7853;n, ki&#7875;m tra, &#273;&#7893;i m&#7899;i ho&#7863;c ho&#224;n ti&#7873;n ngay trong danh s&#225;ch y&#234;u c&#7847;u &#273;&#7893;i tr&#7843;.</p></div></div>
-</div><p class="small text-muted mt-3 mb-0">Phụ kiện giá trị thấp dưới 100.000đ bị lỗi nhà sản xuất hoặc giao sai có thể được xem xét gửi bù/hoàn tiền không cần thu hồi sau khi CSKH xác minh bằng chứng. Miễn thu hồi không tự động áp dụng.</p>
-<div class="gz-return-details mt-3"><h6 class="fw-bold">Điều kiện và cách xử lý</h6><ul class="small mb-2">
-<li><strong>Phạm vi:</strong> linh kiện/phụ kiện có trong đơn GearZone đã giao và khách đã xác nhận nhận hàng; áp dụng khi giao sai, thiếu, hư hỏng khi vận chuyển hoặc phát sinh lỗi cần GearZone kiểm tra.</li>
-<li><strong>Thời hạn:</strong> gửi yêu cầu trong vòng <strong>07 ngày kể từ ngày nhận hàng</strong>. Hệ thống chỉ tiếp nhận đơn ở trạng thái đã hoàn tất và có ngày nhận hàng hợp lệ.</li>
-<li><strong>Đổi mới:</strong> áp dụng khi kiểm tra xác nhận lỗi thuộc trách nhiệm nhà sản xuất/nhà bán hoặc giao sai; đổi cùng mã sản phẩm khi còn hàng khả dụng. Nếu không đủ hàng đổi, CSKH trao đổi phương án xử lý tiếp theo.</li>
-<li><strong>Hoàn tiền:</strong> thực hiện sau khi cửa hàng nhận và kiểm tra hàng hoàn trả. Số tiền tối đa căn cứ số lượng được chấp nhận và giá trị thực trả sau khi phân bổ giảm giá của đơn; không vượt số tiền khách đã thanh toán.</li>
-<li><strong>Tình trạng linh kiện:</strong> cung cấp đúng Serial đã bán; giữ tem/Serial đọc được, hộp và phụ kiện đi kèm. Hàng muốn nhập lại kho phải còn nguyên seal, đủ phụ kiện, không trầy xước/hư hỏng, không móp méo, cháy nổ hoặc vào nước. Hàng không đạt điều kiện nhập lại kho được phân loại xử lý riêng sau kiểm tra.</li>
-</ul><p class="small text-muted mb-0"><strong>Lưu ý:</strong> quy trình hiện hành không áp dụng bảng khấu hao hoàn tiền theo tháng. Mức hoàn được tính theo giá trị thực trả và số lượng hợp lệ; không tự trừ tỷ lệ khấu hao ngoài quy tắc này. Phí vận chuyển/xử lý (nếu có) cần được thông báo và xác nhận trước khi thực hiện.</p></div>
-      </div>
+    <section class="gz-rp mb-4" aria-labelledby="gzRpTitle">
+        <div class="gz-rp-hero">
+            <span class="gz-rp-hero-icon"><i class="fas fa-shield-alt"></i></span>
+            <div class="gz-rp-hero-text">
+                <h2 id="gzRpTitle" class="gz-rp-title">Mua yên tâm – đổi trả minh bạch</h2>
+                <p class="gz-rp-sub">Sản phẩm gặp sự cố? Gửi yêu cầu trong vòng 7 ngày, GearZone kiểm tra và xử lý rõ ràng từng bước, bạn theo dõi được ngay tại trang này.</p>
+            </div>
+            <ul class="gz-rp-chips">
+                <li><i class="fas fa-calendar-check"></i>7 ngày kể từ ngày nhận hàng</li>
+                <li><i class="fas fa-sync-alt"></i>Đổi mới cùng mã sản phẩm</li>
+                <li><i class="fas fa-wallet"></i>Hoàn tiền theo giá thực trả</li>
+            </ul>
+        </div>
+
+        <ol class="gz-rp-steps">
+            <li class="gz-rp-step gz-rp-step-1">
+                <span class="gz-rp-num">1</span>
+                <h3><i class="fas fa-paper-plane"></i>Gửi yêu cầu</h3>
+                <p>Gửi kèm mã đơn, lý do và ảnh/video. Linh kiện giá trị cao có thể được thu hồi để kiểm tra tình trạng, tem và serial.</p>
+            </li>
+            <li class="gz-rp-step gz-rp-step-2">
+                <span class="gz-rp-num">2</span>
+                <h3><i class="fas fa-search"></i>Kiểm tra &amp; xác nhận</h3>
+                <p>Nếu đủ điều kiện, cửa hàng xác nhận đổi sản phẩm cùng mã hoặc hoàn tiền theo kết quả kiểm tra và trạng thái thanh toán.</p>
+            </li>
+            <li class="gz-rp-step gz-rp-step-3">
+                <span class="gz-rp-num">3</span>
+                <h3><i class="fas fa-box-open"></i>Giữ nguyên tem, phụ kiện</h3>
+                <p>Giữ tem/serial và phụ kiện. Trường hợp đổi ý hoặc mua nhầm chỉ được xem xét khi còn nguyên seal, chưa sử dụng; có thể phát sinh phí vận chuyển/xử lý.</p>
+            </li>
+            <li class="gz-rp-step gz-rp-step-4">
+                <span class="gz-rp-num">4</span>
+                <h3><i class="fas fa-route"></i>Theo dõi tiến trình</h3>
+                <p>Xem trạng thái tiếp nhận, kiểm tra, đổi mới hoặc hoàn tiền ngay trong danh sách yêu cầu bên dưới.</p>
+            </li>
+        </ol>
+
+        <div class="gz-rp-more">
+            <div class="gz-rp-more-title"><i class="fas fa-circle-question"></i>Bạn cần biết thêm?</div>
+            <details class="gz-rp-item">
+                <summary>Trường hợp nào được đổi trả?</summary>
+                <div>Linh kiện/phụ kiện có trong đơn GearZone đã giao và bạn đã xác nhận nhận hàng, khi giao sai, thiếu, hư hỏng lúc vận chuyển hoặc phát sinh lỗi cần GearZone kiểm tra.</div>
+            </details>
+            <details class="gz-rp-item">
+                <summary>Gửi yêu cầu trong bao lâu?</summary>
+                <div>Trong vòng <strong>07 ngày kể từ ngày nhận hàng</strong>. Hệ thống chỉ tiếp nhận đơn ở trạng thái đã hoàn tất và có ngày nhận hàng hợp lệ.</div>
+            </details>
+            <details class="gz-rp-item">
+                <summary>Khi nào được đổi sản phẩm mới?</summary>
+                <div>Khi kiểm tra xác nhận lỗi thuộc trách nhiệm nhà sản xuất/nhà bán hoặc giao sai, GearZone đổi cùng mã sản phẩm nếu còn hàng khả dụng. Nếu không đủ hàng đổi, CSKH sẽ trao đổi phương án xử lý tiếp theo.</div>
+            </details>
+            <details class="gz-rp-item">
+                <summary>Tiền được hoàn như thế nào?</summary>
+                <div>Hoàn tiền thực hiện sau khi cửa hàng nhận và kiểm tra hàng hoàn trả. Số tiền tối đa căn cứ số lượng được chấp nhận và giá trị thực trả sau khi phân bổ giảm giá của đơn, không vượt số tiền bạn đã thanh toán.</div>
+            </details>
+            <details class="gz-rp-item">
+                <summary>Hàng cần ở tình trạng nào?</summary>
+                <div>Cung cấp đúng Serial đã bán; giữ tem/Serial đọc được, hộp và phụ kiện đi kèm. Hàng muốn nhập lại kho phải còn nguyên seal, đủ phụ kiện, không trầy xước/hư hỏng, không móp méo, cháy nổ hoặc vào nước. Hàng không đạt điều kiện nhập lại kho sẽ được phân loại xử lý riêng sau kiểm tra.</div>
+            </details>
+            <p class="gz-rp-note"><i class="fas fa-lightbulb"></i><span><strong>Lưu ý:</strong> phụ kiện giá trị thấp dưới 100.000đ bị lỗi nhà sản xuất hoặc giao sai có thể được xem xét gửi bù/hoàn tiền không cần thu hồi sau khi CSKH xác minh bằng chứng (miễn thu hồi không tự động áp dụng). Quy trình hiện hành không áp dụng bảng khấu hao hoàn tiền theo tháng; mức hoàn tính theo giá trị thực trả và số lượng hợp lệ. Phí vận chuyển/xử lý (nếu có) sẽ được thông báo và xác nhận trước khi thực hiện.</span></p>
+        </div>
     </section>
 
     <c:choose>
@@ -128,4 +173,5 @@
 @media(max-width:1100px){.gz-return-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.gz-return-grid{grid-template-columns:1fr}.gz-return-policy .gz-return-grid .border{min-height:0}}
 </style>
+</div><%-- /gz-page-frame --%>
 <jsp:include page="/views/components/footer.jsp" />

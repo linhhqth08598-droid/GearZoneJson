@@ -296,7 +296,7 @@ public class CheckoutServlet extends HttpServlet {
         if (PaymentService.METHOD_PAYOS.equals(payMethod)) {
             int ownerId = (user != null) ? user.getUserId() : r.ownerUserId;
             PaymentService.LinkResult lr = paymentService.createLink(ownerId, r.orderId, PaymentCallbackServlet.baseUrl(request), PaymentCallbackServlet.browserOriginBaseUrl(request));
-            if (lr.url != null) { response.sendRedirect(lr.url); return; }
+            if (lr.url != null) { response.sendRedirect(request.getContextPath() + "/payos-payment?id=" + r.orderId); return; }
             session.setAttribute("error", "Đơn " + r.orderCode + " đã được tạo nhưng chưa mở được trang thanh toán: " + lr.error + " Bạn có thể bấm \"Thanh toán lại\" bên dưới.");
             response.sendRedirect(request.getContextPath() + "/order?id=" + r.orderId);
             return;

@@ -1,113 +1,8 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%><%@taglib prefix="c" uri="jakarta.tags.core"%><%@taglib prefix="fmt" uri="jakarta.tags.fmt"%>
 <jsp:include page="/views/components/header.jsp" />
 <jsp:include page="/views/components/sidebar.jsp" />
-<style>
-    .build-hero{
-        background:linear-gradient(130deg,#111827,#243b61);
-        border-radius:20px;
-        color:#fff;
-        overflow:hidden;
-        position:relative
-    }
-    .build-hero:after{
-        content:'🖥';
-        position:absolute;
-        right:4%;
-        bottom:-35px;
-        font-size:180px;
-        opacity:.13
-    }
-    .component-card{
-        border:1px solid #e6eaf0;
-        border-radius:14px;
-        transition:.18s;
-        height:100%;
-        cursor:pointer;
-        min-width:0
-    }
-    .component-card:hover{
-        border-color:#ff4757;
-        transform:translateY(-2px);
-        box-shadow:0 .5rem 1.4rem rgba(15,23,42,.1)
-    }
-    .component-icon{
-        width:42px;
-        height:42px;
-        flex:0 0 42px;
-        border-radius:11px;
-        background:#fff0f1;
-        color:#ff4757;
-        display:grid;
-        place-items:center;
-        font-size:19px
-    }
-    .component-card .name{
-        font-weight:700;
-        color:#1e293b
-    }
-    .component-card .selection{
-        font-size:.82rem;
-        color:#64748b;
-        min-height:40px;
-        white-space:normal;
-        overflow-wrap:anywhere;
-        word-break:break-word
-    }
-    .component-card .flex-grow-1{
-        min-width:0
-    }
-    .summary-card{
-        position:sticky;
-        top:95px;
-        border-radius:16px
-    }
-    .summary-total{
-        font-size:1.9rem;
-        font-weight:800;
-        color:#ff4757
-    }
-    .progress{
-        height:8px
-    }
-    .picker-modal{
-        background:rgba(15,23,42,.58)
-    }
-    .part-row{
-        border:1px solid #edf0f4;
-        border-radius:12px;
-        transition:.15s
-    }
-    .part-row:hover{
-        border-color:#ff9da7;
-        background:#fffafb
-    }
-    .build-empty{
-        border:2px dashed #d8dee8;
-        border-radius:18px;
-        background:#fff
-    }
-    .btn-gear{
-        background:#ff4757;
-        border-color:#ff4757;
-        color:#fff
-    }
-    .btn-gear:hover{
-        background:#e53b4d;
-        border-color:#e53b4d;
-        color:#fff
-    }
-    @media(min-width:1200px){
-        #slots>.col-md-6{
-            width:50%
-        }
-    }
-    @media(max-width:991px){
-        .summary-card{
-            position:static
-        }
-    }
-</style>
-<div class="container py-4 py-lg-5">
+
+<div class="gz-standard-page gz-build-page gz-page-frame">
     <c:if test="${not empty sessionScope.message}">
         <div class="alert alert-success alert-dismissible fade show" role="alert"><c:out value="${sessionScope.message}"/><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
             <c:remove var="message" scope="session"/>
@@ -116,19 +11,24 @@
         <div class="alert alert-danger alert-dismissible fade show" role="alert"><c:out value="${sessionScope.error}"/><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
             <c:remove var="error" scope="session"/>
         </c:if>
-    <div class="build-hero p-4 p-md-5 mb-4 shadow-sm"><div class="position-relative" style="z-index:1"><span class="badge text-bg-danger mb-2">GEARZONE PC BUILDER</span><h1 class="fw-bold mb-2">Tự xây dựng dàn PC của bạn</h1><p class="mb-0 text-white-50">Chọn linh kiện theo nhu cầu, kiểm tra giá và hoàn thiện cấu hình chỉ trong vài phút.</p></div></div>
-<div class="d-flex justify-content-end mb-3">
-<c:choose>
-<c:when test="${not empty build}">
-<c:choose><c:when test="${not empty sessionScope.loggedUser}"><button type="button" class="btn btn-outline-primary" data-gz-open-consultation data-consult-type="BUILD_CONSULTING" data-build-id="${build.buildId}"><i class="fas fa-comments me-1"></i>H&#7887;i t&#432; v&#7845;n c&#7845;u h&#236;nh n&#224;y</button></c:when><c:otherwise><a class="btn btn-outline-primary" href="${pageContext.request.contextPath}/auth?action=login"><i class="fas fa-comments me-1"></i>Đăng nhập để hỏi tư vấn</a></c:otherwise></c:choose>
-</c:when>
-<c:otherwise>
-<c:choose><c:when test="${not empty sessionScope.loggedUser}"><button type="button" class="btn btn-outline-primary" data-gz-open-consultation data-consult-type="BUILD_CONSULTING"><i class="fas fa-comments me-1"></i>H&#7887;i t&#432; v&#7845;n c&#7845;u h&#236;nh PC</button></c:when><c:otherwise><a class="btn btn-outline-primary" href="${pageContext.request.contextPath}/auth?action=login"><i class="fas fa-comments me-1"></i>Đăng nhập để hỏi tư vấn</a></c:otherwise></c:choose>
-</c:otherwise>
-</c:choose>
+    <div class="build-hero p-4 p-md-5 mb-4 shadow-sm gz-build-hero gz-page-banner">
+    <div class="gz-build-hero-copy position-relative">
+        <span class="badge text-bg-danger mb-2">GEARZONE PC BUILDER</span>
+        <h1 class="gz-page-title fw-bold mb-2"><i class="fas fa-screwdriver-wrench gz-cart-title-icon me-2" aria-hidden="true"></i>T&#7921; x&#226;y d&#7921;ng d&#224;n PC c&#7911;a b&#7841;n</h1>
+        <p class="mb-0 text-white-50">Ch&#7885;n linh ki&#7879;n theo nhu c&#7847;u, ki&#7875;m tra gi&#225; v&#224; ho&#224;n thi&#7879;n c&#7845;u h&#236;nh ch&#7881; trong v&#224;i ph&#250;t.</p>
+    </div>
+    <div class="gz-build-consult">
+        <c:choose>
+            <c:when test="${not empty build}">
+                <c:choose><c:when test="${not empty sessionScope.loggedUser}"><button type="button" class="btn btn-outline-primary" data-gz-open-consultation data-consult-type="BUILD_CONSULTING" data-build-id="${build.buildId}"><i class="fas fa-comments me-1"></i>H&#7887;i t&#432; v&#7845;n c&#7845;u h&#236;nh n&#224;y</button></c:when><c:otherwise><a class="btn btn-outline-primary" href="${pageContext.request.contextPath}/auth?action=login"><i class="fas fa-comments me-1"></i>&#272;&#259;ng nh&#7853;p &#273;&#7875; h&#7887;i t&#432; v&#7845;n</a></c:otherwise></c:choose>
+            </c:when>
+            <c:otherwise>
+                <c:choose><c:when test="${not empty sessionScope.loggedUser}"><button type="button" class="btn btn-outline-primary" data-gz-open-consultation data-consult-type="BUILD_CONSULTING"><i class="fas fa-comments me-1"></i>H&#7887;i t&#432; v&#7845;n c&#7845;u h&#236;nh PC</button></c:when><c:otherwise><a class="btn btn-outline-primary" href="${pageContext.request.contextPath}/auth?action=login"><i class="fas fa-comments me-1"></i>&#272;&#259;ng nh&#7853;p &#273;&#7875; h&#7887;i t&#432; v&#7845;n</a></c:otherwise></c:choose>
+            </c:otherwise>
+        </c:choose>
+    </div>
 </div>
-
-    <div class="card border-0 shadow-sm rounded-4 mb-4" id="game-builder"><div class="card-body p-4"><c:if test="${not empty gameBuildError}"><div class="alert alert-danger py-2 mb-3" role="alert"><c:out value="${gameBuildError}"/></div></c:if><div class="row align-items-center g-3"><div class="col-lg-5"><span class="badge text-bg-danger mb-2">NGÂN SÁCH 3–500 TRIỆU</span><h4 class="fw-bold mb-1">Gợi ý nhanh theo game</h4><p class="text-muted mb-0">Nhập ngân sách tùy ý để GearZone tự ghép linh kiện đang có trong kho.</p></div><div class="col-lg-7"><form class="row g-2 align-items-end" method="post" action="${pageContext.request.contextPath}/recommend-pc"><input type="hidden" name="preset" value="true"><input type="hidden" name="purpose" value="gaming"><input type="hidden" name="resolution" value="1080p"><input type="hidden" name="priority" value="cost"><div class="col-sm-5"><label class="form-label small fw-semibold" for="gameProfile">Game</label><select class="form-select" id="gameProfile" name="gameProfile" onchange="updateGameHint()"><c:choose><c:when test="${not empty games}"><c:forEach var="g" items="${games}"><option value="${g.gameName}" data-min-cpu="${g.minCpuScore}" data-rec-cpu="${g.recommendedCpuScore}" data-min-gpu="${g.minGpuScore}" data-rec-gpu="${g.recommendedGpuScore}" data-genre="${g.genre}" ${param.gameProfile == g.gameName ? 'selected' : ''}><c:out value="${g.gameName}"/></option></c:forEach></c:when><c:otherwise><option value="valorant" ${param.gameProfile == 'valorant' ? 'selected' : ''}>Valorant</option><option value="lol" ${param.gameProfile == 'lol' ? 'selected' : ''}>Liên Minh Huyền Thoại</option><option value="cs2" ${param.gameProfile == 'cs2' ? 'selected' : ''}>Counter-Strike 2</option></c:otherwise></c:choose></select></div><div class="col-sm-4"><label class="form-label small fw-semibold" for="gameBudget">Ngân sách (₫)</label><div class="input-group"><select class="form-select" id="gameBudgetQuick" style="max-width:112px" aria-label="Chọn nhanh ngân sách"><option value="">Tự nhập</option><option value="10000000" ${not budgetRange.available || 10000000 < budgetRange.min || 10000000 > budgetRange.max ? 'disabled' : ''}>10 triệu</option><option value="20000000" ${not budgetRange.available || 20000000 < budgetRange.min || 20000000 > budgetRange.max ? 'disabled' : ''}>20 triệu</option><option value="30000000" ${not budgetRange.available || 30000000 < budgetRange.min || 30000000 > budgetRange.max ? 'disabled' : ''}>30 triệu</option></select><input type="text" class="form-control" id="gameBudget" name="budget" data-money value="<c:out value='${not empty param.gameBudget ? param.gameBudget : param.budget}'/>" placeholder="Nhập số tiền" required></div></div><div class="col-sm-3 d-grid"><button class="btn btn-gear" type="submit">Tạo build</button></div></form></div></div><div class="small text-muted mt-2">Chọn nhanh 10, 20 hoặc 30 triệu; hoặc nhập số tiền bất kỳ từ 3.000.000 đến 500.000.000 ₫. Ngân sách là mức trần tối đa, không phải mục tiêu phải chi hết; cấu hình phụ thuộc linh kiện thực tế còn hàng và tương thích.</div>
+<div class="card border-0 shadow-sm rounded-4 mb-4" id="game-builder"><div class="card-body p-4"><c:if test="${not empty gameBuildError}"><div class="alert alert-danger py-2 mb-3" role="alert"><c:out value="${gameBuildError}"/></div></c:if><div class="row align-items-center g-3"><div class="col-lg-5"><span class="badge text-bg-danger mb-2">NGÂN SÁCH 3–500 TRIỆU</span><h4 class="fw-bold mb-1">Gợi ý nhanh theo game</h4><p class="text-muted mb-0">Nhập ngân sách tùy ý để GearZone tự ghép linh kiện đang có trong kho.</p></div><div class="col-lg-7"><form class="row g-2 align-items-end" method="post" action="${pageContext.request.contextPath}/recommend-pc"><input type="hidden" name="preset" value="true"><input type="hidden" name="purpose" value="gaming"><input type="hidden" name="resolution" value="1080p"><input type="hidden" name="priority" value="cost"><div class="col-sm-5"><label class="form-label small fw-semibold" for="gameProfile">Game</label><select class="form-select" id="gameProfile" name="gameProfile" onchange="updateGameHint()"><c:choose><c:when test="${not empty games}"><c:forEach var="g" items="${games}"><option value="${g.gameName}" data-min-cpu="${g.minCpuScore}" data-rec-cpu="${g.recommendedCpuScore}" data-min-gpu="${g.minGpuScore}" data-rec-gpu="${g.recommendedGpuScore}" data-genre="${g.genre}" ${param.gameProfile == g.gameName ? 'selected' : ''}><c:out value="${g.gameName}"/></option></c:forEach></c:when><c:otherwise><option value="valorant" ${param.gameProfile == 'valorant' ? 'selected' : ''}>Valorant</option><option value="lol" ${param.gameProfile == 'lol' ? 'selected' : ''}>Liên Minh Huyền Thoại</option><option value="cs2" ${param.gameProfile == 'cs2' ? 'selected' : ''}>Counter-Strike 2</option></c:otherwise></c:choose></select></div><div class="col-sm-4"><label class="form-label small fw-semibold" for="gameBudget">Ngân sách (₫)</label><div class="input-group"><select class="form-select" id="gameBudgetQuick" style="max-width:112px" aria-label="Chọn nhanh ngân sách"><option value="">Tự nhập</option><option value="10000000" ${not budgetRange.available || 10000000 < budgetRange.min || 10000000 > budgetRange.max ? 'disabled' : ''}>10 triệu</option><option value="20000000" ${not budgetRange.available || 20000000 < budgetRange.min || 20000000 > budgetRange.max ? 'disabled' : ''}>20 triệu</option><option value="30000000" ${not budgetRange.available || 30000000 < budgetRange.min || 30000000 > budgetRange.max ? 'disabled' : ''}>30 triệu</option></select><input type="text" class="form-control" id="gameBudget" name="budget" data-money value="<c:out value='${not empty param.gameBudget ? param.gameBudget : param.budget}'/>" placeholder="Nhập số tiền" required></div></div><div class="col-sm-3 d-grid"><button class="btn btn-gear" type="submit">Tạo build</button></div></form></div></div><div class="small text-muted mt-2">Chọn nhanh 10, 20 hoặc 30 triệu; hoặc nhập số tiền bất kỳ từ 3.000.000 đến 500.000.000 ₫. Ngân sách là mức trần tối đa, không phải mục tiêu phải chi hết; cấu hình phụ thuộc linh kiện thực tế còn hàng và tương thích.</div>
             <div class="small mt-2 ${budgetRange.available ? 'text-success' : 'text-warning'}" aria-live="polite">
                 <c:choose>
                     <c:when test="${budgetRange.available}">Ngân sách khả dụng từ <strong><fmt:formatNumber value="${budgetRange.min}" type="number" groupingUsed="true"/> đ</strong> đến <strong><fmt:formatNumber value="${budgetRange.max}" type="number" groupingUsed="true"/> đ</strong> (giá gốc, đủ 8 nhóm, còn Serial và tương thích).</c:when>

@@ -3,11 +3,12 @@
 <%@taglib prefix="fmt" uri="jakarta.tags.fmt"%>
 <jsp:include page="/views/components/header.jsp"/>
 <jsp:include page="/views/components/sidebar.jsp"/>
+<div class="gz-page-frame gz-page-auto">
 
 <div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4 gz-page-header">
         <div>
-            <h3 class="fw-bold mb-0"><i class="fas ${compareMode ? 'fa-scale-balanced' : 'fa-bookmark'} text-danger me-2"></i><c:choose><c:when test="${compareMode}">Chọn cấu hình để so sánh hiệu năng</c:when><c:otherwise>Cấu hình PC đã lưu</c:otherwise></c:choose></h3>
+            <h3 class="gz-page-title fw-bold mb-0"><i class="fas ${compareMode ? 'fa-scale-balanced' : 'fa-bookmark'} text-danger me-2"></i><c:choose><c:when test="${compareMode}">Chọn cấu hình để so sánh hiệu năng</c:when><c:otherwise>Cấu hình PC đã lưu</c:otherwise></c:choose></h3>
             <small class="text-muted"><c:choose><c:when test="${compareMode}">Chọn từ 2 đến 3 cấu hình PC của bạn để xem bảng so sánh hiệu năng, giá và FPS.</c:when><c:otherwise>Danh sách cấu hình đã lưu (SAVED) hoặc bản nháp của bạn.</c:otherwise></c:choose></small>
         </div>
         <div class="d-flex gap-2">
@@ -84,4 +85,5 @@
         sync();
     })();
 </script>
+</div><%-- /gz-page-frame --%>
 <jsp:include page="/views/components/footer.jsp"/>

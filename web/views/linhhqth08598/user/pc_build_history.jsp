@@ -4,10 +4,11 @@
 
 <jsp:include page="/views/components/header.jsp" />
 <jsp:include page="/views/components/sidebar.jsp" />
+<div class="gz-page-frame gz-page-auto">
 
 <div>
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h3 class="fw-bold mb-0"><i class="fas fa-desktop text-primary me-2"></i>Lịch sử cấu hình PC</h3>
+    <div class="d-flex justify-content-between align-items-center mb-4 gz-page-header">
+        <h3 class="gz-page-title fw-bold mb-0"><i class="fas fa-desktop text-primary me-2"></i>Lịch sử cấu hình PC</h3>
         <a href="${pageContext.request.contextPath}/build-pc" class="btn btn-outline-primary">
             <i class="fas fa-plus me-1"></i> Tạo cấu hình mới
         </a>
@@ -352,4 +353,5 @@
 </script>
 
 <style>.gz-build-history-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.gz-build-history-item{min-width:0}.gz-build-history-item .card-body{padding:14px!important}.gz-build-history-item .card-footer{padding:0 14px 14px!important}@media(max-width:1000px){.gz-build-history-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:650px){.gz-build-history-grid{grid-template-columns:1fr}}</style>
+</div><%-- /gz-page-frame --%>
 <jsp:include page="/views/components/footer.jsp" />

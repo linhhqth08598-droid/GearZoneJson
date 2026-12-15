@@ -23,13 +23,16 @@ public class CartService {
 
     public static class CartLine {
         private int cartId, partId, quantity, available;
-        private String partName;
+        private String partName, categoryCode;
+        private int warrantyMonths;
         private double unitPrice;
         public int getCartId() { return cartId; }
         public int getPartId() { return partId; }
         public int getQuantity() { return quantity; }
         public int getAvailable() { return available; }
         public String getPartName() { return partName; }
+        public String getCategoryCode() { return categoryCode; }
+        public int getWarrantyMonths() { return warrantyMonths; }
         public double getUnitPrice() { return unitPrice; }
         public double getLineTotal() { return unitPrice * quantity; }
         public boolean isShortage() { return available < quantity; }
@@ -97,6 +100,11 @@ public class CartService {
             return false;
         }
     }
+    private static String categoryCode(Tables src, JsonObject part) throws Exception {
+        JsonObject category = row(src.get("categories"), "category_id", intOr0(part, "category_id"));
+        String code = category == null ? null : str(category, "category_code");
+        return code == null ? "" : code;
+    }
     private static String now() { return LocalDateTime.now().toString(); }
 
     // ---------- giỏ của user ----------
@@ -130,7 +138,8 @@ public class CartService {
             if (p == null) continue;
             CartLine l = new CartLine();
             l.cartId = intOr0(c, "cart_id"); l.partId = intOr0(c, "part_id"); l.quantity = intOr0(c, "quantity");
-            l.partName = str(p, "part_name"); l.unitPrice = price(p); l.available = available(inventory, l.partId);
+            l.partName = str(p, "part_name"); l.categoryCode = categoryCode(src, p);
+                l.warrantyMonths = Math.max(0, intOr0(p, "warranty_months")); l.unitPrice = price(p); l.available = available(inventory, l.partId);
             list.add(l);
         }
         return list;
@@ -374,7 +383,8 @@ public class CartService {
                 CartLine l = new CartLine();
                 l.cartId = idx++;
                 l.partId = intOr0(p, "part_id");
-                l.partName = str(p, "part_name");
+                l.partName = str(p, "part_name"); l.categoryCode = categoryCode(CACHE, p);
+                l.warrantyMonths = Math.max(0, intOr0(p, "warranty_months"));
                 l.unitPrice = price(p);
                 l.quantity = e.getValue();
                 l.available = available(inventory, l.partId);
@@ -553,7 +563,8 @@ public class CartService {
                 CartLine l = new CartLine();
                 l.cartId = 0;
                 l.partId = intOr0(p, "part_id");
-                l.partName = str(p, "part_name");
+                l.partName = str(p, "part_name"); l.categoryCode = categoryCode(CACHE, p);
+                l.warrantyMonths = Math.max(0, intOr0(p, "warranty_months"));
                 l.unitPrice = price(p);
                 l.quantity = qty;
                 l.available = available(JsonTableAccess.rows("inventory"), partId);

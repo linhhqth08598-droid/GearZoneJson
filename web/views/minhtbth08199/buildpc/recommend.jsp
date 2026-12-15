@@ -3,8 +3,9 @@
 <%@taglib prefix="fmt" uri="jakarta.tags.fmt"%>
 <jsp:include page="/views/components/header.jsp" />
 <jsp:include page="/views/components/sidebar.jsp" />
+<div class="gz-page-frame gz-page-auto">
 <div class="container py-4 py-lg-5">
-  <div class="p-4 p-md-5 rounded-4 text-white mb-4" style="background:linear-gradient(125deg,#151d2e,#29446c)">
+  <div class="gz-page-banner p-4 p-md-5 rounded-4 text-white mb-4" style="background:linear-gradient(125deg,#151d2e,#29446c)">
    <span class="badge text-bg-danger mb-2">GEARZONE PC BUILDER</span><h1 class="fw-bold">Tìm cấu hình phù hợp</h1><a href="${pageContext.request.contextPath}/build-presets" class="btn btn-outline-light btn-sm mt-2"><i class="fas fa-clipboard-list me-1"></i>Xem cấu hình mẫu có sẵn</a>
    <p class="mb-0 text-white-50">Cho GearZone biết mục đích sử dụng và ngân sách để được gợi ý cấu hình.</p>
   </div>
@@ -158,4 +159,5 @@
     }
 })();
 </script>
+</div><%-- /gz-page-frame --%>
 <jsp:include page="/views/components/footer.jsp" />

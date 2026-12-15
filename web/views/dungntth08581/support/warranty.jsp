@@ -4,10 +4,11 @@
 
 <jsp:include page="/views/components/header.jsp" />
 <jsp:include page="/views/components/sidebar.jsp" />
+<div class="gz-page-frame gz-page-auto">
 
 <div class="container py-3" style="max-width: 960px;">
-    <div class="text-center mb-4">
-        <h3 class="fw-bold"><i class="fas fa-shield-halved text-danger me-2"></i>Tra cứu bảo hành điện tử</h3>
+    <div class="mb-4">
+<div class="gz-page-header"><h3 class="gz-page-title fw-bold"><i class="fas fa-shield-halved text-danger me-2"></i>Tra cứu bảo hành điện tử</h3></div>
         <p class="text-muted mb-0">Nhập <strong>Số Serial (S/N)</strong> hoặc <strong>Mã sản phẩm (SKU)</strong> để kiểm tra thời hạn bảo hành.</p>
     </div>
 
@@ -136,4 +137,5 @@
     });
 })();
 </script>
+</div><%-- /gz-page-frame --%>
 <jsp:include page="/views/components/footer.jsp" />

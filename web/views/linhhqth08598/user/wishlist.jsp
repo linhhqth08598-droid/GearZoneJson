@@ -5,8 +5,9 @@
 <jsp:include page="/views/components/header.jsp" />
 
 <jsp:include page="/views/components/sidebar.jsp" />
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h3 class="fw-bold mb-0"><i class="fas fa-heart text-danger me-2"></i>Sản phẩm yêu thích</h3>
+<div class="gz-page-frame gz-page-auto">
+    <div class="d-flex justify-content-between align-items-center mb-4 gz-page-header">
+        <h3 class="gz-page-title fw-bold mb-0"><i class="fas fa-heart text-danger me-2"></i>Sản phẩm yêu thích</h3>
         <a href="${pageContext.request.contextPath}/home" class="btn btn-outline-secondary">
             <i class="fas fa-arrow-left me-1"></i> Tiếp tục mua sắm
         </a>
@@ -114,4 +115,5 @@
     }
  .gz-wishlist-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.gz-wishlist-item{min-width:0}.gz-wishlist-card{cursor:pointer;transition:transform .2s ease,box-shadow .2s ease}.gz-wishlist-card:hover{transform:translateY(-3px);box-shadow:0 8px 18px rgba(0,0,0,.1)!important}.gz-wishlist-card .wishlist-heart{width:32px!important;height:32px!important;top:7px!important;right:7px!important}.gz-wishlist-card .card-body{min-width:0}@media(max-width:1200px){.gz-wishlist-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:992px){.gz-wishlist-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:700px){.gz-wishlist-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:420px){.gz-wishlist-grid{grid-template-columns:1fr}}</style>
 
+</div><%-- /gz-page-frame --%>
 <jsp:include page="/views/components/footer.jsp" />

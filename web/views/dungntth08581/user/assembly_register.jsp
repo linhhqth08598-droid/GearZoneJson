@@ -3,10 +3,11 @@
 
 <jsp:include page="/views/components/header.jsp" />
 <jsp:include page="/views/components/sidebar.jsp" />
+<div class="gz-page-frame gz-page-auto">
 
 <div>
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h4 class="fw-bold mb-0"><i class="fas fa-tools text-danger me-2"></i>Đăng ký dịch vụ lắp ráp</h4>
+    <div class="d-flex justify-content-between align-items-center mb-3 gz-page-header">
+        <h4 class="gz-page-title fw-bold mb-0"><i class="fas fa-tools text-danger me-2"></i>Đăng ký dịch vụ lắp ráp</h4>
         <a href="${pageContext.request.contextPath}/assembly" class="btn btn-outline-secondary">Đơn lắp ráp của tôi</a>
     </div>
 
@@ -99,4 +100,5 @@
     });
 })();
 </script>
+</div><%-- /gz-page-frame --%>
 <jsp:include page="/views/components/footer.jsp" />

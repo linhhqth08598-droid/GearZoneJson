@@ -4,6 +4,7 @@
 <%@ taglib uri="jakarta.tags.functions" prefix="fn" %>
 <jsp:include page="/views/components/header.jsp" />
 <jsp:include page="/views/components/sidebar.jsp" />
+<div class="gz-page-frame gz-page-auto">
 <style>
 .gz-consult-wrap{max-width:1180px;margin:24px auto}.gz-chat-card{border:1px solid #e2e8f0;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 8px 28px rgba(15,23,42,.06);margin-bottom:22px}
 .gz-chat-head{padding:16px 20px;background:#f8fafc;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;gap:12px;align-items:center}
@@ -14,8 +15,8 @@
 .gz-chat-empty{padding:40px;text-align:center;color:#64748b}
 </style>
 <div class="container-fluid gz-consult-wrap">
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-        <div><h2 class="fw-bold mb-1"><i class="fas fa-comments text-primary me-2"></i>Tư vấn trực tiếp</h2><div class="text-muted">Trò chuyện trực tiếp với nhân viên về cấu hình PC, nâng cấp và linh kiện.</div></div>
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 gz-page-header">
+        <div><h2 class="gz-page-title fw-bold mb-1"><i class="fas fa-comments text-primary me-2"></i>Tư vấn trực tiếp</h2><div class="text-muted">Trò chuyện trực tiếp với nhân viên về cấu hình PC, nâng cấp và linh kiện.</div></div>
         <c:if test="${empty tickets}"><button class="btn btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#newConsultation"><i class="fas fa-plus me-1"></i> Bắt đầu tư vấn</button></c:if>
     </div>
     <c:if test="${not empty sessionScope.message}"><div class="alert alert-success alert-dismissible fade show"><c:out value="${sessionScope.message}"/><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div><c:remove var="message" scope="session"/></c:if>
@@ -83,4 +84,5 @@
  poll();setInterval(poll,2500);document.querySelectorAll('.gz-chat-log').forEach(function(b){b.scrollTop=b.scrollHeight;});
 })();
 </script>
+</div><%-- /gz-page-frame --%>
 <jsp:include page="/views/components/footer.jsp" />

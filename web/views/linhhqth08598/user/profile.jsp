@@ -30,6 +30,7 @@
 </style>
 
 <jsp:include page="/views/components/sidebar.jsp" />
+<div class="gz-page-frame gz-page-auto gz-page-banner-wrap">
 
             <c:if test="${not empty sessionScope.message}">
                 <div class="alert alert-success alert-dismissible fade show">
@@ -168,4 +169,5 @@
 
 
 
+</div><%-- /gz-page-frame --%>
 <jsp:include page="/views/components/footer.jsp" />

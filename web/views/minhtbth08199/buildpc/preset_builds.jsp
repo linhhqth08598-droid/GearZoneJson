@@ -3,11 +3,12 @@
 <%@taglib prefix="fmt" uri="jakarta.tags.fmt"%>
 <jsp:include page="/views/components/header.jsp"/>
 <jsp:include page="/views/components/sidebar.jsp"/>
+<div class="gz-page-frame gz-page-auto">
 
 <div class="container py-3">
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 gz-page-header">
         <div>
-            <h3 class="fw-bold mb-0"><i class="fas fa-clipboard-list text-danger me-2"></i>Cấu hình mẫu có sẵn</h3>
+            <h3 class="gz-page-title fw-bold mb-0"><i class="fas fa-clipboard-list text-danger me-2"></i>Cấu hình mẫu có sẵn</h3>
             <small class="text-muted">Chọn nhanh theo nhu cầu, ngân sách, game hoặc khả năng nâng cấp. Mẫu được ghép từ hàng đang còn trong kho.</small>
         </div>
         <a href="${pageContext.request.contextPath}/recommend-pc" class="btn btn-outline-secondary btn-sm">
@@ -26,7 +27,7 @@
 
     <form method="get" action="${pageContext.request.contextPath}/build-presets" class="gz-filterbar card border-0 shadow-sm rounded-4 mb-4">
         <div class="card-body row g-3 align-items-end">
-            <div class="col-md-3">
+            <div class="col-lg-2 col-md-4 col-6">
                 <label class="form-label small mb-1">Loại mẫu</label>
                 <select name="type" class="form-select">
                     <c:forEach var="t" items="${types}">
@@ -34,7 +35,7 @@
                     </c:forEach>
                 </select>
             </div>
-            <div class="col-md-2">
+            <div class="col-lg-2 col-md-4 col-6">
                 <label class="form-label small mb-1">Nhu cầu</label>
                 <select name="purpose" class="form-select">
                     <option value="">Tất cả</option>
@@ -43,7 +44,7 @@
                     </c:forEach>
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-lg-3 col-md-6">
                 <label class="form-label small mb-1" for="presetBudget">Ngân sách (₫)</label>
                 <div class="input-group">
                     <select id="presetBudget" class="form-select" style="max-width:105px" aria-label="Chọn nhanh ngân sách">
@@ -56,7 +57,7 @@
                            value="<c:out value='${fBudget}'/>" placeholder="Tùy ý">
                 </div>
             </div>
-            <div class="col-md-2">
+            <div class="col-lg-2 col-md-4 col-6">
                 <label class="form-label small mb-1">Game</label>
                 <select name="game" class="form-select">
                     <option value="">Tất cả</option>
@@ -65,8 +66,8 @@
                     </c:forEach>
                 </select>
             </div>
-            <div class="col-md-2 d-flex gap-2">
-                <button class="btn btn-primary"><i class="fas fa-filter me-1"></i>Lọc</button>
+            <div class="col-lg-3 col-md-6 d-flex gap-2 gz-filter-actions">
+                <button type="submit" class="btn btn-danger"><i class="fas fa-filter me-1"></i>Lọc</button>
                 <a href="${pageContext.request.contextPath}/build-presets" class="btn btn-outline-secondary" title="Làm mới bộ lọc" aria-label="Làm mới bộ lọc"><i class="fas fa-sync-alt"></i></a>
             </div>
             <div class="col-12 small text-muted">Chọn nhanh 10, 20 hoặc 30 triệu; hoặc nhập số tiền bất kỳ từ 3.000.000 đến 500.000.000 ₫. Để trống để xem tất cả.</div>
@@ -141,4 +142,5 @@
     syncQuick();
 })();
 </script>
+</div><%-- /gz-page-frame --%>
 <jsp:include page="/views/components/footer.jsp"/>

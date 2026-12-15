@@ -3,6 +3,7 @@
 <%@taglib prefix="fmt" uri="jakarta.tags.fmt"%>
 <jsp:include page="/views/components/header.jsp"/>
 <jsp:include page="/views/components/sidebar.jsp"/>
+<div class="gz-page-frame gz-page-auto">
 <main class="container py-4">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
         <div><div class="small text-muted">CẤU HÌNH ĐƯỢC CHIA SẺ</div><h1 class="h3 fw-bold mb-0"><c:out value="${build.buildName}"/></h1></div>
@@ -132,4 +133,5 @@
     };
 })();
 </script>
+</div><%-- /gz-page-frame --%>
 <jsp:include page="/views/components/footer.jsp"/>

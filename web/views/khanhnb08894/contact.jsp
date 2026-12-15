@@ -3,12 +3,13 @@
 
 <jsp:include page="/views/components/header.jsp" />
 <jsp:include page="/views/components/sidebar.jsp" />
+<div class="gz-page-frame gz-page-auto">
 
 <div class="container my-5">
     <div class="row">
         <!-- Cột trái: Thông tin liên hệ -->
         <div class="col-md-5 mb-4">
-            <h3 class="fw-bold mb-4">Thông tin liên hệ</h3>
+<div class="gz-page-header"><h3 class="gz-page-title fw-bold mb-4">Thông tin liên hệ</h3></div>
             <p class="text-muted mb-4">Gọi hotline <span class="fw-bold text-danger">0123 456 789</span> để được tư vấn nhanh nhất.</p>
             
             <div class="border-bottom py-3">
@@ -81,4 +82,5 @@
     </div>
 </div>
 
+</div><%-- /gz-page-frame --%>
 <jsp:include page="/views/components/footer.jsp" />

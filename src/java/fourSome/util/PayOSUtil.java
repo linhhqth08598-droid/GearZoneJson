@@ -66,7 +66,7 @@ public class PayOSUtil {
     // KẾT QUẢ
     // =====================================================================
     public static class LinkResult {
-        public boolean ok; public String checkoutUrl, paymentLinkId, error;
+        public boolean ok; public String checkoutUrl, paymentLinkId, error, qrCode, accountNumber, accountName, description, bin; public long amount, orderCode, expiresAt;
     }
 
     public static class PaymentInfo {
@@ -96,7 +96,10 @@ public class PayOSUtil {
             if (res.isEmpty()) { r.error = "Không kết nối được tới PayOS"; return r; }
             if ("00".equals(field(res, "code"))) {
                 r.checkoutUrl = field(res, "checkoutUrl"); r.paymentLinkId = field(res, "paymentLinkId");
-                r.ok = r.checkoutUrl != null;
+                r.qrCode = field(res, "qrCode"); r.accountNumber = field(res, "accountNumber");
+                r.accountName = field(res, "accountName"); r.description = field(res, "description");
+                r.bin = field(res, "bin"); r.amount = num(field(res, "amount")); r.orderCode = num(field(res, "orderCode")); r.expiresAt = expiredAt;
+                r.ok = r.checkoutUrl != null && r.qrCode != null;
                 if (!r.ok) r.error = "PayOS không trả về đường dẫn thanh toán";
             } else {
                 String d = field(res, "desc");

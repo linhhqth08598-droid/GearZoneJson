@@ -5,10 +5,11 @@
 
 <jsp:include page="/views/components/header.jsp" />
 <jsp:include page="/views/components/sidebar.jsp" />
+<div class="gz-page-frame gz-page-auto">
 
 <div class="container-fluid">
-    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-        <h3 class="fw-bold mb-0"><i class="fas fa-shield-halved text-danger me-2"></i>Bảo hành của tôi</h3>
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2 gz-page-header">
+        <h3 class="gz-page-title fw-bold mb-0"><i class="fas fa-shield-halved text-danger me-2"></i>Bảo hành của tôi</h3>
         <a href="${pageContext.request.contextPath}/warranty-lookup" class="btn btn-outline-secondary btn-sm">
             <i class="fas fa-magnifying-glass me-1"></i>Tra cứu nhanh theo Serial
         </a>
@@ -24,16 +25,47 @@
     </c:if>
 
 
-    <section class="card border-0 shadow-sm rounded-4 mb-4 gz-warranty-policy"><div class="card-body p-3">
-        <h5 class="fw-bold mb-2"><i class="fas fa-shield-alt text-success me-2"></i>Chính sách bảo hành</h5>
-        <div class="row g-3">
-            <div class="col-md-6"><strong>Thời hạn</strong><p class="small mb-0">Thời hạn áp dụng theo từng linh kiện/Serial, căn cứ ngày bắt đầu và ngày hết hạn trên phiếu bảo hành điện tử hoặc chính sách riêng của hãng. Chỉ phiếu còn hiệu lực và trạng thái ACTIVE mới gửi yêu cầu trực tuyến được.</p></div>
-            <div class="col-md-6"><strong>Điều kiện tiếp nhận</strong><p class="small mb-0">Sản phẩm thuộc đơn hàng của tài khoản, Serial trùng khớp và còn trong thời hạn; tem/nhãn Serial còn nguyên, thông tin nhận diện đọc được. Cung cấp mô tả lỗi và lịch hẹn/địa chỉ tiếp nhận chính xác.</p></div>
-            <div class="col-md-6"><strong>Trường hợp có thể từ chối</strong><p class="small mb-0">Hết hạn/không kích hoạt, không xác minh được Serial hoặc nguồn gốc; tem/Serial bị bóc, sửa, tẩy xóa; hư hỏng do rơi vỡ, móp méo, cháy nổ, chất lỏng/ẩm mốc, côn trùng, thiên tai, sử dụng sai hướng dẫn hoặc tự ý sửa chữa. Quy định cụ thể của hãng được ưu tiên theo phiếu sản phẩm.</p></div>
-            <div class="col-md-6"><strong>Tình trạng linh kiện</strong><p class="small mb-0">Giữ sản phẩm, tem/Serial, phụ kiện và hộp (nếu có) để đối chiếu; không tự tháo sửa hoặc làm thay đổi dấu hiệu hư hỏng trước khi kỹ thuật viên kiểm tra.</p></div>
+    <section class="gz-rp gz-rp-green mb-4" aria-labelledby="gzWpTitle">
+        <div class="gz-rp-hero">
+            <span class="gz-rp-hero-icon"><i class="fas fa-shield-alt"></i></span>
+            <div class="gz-rp-hero-text">
+                <h2 id="gzWpTitle" class="gz-rp-title">Bảo hành chính hãng – xử lý rõ ràng</h2>
+                <p class="gz-rp-sub">Mỗi linh kiện được bảo hành theo Serial. Chọn phiếu còn hạn, mô tả lỗi và đặt lịch ngay trên trang này; GearZone sẽ phản hồi sớm.</p>
+            </div>
+            <ul class="gz-rp-chips">
+                <li><i class="fas fa-barcode"></i>Bảo hành theo Serial</li>
+                <li><i class="fas fa-bolt"></i>Phản hồi trong 01 ngày làm việc</li>
+                <li><i class="fas fa-calendar-check"></i>Đặt lịch trực tuyến</li>
+            </ul>
         </div>
-        <div class="alert alert-info py-2 px-3 mt-3 mb-0 small"><strong>Thời gian phản hồi dự kiến sớm nhất:</strong> trong 01 ngày làm việc kể từ khi GearZone nhận đủ thông tin yêu cầu. Đây là mốc phản hồi tiếp nhận ban đầu, không phải thời gian hoàn tất sửa chữa; thời gian xử lý phụ thuộc kiểm tra kỹ thuật và hãng.</div>
-    </div></section>
+
+        <ol class="gz-rp-steps">
+            <li class="gz-rp-step gz-rp-step-1">
+                <span class="gz-rp-num"><i class="fas fa-clock"></i></span>
+                <h3>Thời hạn</h3>
+                <p>Áp dụng theo từng linh kiện/Serial, căn cứ ngày bắt đầu và ngày hết hạn trên phiếu bảo hành điện tử hoặc chính sách riêng của hãng. Chỉ phiếu còn hiệu lực và trạng thái Đang hoạt động mới gửi yêu cầu trực tuyến được.</p>
+            </li>
+            <li class="gz-rp-step gz-rp-step-2">
+                <span class="gz-rp-num"><i class="fas fa-clipboard-check"></i></span>
+                <h3>Điều kiện tiếp nhận</h3>
+                <p>Sản phẩm thuộc đơn hàng của tài khoản, Serial trùng khớp và còn trong thời hạn; tem/nhãn Serial còn nguyên, thông tin nhận diện đọc được. Cung cấp mô tả lỗi và lịch hẹn/địa chỉ tiếp nhận chính xác.</p>
+            </li>
+            <li class="gz-rp-step gz-rp-step-3">
+                <span class="gz-rp-num"><i class="fas fa-box-open"></i></span>
+                <h3>Tình trạng linh kiện</h3>
+                <p>Giữ sản phẩm, tem/Serial, phụ kiện và hộp (nếu có) để đối chiếu; không tự tháo sửa hoặc làm thay đổi dấu hiệu hư hỏng trước khi kỹ thuật viên kiểm tra.</p>
+            </li>
+            <li class="gz-rp-step gz-rp-step-5">
+                <span class="gz-rp-num"><i class="fas fa-exclamation"></i></span>
+                <h3>Có thể bị từ chối khi</h3>
+                <p>Hết hạn/không kích hoạt, không xác minh được Serial hoặc nguồn gốc; tem/Serial bị bóc, sửa, tẩy xóa; hư hỏng do rơi vỡ, móp méo, cháy nổ, chất lỏng/ẩm mốc, côn trùng, thiên tai, sử dụng sai hướng dẫn hoặc tự ý sửa chữa. Quy định cụ thể của hãng được ưu tiên theo phiếu sản phẩm.</p>
+            </li>
+        </ol>
+
+        <div class="gz-rp-more">
+            <p class="gz-rp-note gz-rp-note-info mt-0"><i class="fas fa-bolt"></i><span><strong>Thời gian phản hồi dự kiến sớm nhất:</strong> trong 01 ngày làm việc kể từ khi GearZone nhận đủ thông tin yêu cầu. Đây là mốc phản hồi tiếp nhận ban đầu, không phải thời gian hoàn tất sửa chữa; thời gian xử lý phụ thuộc kiểm tra kỹ thuật và hãng.</span></p>
+        </div>
+    </section>
     <div class="card border-0 shadow-sm rounded-4 mb-4">
         <div class="card-header bg-white border-bottom py-3 fw-bold">
             <i class="fas fa-paper-plane text-primary me-2"></i>Gửi yêu cầu bảo hành mới
@@ -286,4 +318,5 @@
 </div>
 
 <style>.gz-warranty-policy{border:1px solid #dbeafe!important;background:#fff}.gz-warranty-policy .card-body{line-height:1.5}.gz-warranty-policy .alert{border-radius:10px}.gz-user-warranty-table{width:100%;table-layout:fixed;font-size:.88rem}.gz-user-warranty-table th,.gz-user-warranty-table td{padding:.55rem;overflow-wrap:anywhere}.gz-user-warranty-table th:nth-child(1){width:7%}.gz-user-warranty-table th:nth-child(2){width:27%}.gz-user-warranty-table th:nth-child(3){width:25%}.gz-user-warranty-table th:nth-child(4){width:21%}.gz-user-warranty-table th:nth-child(5){width:20%}#brandWarrantyPolicyBox{border:1px solid #f0d58a;border-left:4px solid #e0a800;border-radius:10px;background:#fff9e8;padding:14px!important;line-height:1.5}#brandWarrantyPolicyBox strong{color:#7a5600}#brandWarrantyPolicyBox .small{font-size:.88rem}</style>
+</div><%-- /gz-page-frame --%>
 <jsp:include page="/views/components/footer.jsp" />

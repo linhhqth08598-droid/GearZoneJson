@@ -3,11 +3,12 @@
 <%@taglib prefix="fmt" uri="jakarta.tags.fmt"%>
 <jsp:include page="/views/components/header.jsp"/>
 <jsp:include page="/views/components/sidebar.jsp"/>
+<div class="gz-page-frame gz-page-auto">
 
 <div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4 gz-page-header">
         <div>
-            <h3 class="fw-bold mb-0"><i class="fas fa-scale-balanced text-danger me-2"></i>So sánh hiệu năng cấu hình</h3>
+            <h3 class="gz-page-title fw-bold mb-0"><i class="fas fa-scale-balanced text-danger me-2"></i>So sánh hiệu năng cấu hình</h3>
             <small class="text-muted">Điểm hiệu năng, giá, số điểm trên mỗi triệu đồng, linh kiện và FPS theo card đồ họa.</small>
         </div>
         <a href="${pageContext.request.contextPath}/user/saved-builds" class="btn btn-outline-secondary btn-sm">
@@ -175,4 +176,5 @@
     </div>
 </div>
 
+</div><%-- /gz-page-frame --%>
 <jsp:include page="/views/components/footer.jsp"/>

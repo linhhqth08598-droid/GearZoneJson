@@ -6,6 +6,7 @@
 <jsp:include page="/views/components/header.jsp" />
 
 <jsp:include page="/views/components/sidebar.jsp" />
+<div class="gz-order-history-page gz-standard-page gz-page-frame">
 
 <c:if test="${not empty sessionScope.message}">
     <div class="alert alert-success alert-dismissible fade show"><c:out value="${sessionScope.message}"/><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
@@ -15,70 +16,22 @@
     <div class="alert alert-danger alert-dismissible fade show"><c:out value="${sessionScope.error}"/><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
     <c:remove var="error" scope="session"/>
 </c:if>
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h3 class="fw-bold mb-0"><i class="fas fa-history text-danger me-2"></i>Lịch sử mua hàng</h3>
-        <a href="${pageContext.request.contextPath}/home" class="btn btn-outline-secondary">
-            <i class="fas fa-arrow-left me-1"></i> Tiếp tục mua sắm
-        </a>
-    </div>
-
-    <form method="GET" action="${pageContext.request.contextPath}/user/order-history" class="gz-filterbar card card-body border-0 shadow-sm rounded-4 mb-4">
-        <div class="row g-2 align-items-end">
-            <div class="col-md-4">
-                <label class="form-label small text-muted mb-1">Từ khóa</label>
-                <input type="text" name="q" value="<c:out value='${q}'/>" class="form-control" placeholder="Mã đơn, tên SP, danh mục, hãng, Serial...">
-            </div>
-            <div class="col-md-2">
-                <label class="form-label small text-muted mb-1">Trạng thái</label>
-                <select name="status" class="form-select">
-                    <option value="">Tất cả trạng thái</option>
-                    <option value="PENDING" ${statusFilter == 'PENDING' ? 'selected' : ''}>Chờ xử lý</option>
-                    <option value="PENDING_PAYMENT" ${statusFilter == 'PENDING_PAYMENT' ? 'selected' : ''}>Chờ thanh toán</option>
-                    <option value="PENDING_OTP" ${statusFilter == 'PENDING_OTP' ? 'selected' : ''}>Chờ xác nhận OTP</option>
-                    <option value="CONFIRMED" ${statusFilter == 'CONFIRMED' ? 'selected' : ''}>Chờ xác nhận</option>
-                    <option value="PROCESSING" ${statusFilter == 'PROCESSING' ? 'selected' : ''}>Đang xử lý</option>
-                    <option value="SHIPPING" ${statusFilter == 'SHIPPING' ? 'selected' : ''}>Đang giao</option>
-                    <option value="DELIVERED" ${statusFilter == 'DELIVERED' ? 'selected' : ''}>Đã giao - chờ xác nhận</option>
-                    <option value="COMPLETED" ${statusFilter == 'COMPLETED' ? 'selected' : ''}>Đã nhận hàng</option>
-                    <option value="CANCELLED" ${statusFilter == 'CANCELLED' ? 'selected' : ''}>Đã hủy</option>
-                </select>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label small text-muted mb-1">Danh mục / Loại</label>
-                <select name="categoryId" class="form-select">
-                    <option value="0">Tất cả danh mục</option>
-                    <c:forEach items="${categoryOptions}" var="cat">
-                        <option value="${cat.key}" ${categoryIdFilter == cat.key ? 'selected' : ''}><c:out value="${cat.value}"/></option>
-                    </c:forEach>
-                </select>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label small text-muted mb-1">Thương hiệu</label>
-                <select name="brandId" class="form-select">
-                    <option value="0">Tất cả thương hiệu</option>
-                    <c:forEach items="${brandOptions}" var="br">
-                        <option value="${br.key}" ${brandIdFilter == br.key ? 'selected' : ''}><c:out value="${br.value}"/></option>
-                    </c:forEach>
-                </select>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label small text-muted mb-1">Từ ngày</label>
-                <input type="date" name="fromDate" value="<c:out value='${fromDate}'/>" class="form-control">
-            </div>
-            <div class="col-md-3">
-                <label class="form-label small text-muted mb-1">Đến ngày</label>
-                <input type="date" name="toDate" value="<c:out value='${toDate}'/>" class="form-control">
-            </div>
-            <div class="col-auto">
-                <button type="submit" class="btn btn-primary"><i class="fas fa-search me-1"></i>Lọc</button>
-            </div>
-            <c:if test="${not empty q or not empty statusFilter or not empty fromDate or not empty toDate or categoryIdFilter > 0 or brandIdFilter > 0}">
-                <div class="col-auto">
-                    <a href="${pageContext.request.contextPath}/user/order-history" class="btn btn-outline-secondary">Xóa lọc</a>
-                </div>
-            </c:if>
+    <div class="gz-order-history-header">
+        <div class="gz-order-history-heading-group gz-page-header">
+            <h3 class="gz-order-history-heading gz-page-title"><i class="fas fa-history gz-order-history-title-icon" aria-hidden="true"></i>Lịch sử mua hàng</h3>
+            <a href="${pageContext.request.contextPath}/home" class="gz-order-history-shop-link"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i>Tiếp tục mua sắm</a>
         </div>
-    </form>
+        <form method="GET" action="${pageContext.request.contextPath}/user/order-history" class="gz-filterbar gz-order-history-filter">
+            <div class="gz-filter-field gz-filter-search"><label for="orderHistoryKeyword">Từ khóa</label><input id="orderHistoryKeyword" type="text" name="q" value="<c:out value='${q}'/>" class="form-control" placeholder="Mã đơn, tên SP, danh mục, hãng, Serial..."></div>
+            <div class="gz-filter-field gz-order-history-status"><label for="orderHistoryStatus">Trạng thái</label><select id="orderHistoryStatus" name="status" class="form-select"><option value="">Tất cả trạng thái</option><option value="PENDING" ${statusFilter == 'PENDING' ? 'selected' : ''}>Chờ xử lý</option><option value="PENDING_PAYMENT" ${statusFilter == 'PENDING_PAYMENT' ? 'selected' : ''}>Chờ thanh toán</option><option value="PENDING_OTP" ${statusFilter == 'PENDING_OTP' ? 'selected' : ''}>Chờ xác nhận OTP</option><option value="CONFIRMED" ${statusFilter == 'CONFIRMED' ? 'selected' : ''}>Chờ xác nhận</option><option value="PROCESSING" ${statusFilter == 'PROCESSING' ? 'selected' : ''}>Đang xử lý</option><option value="SHIPPING" ${statusFilter == 'SHIPPING' ? 'selected' : ''}>Đang giao</option><option value="DELIVERED" ${statusFilter == 'DELIVERED' ? 'selected' : ''}>Đã giao - chờ xác nhận</option><option value="COMPLETED" ${statusFilter == 'COMPLETED' ? 'selected' : ''}>Đã nhận hàng</option><option value="CANCELLED" ${statusFilter == 'CANCELLED' ? 'selected' : ''}>Đã hủy</option></select></div>
+            <div class="gz-filter-field gz-order-history-category"><label for="orderHistoryCategory">Danh mục / Loại</label><select id="orderHistoryCategory" name="categoryId" class="form-select"><option value="0">Tất cả danh mục</option><c:forEach items="${categoryOptions}" var="cat"><option value="${cat.key}" ${categoryIdFilter == cat.key ? 'selected' : ''}><c:out value="${cat.value}"/></option></c:forEach></select></div>
+            <div class="gz-filter-field gz-order-history-brand"><label for="orderHistoryBrand">Thương hiệu</label><select id="orderHistoryBrand" name="brandId" class="form-select"><option value="0">Tất cả thương hiệu</option><c:forEach items="${brandOptions}" var="br"><option value="${br.key}" ${brandIdFilter == br.key ? 'selected' : ''}><c:out value="${br.value}"/></option></c:forEach></select></div>
+            <div class="gz-filter-field gz-order-history-series"><label for="orderHistorySeries">D&#242;ng s&#7843;n ph&#7849;m</label><select id="orderHistorySeries" name="seriesId" class="form-select" disabled><option value="">Ch&#7885;n th&#432;&#417;ng hi&#7879;u tr&#432;&#7899;c</option><c:forEach items="${seriesList}" var="series"><option value="${series.seriesId}" data-brand-id="${series.brandId}" ${seriesIdFilter == series.seriesId ? 'selected' : ''}><c:out value="${series.seriesName}"/></option></c:forEach></select></div>
+            <div class="gz-filter-field gz-order-history-date gz-order-history-from-date"><label for="orderHistoryFromDate">T&#7915; ng&#224;y</label><input id="orderHistoryFromDate" type="date" name="fromDate" value="<c:out value='${fromDate}'/>" class="form-control"></div>
+            <div class="gz-filter-field gz-order-history-date gz-order-history-to-date"><label for="orderHistoryToDate">Đến ngày</label><input id="orderHistoryToDate" type="date" name="toDate" value="<c:out value='${toDate}'/>" class="form-control"></div>
+            <div class="gz-filter-actions"><button type="submit" class="btn btn-primary"><i class="fas fa-filter me-1" aria-hidden="true"></i>Lọc</button><a href="${pageContext.request.contextPath}/user/order-history" class="btn gz-order-history-reset" title="Đặt lại bộ lọc" aria-label="Đặt lại bộ lọc"><i class="fas fa-rotate-right" aria-hidden="true"></i></a></div>
+        </form>
+    </div>
 
     <!-- Hiển thị thông báo -->
     <c:if test="${not empty sessionScope.message}">
@@ -149,20 +102,22 @@
                                                 </div>
                                             </c:if>
                                             <c:if test="${not empty item.serialNumber}">
-                                                <div class="mt-1 gz-order-serial-list" style="font-size: 13px;">S/N:
+                                                                                                <div class="mt-1 gz-order-serial-list">
+                                                    <span class="gz-order-serial-label">S/N:</span>
                                                     <c:forTokens items="${item.serialNumber}" delims="," var="sn">
                                                         <c:set var="snTrim" value="${fn:trim(sn)}"/>
                                                         <span class="gz-order-serial-entry">
-                                                        <a class="badge bg-light text-dark border text-decoration-none me-1" title="Tra cứu bảo hành"
-                                                           href="${pageContext.request.contextPath}/warranty-lookup?keyword=${snTrim}"><c:out value="${snTrim}"/> <i class="fas fa-shield-alt"></i></a>
-                                                        <c:if test="${item.orderStatus == 'COMPLETED' and item.refundedQty < item.quantity and item.refundedAmount < (item.unitPrice * item.quantity)}">
-                                                            <a class="badge bg-success-subtle text-success border border-success-subtle text-decoration-none me-1"
-                                                               href="${pageContext.request.contextPath}/warranty?serial=${snTrim}" title="Gửi yêu cầu bảo hành cho serial này">
-                                                                <i class="fas fa-paper-plane me-1"></i>Bảo hành
-                                                            </a>
-                                                        </c:if>
+                                                            <a class="gz-order-serial-chip gz-order-serial-lookup" title="Tra cứu bảo hành"
+                                                               href="${pageContext.request.contextPath}/warranty-lookup?keyword=${snTrim}"><c:out value="${snTrim}"/> <i class="fas fa-shield-alt"></i></a>
+                                                            <c:if test="${item.orderStatus == 'COMPLETED' and item.refundedQty < item.quantity and item.refundedAmount < (item.unitPrice * item.quantity)}">
+                                                                <a class="gz-order-serial-chip gz-order-serial-warranty"
+                                                                   href="${pageContext.request.contextPath}/warranty?serial=${snTrim}" title="Gửi yêu cầu bảo hành cho serial này">
+                                                                    <i class="fas fa-paper-plane"></i>Bảo hành
+                                                                </a>
+                                                            </c:if>
                                                         </span>
                                                     </c:forTokens>
+
                                                 </div>
                                             </c:if>
                                         </div>
@@ -216,7 +171,7 @@
                                     </c:if>
                                 </div>
                                 <div>
-                                    <span class="text-muted me-2">Tổng tiền đơn gốc:</span>
+                                    <span class="text-muted me-2">Tổng tiền:</span>
                                     <span class="text-danger fw-bold fs-5"><fmt:formatNumber value="${head.totalAmount}" maxFractionDigits="0" type="number"/> ₫</span>
                                     <c:if test="${head.orderRefundedAmount > 0}">
                                         <div class="small text-success">Đã hoàn: -<fmt:formatNumber value="${head.orderRefundedAmount}" type="number" maxFractionDigits="0"/> ₫</div>
@@ -345,5 +300,65 @@
     </c:choose>
 
 
-<style>.gz-order-history-card .card-body{padding:12px!important}.gz-order-history-card .gz-order-history-item{gap:10px}.gz-order-history-card .gz-order-history-item h6{font-size:.92rem}.gz-order-history-card .gz-order-serial-list{line-height:1.8}.gz-order-history-card .card-header{padding:10px 12px!important}</style>
+
+</div>
+<script class="gz-order-history-series-controller">
+(function(){
+    const brand=document.getElementById("orderHistoryBrand");
+    const series=document.getElementById("orderHistorySeries");
+    if(brand&&series){
+        function sync(reset){
+            const brandId=brand.value&&brand.value!=="0"?brand.value:"";
+            let count=0;
+            Array.from(series.options).forEach((option,index)=>{
+                if(index===0){option.hidden=false;option.disabled=false;return;}
+                const available=!!brandId&&option.dataset.brandId===brandId;
+                option.hidden=!available;option.disabled=!available;
+                if(available)count++;
+            });
+            if(series.options.length)series.options[0].textContent=!brandId?"Ch\u1ECDn th\u01B0\u01A1ng hi\u1EC7u tr\u01B0\u1EDBc":
+                (count?"Ch\u1ECDn d\u00F2ng s\u1EA3n ph\u1EA9m":"Kh\u00F4ng c\u00F3 d\u00F2ng s\u1EA3n ph\u1EA9m");
+            series.disabled=!brandId||count===0;
+            if(reset||!brandId||(series.selectedOptions[0]&&
+                (series.selectedOptions[0].hidden||series.selectedOptions[0].disabled)))series.value="";
+        }
+        brand.addEventListener("change",()=>sync(true));
+        sync(false);
+    }
+
+    document.querySelectorAll(".gz-order-serial-list").forEach(list=>{
+        list.dataset.gzCompactReady="1";
+        const entries=Array.from(list.querySelectorAll(".gz-order-serial-entry"));
+        list.querySelectorAll(".gz-serial-toggle,.gz-order-serial-more,.gz-serial-more,[data-serial-toggle]").forEach(node=>node.remove());
+        Array.from(list.querySelectorAll("button,a,[role='button']")).forEach(node=>{
+            if(/xem th\u00EAm.*m\u00E3 serial|thu g\u1ECDn/i.test(node.textContent||""))node.remove();
+        });
+        const toggle=document.createElement("button");
+        toggle.type="button"; toggle.className="gz-serial-toggle";
+        toggle.setAttribute("aria-expanded","false");
+        toggle.setAttribute("aria-label","M\u1EDF r\u1ED9ng danh s\u00E1ch Serial");
+        list.appendChild(toggle);
+        toggle.classList.add("gz-order-serial-toggle-rect");
+        const hiddenCount=Math.max(0,entries.length-2);
+        if(hiddenCount===0){entries.forEach(entry=>{entry.hidden=false;});toggle.hidden=true;return;}
+        let expanded=false;
+        function render(){
+            list.classList.toggle("is-expanded",expanded);
+            entries.forEach((entry,index)=>{
+                entry.hidden=!expanded&&index>=2;
+                if(expanded){
+                    entry.removeAttribute("hidden");
+                    entry.classList.remove("d-none");
+                    entry.style.removeProperty("display");
+                }
+            });
+            toggle.hidden=false;
+            toggle.setAttribute("aria-expanded",String(expanded));
+            toggle.textContent=expanded?"Thu g\u1ECDn":"Xem th\u00EAm ("+hiddenCount+")";
+        }
+        toggle.addEventListener("click",()=>{expanded=!expanded;render();});
+        render();
+    });
+})();
+</script>
 <jsp:include page="/views/components/footer.jsp" />

@@ -121,7 +121,7 @@ public class OrderServlet extends HttpServlet {
                 OrderService.OrderRow gOrder = service.getAnyOrder(id);
                 if (gOrder != null) {
                     PaymentService.LinkResult lr = paymentService.createLink(gOrder.getUserId(), id, PaymentCallbackServlet.baseUrl(request), PaymentCallbackServlet.browserOriginBaseUrl(request));
-                    if (lr.url != null) { response.sendRedirect(lr.url); return; }
+                    if (lr.url != null) { response.sendRedirect(request.getContextPath() + "/payos-payment?id=" + id); return; }
                     session.setAttribute("error", lr.error);
                 }
             }
@@ -135,11 +135,17 @@ public class OrderServlet extends HttpServlet {
         }
         if ("cancel".equals(request.getParameter("action"))) {
             String err = service.cancelByUser(user.getUserId(), id, request.getParameter("reason"));
-            if (err == null) session.setAttribute("message", "Đã hủy đơn hàng."); else session.setAttribute("error", err);
+            if (err == null) {
+                OrderService.OrderRow updated = service.getAnyOrder(id);
+                boolean paidRequest = updated != null && "PENDING".equals(updated.getCancelRequestStatus());
+                session.setAttribute("message", paidRequest
+                        ? "Đã gửi yêu cầu hủy đơn đã thanh toán. Vui lòng chờ cửa hàng duyệt; tiền chưa được hoàn."
+                        : "Đã hủy đơn hàng và giải phóng tồn kho/ưu đãi.");
+            } else session.setAttribute("error", err);
         }
         if ("pay".equals(request.getParameter("action"))) {   // thanh toán lại đơn PayOS (UC 228)
             PaymentService.LinkResult lr = paymentService.createLink(user.getUserId(), id, PaymentCallbackServlet.baseUrl(request), PaymentCallbackServlet.browserOriginBaseUrl(request));
-            if (lr.url != null) { response.sendRedirect(lr.url); return; }
+            if (lr.url != null) { response.sendRedirect(request.getContextPath() + "/payos-payment?id=" + id); return; }
             session.setAttribute("error", lr.error);
         }
         if ("received".equals(request.getParameter("action"))) {

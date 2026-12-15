@@ -5,16 +5,17 @@
 <jsp:include page="/views/components/header.jsp" />
 <jsp:include page="/views/components/sidebar.jsp" />
 
-<div class="container py-3 gz-compare-page">
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-        <h3 class="fw-bold mb-0"><i class="fas fa-balance-scale text-danger me-2"></i>So sánh Linh kiện theo từng loại</h3>
+<div class="gz-standard-page gz-compare-page gz-page-frame">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 gz-page-header">
+        <h3 class="gz-page-title fw-bold mb-0"><i class="fas fa-balance-scale text-danger me-2"></i>So sánh Linh kiện theo từng loại</h3>
         <a href="${pageContext.request.contextPath}/product" class="btn btn-outline-secondary btn-sm">
             <i class="fas fa-arrow-left me-1"></i> Danh sách linh kiện
         </a>
     </div>
 
     <!-- Chọn nhanh từng loại danh mục -->
-    <div class="d-flex flex-wrap gap-2 mb-4">
+    <div class="gz-compare-controls">
+    <div class="gz-compare-categories d-flex flex-wrap gap-2 mb-3">
         <c:forEach var="cat" items="${categories}">
             <a href="${pageContext.request.contextPath}/compare?categoryId=${cat.categoryId}"
                class="btn btn-sm ${cat.categoryId == selectedCategoryId ? 'btn-danger' : 'btn-outline-dark'}">
@@ -25,16 +26,16 @@
 
     <div class="card shadow-sm border-0 rounded-4 mb-4">
         <div class="card-body p-3">
-            <form action="${pageContext.request.contextPath}/compare" method="GET" class="row g-3 align-items-end">
+            <form action="${pageContext.request.contextPath}/compare" method="GET" class="row g-2 align-items-end gz-compare-select-grid">
                 <c:forEach var="slotIdx" begin="0" end="2">
                     <div class="col-lg-4 col-md-4 col-sm-12">
                         <label class="form-label fw-semibold">Linh kiện #${slotIdx + 1}</label>
-                        <select name="id" class="form-select">
+                        <select name="id" class="form-select no-icon">
                             <option value="">-- Chọn linh kiện cùng loại --</option>
                             <c:forEach var="cand" items="${categoryParts}">
                                 <c:set var="selectedId" value="${slotIdx < comparedParts.size() ? comparedParts[slotIdx].partId : 0}" />
                                 <option value="${cand.partId}" ${cand.partId == selectedId ? 'selected' : ''}>
-                                    <c:out value="${cand.productCode}"/> - <c:out value="${cand.partName}"/>
+                                    <c:out value="${cand.partName}"/>
                                 </option>
                             </c:forEach>
                         </select>
@@ -47,6 +48,7 @@
                 </div>
             </form>
         </div>
+    </div>
     </div>
 
     <c:choose>
@@ -178,5 +180,5 @@
     </c:if>
 </div>
 
-<style>.gz-compare-table{table-layout:fixed;width:100%;font-size:.88rem}.gz-compare-table .gz-compare-criteria{width:18%}.gz-compare-table .gz-compare-product{width:27.33%;vertical-align:top;padding:10px}.gz-compare-thumb{width:76px;height:66px;object-fit:contain;display:block;margin:0 auto 7px;padding:4px;border:1px solid #e5e7eb;border-radius:8px;background:#fff}.gz-compare-table td,.gz-compare-table th{padding:.55rem;overflow-wrap:anywhere}.gz-compare-table ul{padding-left:0}.gz-compare-table li{margin-bottom:3px}.gz-compare-table-wrap{border-radius:8px}</style>
+
 <jsp:include page="/views/components/footer.jsp" />

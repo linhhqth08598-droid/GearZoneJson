@@ -3,7 +3,7 @@
 
 <jsp:include page="/views/components/header.jsp" />
 
-<div class="container auth-container my-5" style="max-width: 500px;">
+<div class="container auth-container my-5">
     <div class="auth-card">
         <h4 class="text-center mb-2">QUÊN MẬT KHẨU</h4>
         <p class="text-center mb-3 text-muted" style="font-size: 14px;">Mã OTP đã được gửi đến email <b class="text-dark">${email}</b>.</p>

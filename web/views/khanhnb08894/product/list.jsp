@@ -4,25 +4,24 @@
 <fmt:setLocale value="vi_VN"/>
 <jsp:include page="/views/components/header.jsp" />
 <jsp:include page="/views/components/sidebar.jsp" />
-<div class="container my-4 gz-product-page">
- <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-  <div><h3 class="fw-bold mb-0"><i class="fas fa-microchip text-danger me-2"></i>Linh kiện PC</h3><small class="text-muted">Tìm thấy <strong><c:out value="${totalFiltered}"/></strong> sản phẩm · Trang <c:out value="${currentPage}"/> / <c:out value="${totalPages}"/></small></div>
-  <a href="${pageContext.request.contextPath}/compare" class="btn btn-outline-danger btn-sm"><i class="fas fa-balance-scale me-1"></i>So sánh linh kiện</a>
- </div>
- <div class="card border rounded-3 mb-3"><div class="card-body p-3">
-  <c:if test="${not empty filterError}"><div class="alert alert-danger py-2"><c:out value="${filterError}"/></div></c:if>
-  <form id="productFilterForm" action="${pageContext.request.contextPath}/product" method="GET" class="gz-filterbar row g-2 align-items-end">
+<div class="gz-standard-page gz-product-page gz-page-frame">
+    <c:if test="${not empty filterError}"><div class="alert alert-danger py-2"><c:out value="${filterError}"/></div></c:if>
+
+ <div class="gz-catalog-header">
+  <div class="gz-catalog-heading gz-page-header"><h3 class="gz-page-title fw-bold mb-0"><i class="fas fa-microchip text-danger me-2"></i>Linh kiện PC</h3><small class="text-muted">Tìm thấy <strong><c:out value="${totalFiltered}"/></strong> sản phẩm · Trang <c:out value="${currentPage}"/> / <c:out value="${totalPages}"/></small></div>
+  <a href="${pageContext.request.contextPath}/compare" class="btn btn-outline-danger btn-sm gz-catalog-compare"><i class="fas fa-balance-scale me-1"></i>So sánh linh kiện</a>
+<form id="productFilterForm" action="${pageContext.request.contextPath}/product" method="GET" class="gz-filterbar gz-catalog-filter">
    <input type="hidden" name="pageSize" value="${empty param.pageSize ? 40 : param.pageSize}">
    <div class="col-md-3"><label class="form-label">Từ khóa</label><input name="q" value="<c:out value='${param.q}'/>" class="form-control" placeholder="Tên hoặc mã SKU"></div>
    <div class="col-md-2"><label class="form-label">Danh mục</label><select name="categoryId" id="filterCategory" class="form-select"><option value="">Tất cả danh mục</option><c:forEach var="c" items="${categories}"><option value="${c.categoryId}" data-category-name="<c:out value='${c.categoryName}'/>" ${param.categoryId == c.categoryId ? 'selected' : ''}><c:out value="${c.categoryName}"/></option></c:forEach></select></div>
    <div class="col-md-2"><label class="form-label">Thương hiệu</label><select name="brandId" id="filterBrand" class="form-select"><option value="">Chọn thương hiệu</option><c:forEach var="b" items="${brands}"><option value="${b.brandId}" ${param.brandId == b.brandId ? 'selected' : ''}><c:out value="${b.brandName}"/></option></c:forEach></select></div>
-   <div class="col-md-2"><label class="form-label">Dòng sản phẩm</label><select name="seriesId" id="filterSeries" class="form-select" ${empty param.brandId ? 'disabled' : ''}><option value="">Chọn thương hiệu trước</option><c:forEach var="series" items="${seriesList}"><option value="${series.seriesId}" data-brand-id="${series.brandId}" ${param.seriesId == series.seriesId ? 'selected' : ''}><c:out value="${series.seriesName}"/></option></c:forEach></select></div>
+   <div class="col-md-2"><label class="form-label">Dòng sản phẩm</label><select name="seriesId" id="filterSeries" class="form-select gz-filter-series" ${empty param.brandId ? 'disabled' : ''}><option value="">Chọn thương hiệu trước</option><c:forEach var="series" items="${seriesList}"><option value="${series.seriesId}" data-brand-id="${series.brandId}" ${param.seriesId == series.seriesId ? 'selected' : ''}><c:out value="${series.seriesName}"/></option></c:forEach></select></div>
    <div class="col-md-3"><label class="form-label">Sắp xếp</label><select name="sort" class="form-select"><option value="" ${empty param.sort ? 'selected' : ''}>Mới nhất</option><option value="price_asc" ${param.sort == 'price_asc' ? 'selected' : ''}>Giá tăng dần</option><option value="price_desc" ${param.sort == 'price_desc' ? 'selected' : ''}>Giá giảm dần</option><option value="perf_desc" ${param.sort == 'perf_desc' ? 'selected' : ''}>Hiệu năng cao nhất</option><option value="popular" ${param.sort == 'popular' ? 'selected' : ''}>Phổ biến nhất</option></select></div>
    <div class="col-md-2"><label class="form-label">Giá từ (₫)</label><input name="minPrice" data-money value="<c:out value='${param.minPrice}'/>" class="form-control" inputmode="numeric" placeholder="0"></div>
    <div class="col-md-2"><label class="form-label">Giá đến (₫)</label><input name="maxPrice" data-money value="<c:out value='${param.maxPrice}'/>" class="form-control" inputmode="numeric" placeholder="Không giới hạn"></div>
    <div class="col-md-2"><label class="form-label">Đánh giá tối thiểu</label><select name="minRating" class="form-select"><option value="">Tất cả</option><option value="4" ${param.minRating == '4' ? 'selected' : ''}>Từ 4 sao</option><option value="4.5" ${param.minRating == '4.5' ? 'selected' : ''}>Từ 4,5 sao</option></select></div>
    <div class="col-md-3 d-flex gap-3 align-items-center pb-1"><div class="form-check"><input class="form-check-input" type="checkbox" name="inStock" value="1" id="inStockChk" ${param.inStock == '1' || param.inStock == 'true' ? 'checked' : ''}><label class="form-check-label" for="inStockChk">Chỉ còn hàng</label></div><div class="form-check"><input class="form-check-input" type="checkbox" name="saleOnly" value="1" id="saleOnlyChk" ${param.saleOnly == '1' || param.saleOnly == 'true' ? 'checked' : ''}><label class="form-check-label" for="saleOnlyChk">Đang khuyến mãi</label></div></div>
-   <div class="col-md-3 d-flex gap-2 justify-content-md-end"><button class="btn btn-primary" type="submit"><i class="fas fa-filter me-1"></i>Lọc sản phẩm</button><a href="${pageContext.request.contextPath}/product" class="btn btn-outline-secondary">Đặt lại</a></div>
+   <div class="col-md-3 d-flex gap-2 justify-content-md-end"><button class="btn btn-primary" type="submit"><i class="fas fa-filter me-1"></i>Lọc sản phẩm</button><a href="${pageContext.request.contextPath}/product" class="btn btn-outline-secondary gz-filter-reset" title="Làm mới" aria-label="Làm mới"><i class="fas fa-rotate"></i></a></div>
    <div class="col-12" id="technicalFilterWrap" hidden><details class="border rounded-3 p-3" id="technicalFilters"><summary class="fw-semibold">Thông số kỹ thuật theo danh mục đang chọn</summary><div class="row g-2 mt-1">
     <div class="col-md-3" data-spec-category="CPU,MAINBOARD"><label class="form-label">CPU/Mainboard · Socket</label><input name="socket" value="<c:out value='${param.socket}'/>" class="form-control" placeholder="AM5, LGA1700"></div>
     <div class="col-md-3" data-spec-category="MAINBOARD"><label class="form-label">Mainboard · Chipset</label><input name="chipset" value="<c:out value='${param.chipset}'/>" class="form-control" placeholder="B760, X670"></div>
@@ -43,7 +42,7 @@
     <div class="col-md-3" data-spec-category="COOLER"><label class="form-label">Loại tản nhiệt</label><select name="coolerType" class="form-select"><option value="">Tất cả</option><option value="AIR" ${param.coolerType == 'AIR' ? 'selected' : ''}>Tản khí</option><option value="AIO_LIQUID" ${param.coolerType == 'AIO_LIQUID' ? 'selected' : ''}>Tản nước AIO</option></select></div>
    </div></details></div>
   </form>
- </div></div>
+ </div>
  <c:if test="${not empty sessionScope.message}"><div class="alert alert-success alert-dismissible fade show"><c:out value="${sessionScope.message}"/> <a href="${pageContext.request.contextPath}/cart" class="alert-link ms-2">Xem giỏ hàng</a><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div><c:remove var="message" scope="session"/></c:if>
  <c:if test="${not empty sessionScope.error}"><div class="alert alert-danger"><c:out value="${sessionScope.error}"/></div><c:remove var="error" scope="session"/></c:if>
  <div class="row row-cols-2 row-cols-sm-3 row-cols-lg-5 g-3">
@@ -81,7 +80,5 @@
  form.addEventListener('submit',function(e){const min=form.querySelector('[name=minPrice]'),max=form.querySelector('[name=maxPrice]');const n=x=>Number(String(x&&x.value||'').replace(/[^0-9-]/g,''))||0;if(min&&max&&n(min)>0&&n(max)>0&&n(min)>n(max)){e.preventDefault();alert('Giá tối thiểu phải nhỏ hơn hoặc bằng giá tối đa.');}});
 })();
 </script>
-<style>
-.gz-product-page .gz-card-offers{display:contents}.gz-product-page .gz-offer-badge{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:3px 8px;font-size:10px;line-height:1.2;font-weight:800;white-space:normal;max-width:100%;flex:0 1 auto}.gz-product-page .gz-offer-promo{background:#dbeafe;color:#1d4ed8}.gz-product-page .gz-offer-coupon{background:#dcfce7;color:#15803d}.gz-product-page .pcard-price-line{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:5px;width:100%;text-align:left}.gz-product-page .pcard-old-line{width:100%;min-height:1.25em;margin-top:2px;color:#94a3b8;font-size:.75rem;text-align:left}
-</style>
+
 <jsp:include page="/views/components/footer.jsp" />

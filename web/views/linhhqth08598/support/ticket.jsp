@@ -5,8 +5,9 @@
 <jsp:include page="/views/components/header.jsp" />
 
 <jsp:include page="/views/components/sidebar.jsp" />
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h3 class="fw-bold mb-0"><i class="fas fa-headset text-primary me-2"></i>Hỗ trợ khách hàng</h3>
+<div class="gz-page-frame gz-page-auto">
+    <div class="d-flex justify-content-between align-items-center mb-4 gz-page-header">
+        <h3 class="gz-page-title fw-bold mb-0"><i class="fas fa-headset text-primary me-2"></i>Hỗ trợ khách hàng</h3>
         <a href="${pageContext.request.contextPath}/home" class="btn btn-outline-secondary">
             <i class="fas fa-arrow-left me-1"></i> Về trang chủ
         </a>
@@ -292,4 +293,5 @@
 })();
 </script>
 <style>.gz-support-layout .card{height:auto}.gz-support-layout .card-body{padding:1rem!important}.gz-support-layout .form-label{margin-bottom:.35rem}</style>
+</div><%-- /gz-page-frame --%>
 <jsp:include page="/views/components/footer.jsp" />

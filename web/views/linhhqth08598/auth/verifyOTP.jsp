@@ -3,7 +3,7 @@
 
 <jsp:include page="/views/components/header.jsp" />
 
-<div class="container auth-container my-5" style="max-width: 500px;">
+<div class="container auth-container my-5">
     <div class="auth-card">
         <div class="brand-logo">GEAR<span>ZONE</span></div>
         <h4 class="text-center mb-2" style="font-weight: 800;">XÁC THỰC TÀI KHOẢN</h4>

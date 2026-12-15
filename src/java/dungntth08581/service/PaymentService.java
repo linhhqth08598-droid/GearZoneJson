@@ -8,6 +8,8 @@ import fourSome.util.PayOSUtil;
 import linhhqth08598.service.NotificationService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.List;
 
 /** PayOS payment orchestration; all GearZone persistence is JSON-only. */
 public class PaymentService {
@@ -15,7 +17,7 @@ public class PaymentService {
     private static final int LINK_EXPIRE_SECONDS=15*60;
     public static final int NOT_FOUND=0,PAID_NOW=1,ALREADY_PAID=2,AMOUNT_MISMATCH=3,ERROR=4;
     private final NotificationService notifications=new NotificationService();
-    public static class LinkResult{public String url,error;}
+    public static class LinkResult{public String url,error,qrCode,accountNumber,accountName,description,paymentLinkId;public long amount,orderCode,expiresAt;}
     public static class SyncResult{public Integer orderId;public boolean paid,error;public String message;}
     private static int num(JsonObject o,String k){return o==null||!o.has(k)||o.get(k).isJsonNull()?0:o.get(k).getAsInt();}
     private static String str(JsonObject o,String k){return o==null||!o.has(k)||o.get(k).isJsonNull()?null:o.get(k).getAsString();}
@@ -75,9 +77,19 @@ public class PaymentService {
                 JsonObject current=null;for(JsonElement e:uow.table("payments")){JsonObject p=e.getAsJsonObject();if(num(p,"payment_id")==num(payment,"payment_id")){current=p;break;}}
                 if(current==null||"PAID".equals(str(current,"payment_status"))){r.error="Trạng thái thanh toán đã thay đổi, vui lòng tải lại!";return r;}
                 current.addProperty("payment_status","PENDING");
-                current.addProperty("transaction_code",String.valueOf(code));uow.commit("Save PayOS transaction code order "+orderId);
+                current.addProperty("transaction_code",String.valueOf(code));
+                current.addProperty("payos_payment_link_id",link.paymentLinkId);
+                current.addProperty("payos_qr_code",link.qrCode);
+                current.addProperty("payos_account_number",link.accountNumber);
+                current.addProperty("payos_account_name",link.accountName);
+                current.addProperty("payos_description",link.description==null?desc:link.description);
+                current.addProperty("payos_bin",link.bin);
+                current.addProperty("payos_amount",money);
+                current.addProperty("payos_expires_at",link.expiresAt);
+                JsonObject currentOrder=uow.find("orders","order_id",orderId);if(currentOrder!=null)currentOrder.addProperty("expired_at",java.time.LocalDateTime.now().plusSeconds(LINK_EXPIRE_SECONDS).toString());
+                uow.commit("Save PayOS QR details and 15-minute expiry for order "+orderId);
             }
-            r.url=link.checkoutUrl;
+            r.url=link.checkoutUrl;r.qrCode=link.qrCode;r.accountNumber=link.accountNumber;r.accountName=link.accountName;r.description=link.description;r.paymentLinkId=link.paymentLinkId;r.amount=link.amount;r.orderCode=link.orderCode;r.expiresAt=link.expiresAt;
         }catch(Exception e){e.printStackTrace();r.error="Không tạo được link thanh toán, vui lòng thử lại!";}
         return r;
     }
@@ -96,6 +108,9 @@ public class PaymentService {
             if(BigDecimal.valueOf(amountPaid).compareTo(required)<0)return AMOUNT_MISMATCH;
             payment.addProperty("payment_status","PAID");payment.addProperty("paid_at",now());
             order.addProperty("order_status","CONFIRMED");order.add("expired_at",com.google.gson.JsonNull.INSTANCE);
+            // Ghi nhận mốc thanh toán riêng; không để timeline chỉ còn thông điệp giữ chỗ ban đầu.
+            com.google.gson.JsonArray history=order.has("status_history")&&order.get("status_history").isJsonArray()?order.getAsJsonArray("status_history"):new com.google.gson.JsonArray();
+            com.google.gson.JsonObject event=new com.google.gson.JsonObject();event.addProperty("created_at",now());event.addProperty("event","PayOS xác nhận thanh toán thành công");event.addProperty("actor","PayOS");event.addProperty("note","Đã nhận đủ "+String.format("%,d",amountPaid)+" ₫. Đơn chuyển sang Chờ xác nhận; thời hạn giữ chỗ thanh toán đã kết thúc.");history.add(event);order.add("status_history",history);
             new OrderService().assignSerials(uow,orderId);
             uow.commit("PayOS mark paid order "+orderId);
         }catch(Exception e){e.printStackTrace();return ERROR;}
@@ -147,6 +162,57 @@ public class PaymentService {
             s.message="PayOS chưa ghi nhận thanh toán ("+info.status+"). Đơn hàng vẫn đang chờ thanh toán.";
         }
         return s;
+    }
+    /** Re-check PayOS once when a pending 15-minute link reaches expiry, before releasing its order. */
+    public void reconcileExpiredPayOsPayments(){
+        List<Long> expiredCodes=new ArrayList<>();
+        try{
+            java.time.LocalDateTime current=java.time.LocalDateTime.now();
+            for(JsonElement e:JsonTableAccess.rows("payments")){
+                JsonObject p=e.getAsJsonObject();
+                if(!METHOD_PAYOS.equals(str(p,"payment_method"))||!"PENDING".equals(str(p,"payment_status")))continue;
+                JsonObject order=JsonTableAccess.find(JsonTableAccess.rows("orders"),"order_id",num(p,"order_id"));
+                if(order==null||!"PENDING_PAYMENT".equals(str(order,"order_status")))continue;
+                String expires=str(order,"expired_at"),code=str(p,"transaction_code");
+                if(expires==null||code==null)continue;
+                try{if(!java.time.LocalDateTime.parse(expires).isAfter(current))expiredCodes.add(Long.parseLong(code));}
+                catch(Exception ignored){}
+            }
+        }catch(Exception e){e.printStackTrace();}
+        for(Long code:expiredCodes)syncByOrderCode(code);
+    }    public static class CheckoutInfo {
+        public String status,qrCode,accountNumber,accountName,description,paymentLinkId;
+        public long amount,orderCode,expiresAt;
+
+        // JavaBean accessors required by JSP EL.
+        public String getStatus(){return status;}
+        public String getQrCode(){return qrCode;}
+        public String getAccountNumber(){return accountNumber;}
+        public String getAccountName(){return accountName;}
+        public String getDescription(){return description;}
+        public String getPaymentLinkId(){return paymentLinkId;}
+        public long getAmount(){return amount;}
+        public long getOrderCode(){return orderCode;}
+        public long getExpiresAt(){return expiresAt;}
+    }
+    public CheckoutInfo checkoutInfo(int orderId){
+        try{
+            JsonObject best=null;
+            for(JsonElement e:JsonTableAccess.rows("payments")){
+                JsonObject p=e.getAsJsonObject();
+                if(num(p,"order_id")!=orderId||!METHOD_PAYOS.equals(str(p,"payment_method")))continue;
+                if(best==null||num(p,"payment_id")>num(best,"payment_id"))best=p;
+            }
+            if(best==null)return null;
+            CheckoutInfo x=new CheckoutInfo();
+            x.status=str(best,"payment_status");x.qrCode=str(best,"payos_qr_code");
+            x.accountNumber=str(best,"payos_account_number");x.accountName=str(best,"payos_account_name");
+            x.description=str(best,"payos_description");x.paymentLinkId=str(best,"payos_payment_link_id");
+            x.amount=best.has("payos_amount")?best.get("payos_amount").getAsLong():0;
+            try{x.orderCode=Long.parseLong(str(best,"transaction_code"));}catch(Exception ignored){x.orderCode=0;}
+            x.expiresAt=best.has("payos_expires_at")&&!best.get("payos_expires_at").isJsonNull()?best.get("payos_expires_at").getAsLong():0;
+            return x;
+        }catch(Exception e){e.printStackTrace();return null;}
     }
     public boolean isPaidOnline(int orderId){
         try{for(JsonElement e:JsonTableAccess.rows("payments")){JsonObject p=e.getAsJsonObject();if(num(p,"order_id")==orderId&&METHOD_PAYOS.equals(str(p,"payment_method"))&&"PAID".equals(str(p,"payment_status")))return true;}}catch(Exception e){e.printStackTrace();}return false;

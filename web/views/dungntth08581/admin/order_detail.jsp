@@ -90,6 +90,10 @@
         <div class="mt-2 border-top pt-2">
             <div><strong>Trạng thái đổi trả:</strong>
                 <c:choose>
+                    <c:when test="${order.cancelRequestStatus == 'REFUNDED'}"><span class="badge bg-success">Đã hủy - đã hoàn tiền</span></c:when>
+                    <c:when test="${order.cancelRequestStatus == 'REFUND_PENDING'}"><span class="badge bg-warning text-dark">Đã hủy - chờ hoàn tiền</span></c:when>
+                    <c:when test="${order.cancelRequestStatus == 'PENDING'}"><span class="badge bg-warning text-dark">Yêu cầu hủy - chờ duyệt</span></c:when>
+                    <c:when test="${order.cancelRequestStatus == 'REJECTED'}"><span class="badge bg-danger">Yêu cầu hủy bị từ chối</span></c:when>
                     <c:when test="${order.refundedAmount > 0}"><span class="badge bg-success">Đã hoàn tiền</span></c:when>
                     <c:when test="${order.returnCount > 0}"><span class="badge bg-warning text-dark">Đang xử lý</span></c:when>
                     <c:otherwise><span class="text-muted">Không có yêu cầu</span></c:otherwise>
@@ -100,6 +104,32 @@
             <div class="fw-bold">Giá trị thuần sau hoàn: <fmt:formatNumber value="${order.netAmount}" type="number" maxFractionDigits="0"/> ₫</div>
         </div>
     </div></div>
+
+    <c:if test="${order.cancelRequestStatus == 'PENDING' || order.cancelRequestStatus == 'REFUND_PENDING' || order.cancelRequestStatus == 'REFUNDED' || order.cancelRequestStatus == 'REJECTED'}">
+        <div class="card border-0 shadow-sm rounded-4 mb-3"><div class="card-body p-3">
+            <h5 class="fw-bold mb-2"><i class="fas fa-rotate-left text-primary me-2"></i>Yêu cầu hủy đơn / hoàn tiền</h5>
+            <div class="small mb-2">Trạng thái: <strong><c:out value="${order.cancelRequestStatus}"/></strong></div>
+            <div class="small mb-2">Lý do khách hàng: <c:out value="${order.cancelRequestReason}"/></div>
+            <c:if test="${order.cancelRequestStatus == 'PENDING'}">
+                <div class="d-flex flex-wrap gap-2">
+                    <form method="POST" action="${pageContext.request.contextPath}/admin/order" data-gz-confirm="Duyệt hủy đơn, giải phóng tồn kho và chuyển khoản sang chờ hoàn tiền?"><input type="hidden" name="id" value="${order.orderId}"><input type="hidden" name="action" value="approveCancelRequest"><button class="btn btn-primary" type="submit">Duyệt hủy đơn</button></form>
+                    <form method="POST" action="${pageContext.request.contextPath}/admin/order" class="d-flex gap-2"><input type="hidden" name="id" value="${order.orderId}"><input type="hidden" name="action" value="rejectCancelRequest"><input class="form-control" name="reason" minlength="5" required placeholder="Lý do từ chối"><button class="btn btn-outline-danger" type="submit">Từ chối</button></form>
+                </div>
+            </c:if>
+            <c:if test="${order.cancelRequestStatus == 'REFUND_PENDING'}">
+                <div class="alert alert-warning small">Đơn đã hủy, hàng đã giải phóng khỏi kho. Chỉ xác nhận sau khi đã thực sự chuyển tiền cho khách.</div>
+                <form method="POST" action="${pageContext.request.contextPath}/admin/order" class="row g-2 align-items-end" data-gz-confirm="Xác nhận giao dịch chuyển khoản hoàn tiền đã thực hiện thành công?">
+                    <input type="hidden" name="id" value="${order.orderId}"><input type="hidden" name="action" value="confirmCancelRefund">
+                    <div class="col-md-3"><label class="form-label small">Số tiền đã hoàn (₫)</label><input class="form-control" type="number" name="amount" min="1" step="1" value="${order.finalAmount}" required></div>
+                    <div class="col-md-5"><label class="form-label small">Mã giao dịch ngân hàng</label><input class="form-control" name="transaction" maxlength="120" required placeholder="Nhập mã giao dịch hoàn tiền"></div>
+                    <div class="col-md-auto"><button class="btn btn-primary" type="submit">Xác nhận đã hoàn tiền</button></div>
+                </form>
+                <div class="small text-muted mt-2">Số tiền phải đúng số tiền PayOS thực tế đã thu. Không nhập nếu chưa chuyển tiền.</div>
+            </c:if>
+            <c:if test="${order.cancelRequestStatus == 'REFUNDED'}"><div class="text-success fw-semibold">Đã hoàn <fmt:formatNumber value="${order.cancelRefundAmount}" type="number" maxFractionDigits="0"/> ₫ · Mã giao dịch: <c:out value="${order.cancelRefundTransaction}"/></div></c:if>
+            <c:if test="${order.cancelRequestStatus == 'REJECTED'}"><div class="text-danger">Lý do từ chối: <c:out value="${order.cancelRequestRejectReason}"/></div></c:if>
+        </div></div>
+    </c:if>
 
     <div class="card border-0 shadow-sm rounded-4 mb-3"><div class="card-body p-3">
         <h5 class="fw-bold mb-3"><i class="fas fa-timeline me-2 text-primary"></i>Tiến trình xử lý đơn hàng</h5>

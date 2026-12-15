@@ -93,6 +93,7 @@
     function markRequiredFields(root) {
         if (!root || !root.querySelectorAll) return;
         root.querySelectorAll('input[required],select[required],textarea[required],[aria-required="true"]').forEach(function (control) {
+            if (control.hasAttribute('data-no-required-mark') || control.closest('[data-no-required-mark="true"]')) return;
             var label = null;
             if (control.id) {
                 try { label = document.querySelector('label[for="' + CSS.escape(control.id) + '"]'); } catch (ignore) {}
@@ -190,21 +191,63 @@
                 ['Người nhận', name],
                 ['Số điện thoại', phone],
                 ['Địa chỉ giao hàng', address],
-                ['Phương thức thanh toán', method],
-                ['Tổng thanh toán', total]
+                ['Phương thức thanh toán', method]
             ].forEach(function (item) {
                 var row = document.createElement('div');
                 row.className = 'd-flex justify-content-between align-items-start gap-3 py-2 border-bottom';
                 var key = document.createElement('span');
-                key.className = 'text-muted fw-semibold flex-shrink-0';
+                key.className = 'text-muted fw-semibold';
+                key.style.minWidth = '135px';
+                key.style.flexShrink = '0';
                 key.textContent = item[0];
                 var value = document.createElement('strong');
-                value.className = item[0] === 'Tổng thanh toán' ? 'text-end text-break text-primary fw-bold' : 'text-end text-break';
+                value.className = 'text-break';
+                value.style.textAlign = 'right';
+                value.style.flex = '1';
+                value.style.minWidth = '0';
                 value.textContent = item[1] || '—';
                 row.appendChild(key);
                 row.appendChild(value);
                 body.appendChild(row);
             });
+            var products = document.querySelectorAll('#checkoutOrderForm .gz-order-item');
+            if (products.length) {
+                var productBox = document.createElement('div');
+                productBox.className = 'gz-confirm-products mt-3 mb-2';
+                productBox.style.background = '#f8fafc';
+                productBox.style.borderRadius = '8px';
+                productBox.style.padding = '10px 12px';
+                var productTitle = document.createElement('div');
+                productTitle.className = 'small fw-bold mb-1';
+                productTitle.textContent = 'Sản phẩm đang đặt';
+                productBox.appendChild(productTitle);
+                Array.prototype.forEach.call(products, function (product) {
+                    var productName = product.querySelector('.gz-order-item-name');
+                    var productMeta = product.querySelector('.gz-order-item-meta');
+                    var quantityMatch = productMeta ? productMeta.textContent.match(/Số lượng:[ ]*([0-9]+)/i) : null;
+                    var line = document.createElement('div');
+                    line.className = 'small text-break';
+                    line.textContent = (productName ? productName.textContent.trim() : 'Linh kiện') + ' × ' + (quantityMatch ? quantityMatch[1] : '1');
+                    productBox.appendChild(line);
+                });
+                body.appendChild(productBox);
+            }
+            var totalRow = document.createElement('div');
+            totalRow.className = 'd-flex justify-content-between align-items-center gap-3 py-2 border-top mt-2';
+            var totalKey = document.createElement('span');
+            totalKey.className = 'fw-bold';
+            totalKey.style.minWidth = '135px';
+            totalKey.style.flexShrink = '0';
+            totalKey.textContent = 'Tổng thanh toán';
+            var totalValue = document.createElement('strong');
+            totalValue.className = 'text-primary fw-bold gz-confirm-total-value';
+            totalValue.style.textAlign = 'right';
+            totalValue.style.flex = '1';
+            totalValue.style.textDecoration = 'none';
+            totalValue.textContent = total;
+            totalRow.appendChild(totalKey);
+            totalRow.appendChild(totalValue);
+            body.appendChild(totalRow);
             var note = document.createElement('p');
             note.className = 'small text-muted mt-3 mb-0';
             note.textContent = 'Vui lòng kiểm tra thông tin trước khi xác nhận đặt hàng.';
@@ -218,7 +261,23 @@
             body.appendChild(message);
             confirmButton.textContent = 'Xác nhận';
         }
-        var modal = bootstrap.Modal.getOrCreateInstance(root, {backdrop: 'static', keyboard: true});
+        var modal = bootstrap.Modal.getOrCreateInstance(root, {backdrop: true, keyboard: true});
+        if (!root.dataset.gzConfirmLifecycleBound) {
+            root.dataset.gzConfirmLifecycleBound = '1';
+            root.addEventListener('show.bs.modal', function () { document.body.classList.add('gz-modal-open'); });
+            root.addEventListener('hidden.bs.modal', function () { document.body.classList.remove('gz-modal-open'); });
+            var modalOverlay = root;
+            var blockBackgroundGesture = function (event) {
+                if (!event.target.closest || !event.target.closest('.modal-dialog')) {
+                    event.preventDefault();
+                }
+            };
+            modalOverlay.addEventListener('wheel', blockBackgroundGesture, { passive: false });
+            modalOverlay.addEventListener('touchmove', blockBackgroundGesture, { passive: false });
+            root.addEventListener('click', function (e) {
+                if (e.target === root) modal.hide();
+            });
+        }
         confirmButton.onclick = function () {
             modal.hide();
             form.dataset.gzConfirmed = '1';

@@ -3,11 +3,12 @@
 
 <jsp:include page="/views/components/header.jsp" />
 <jsp:include page="/views/components/sidebar.jsp" />
+<div class="gz-page-frame gz-page-auto">
 <style>.address-flash{position:relative;padding-right:3rem}.address-flash>.btn-close{position:absolute;top:.5rem;right:.5rem;bottom:auto;transform:none}</style>
 
 <!-- NỘI DUNG CHÍNH (Đặt trực tiếp, không bọc row/container vì đã có user-content) -->
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h4 class="fw-bold mb-0"><i class="fas fa-map-marker-alt text-danger me-2"></i>Địa chỉ giao hàng</h4>
+<div class="d-flex justify-content-between align-items-center mb-4 gz-page-header">
+    <h4 class="gz-page-title fw-bold mb-0"><i class="fas fa-map-marker-alt text-danger me-2"></i>Địa chỉ giao hàng</h4>
     <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#addAddressModal">
         <i class="fas fa-plus me-1"></i> Thêm địa chỉ mới
     </button>
@@ -235,4 +236,5 @@
     });
 </script>
 
+</div><%-- /gz-page-frame --%>
 <jsp:include page="/views/components/footer.jsp" />

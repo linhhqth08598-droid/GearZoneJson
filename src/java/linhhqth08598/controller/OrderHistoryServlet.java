@@ -4,10 +4,12 @@ import fourSome.util.Constants;
 import fourSome.util.PaginationUtil;
 import fourSome.model.Users;
 import fourSome.model.OrderHistoryItem;
+import fourSome.model.ProductSeries;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import fourSome.util.JsonTableAccess;
 import linhhqth08598.dao.GuestDataDAO;
+import khanhnb08894.dao.ProductSeriesDAO;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -24,6 +26,16 @@ import java.util.List;
 public class OrderHistoryServlet extends HttpServlet {
 
     private final GuestDataDAO orderHistoryDao = new GuestDataDAO();
+
+    private static String normalizedId(JsonObject row, String key) {
+        if (row == null || !row.has(key) || row.get(key).isJsonNull()) return "";
+        try { String value=row.get(key).getAsString().trim(); return value.isEmpty()?"":String.valueOf(Long.parseLong(value)); }
+        catch (Exception ignored) { return ""; }
+    }
+    private static String jsonText(JsonObject row, String key) {
+        if (row == null || !row.has(key) || row.get(key).isJsonNull()) return "";
+        try { return row.get(key).getAsString().trim(); } catch (Exception ignored) { return ""; }
+    }
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -113,6 +125,84 @@ public class OrderHistoryServlet extends HttpServlet {
             }
         }
 
+        // Use the exact catalog source used by /admin/catalog?type=brand.
+        java.util.List<java.util.Map<String, Object>> seriesOptions = new java.util.ArrayList<>();
+        java.util.Map<Integer, String> activeSeriesNames = new java.util.LinkedHashMap<>();
+        java.util.Map<Integer, Integer> activeSeriesBrands = new java.util.LinkedHashMap<>();
+        java.util.Map<Integer, String> anySeriesNames = new java.util.LinkedHashMap<>();
+        java.util.Map<Integer, Integer> purchasedPartSeries = new java.util.HashMap<>();
+        java.util.Set<String> seriesOptionKeys = new java.util.HashSet<>();
+        try {
+            for (ProductSeries item : new ProductSeriesDAO().getAll()) {
+                if (item == null || item.getSeriesId() == null || item.getBrandId() == null
+                        || item.getSeriesName() == null || item.getSeriesName().trim().isEmpty()) continue;
+                int sid = item.getSeriesId().intValue(), bid = item.getBrandId().intValue();
+                anySeriesNames.put(sid, item.getSeriesName().trim());
+                if ("ACTIVE".equalsIgnoreCase(item.getStatus())) {
+                    activeSeriesNames.put(sid, item.getSeriesName().trim());
+                    activeSeriesBrands.put(sid, bid);
+                }
+            }
+            for (JsonElement element : JsonTableAccess.rows("parts")) {
+                if (element == null || !element.isJsonObject()) continue;
+                JsonObject row = element.getAsJsonObject();
+                String pid = normalizedId(row, "part_id"), sid = normalizedId(row, "series_id");
+                if (!pid.isEmpty() && !sid.isEmpty()) {
+                    purchasedPartSeries.put(Integer.valueOf(pid), Integer.valueOf(sid));
+                }
+            }
+        } catch (Exception seriesError) {
+            getServletContext().log("[OrderHistoryServlet] Cannot load catalog product series/parts", seriesError);
+        }
+        for (java.util.Map.Entry<Integer, String> entry : activeSeriesNames.entrySet()) {
+            Integer sid = entry.getKey(), bid = activeSeriesBrands.get(sid);
+            if (bid == null || bid.intValue() <= 0) continue;
+            java.util.Map<String, Object> option = new java.util.LinkedHashMap<>();
+            option.put("seriesId", String.valueOf(sid));
+            option.put("brandId", String.valueOf(bid));
+            option.put("seriesName", entry.getValue());
+            seriesOptions.add(option);
+            seriesOptionKeys.add(bid + ":" + sid);
+        }
+        // Fallback for products carrying a series_id when the catalog row is inactive or missing.
+        for (OrderHistoryItem it : history) {
+            if (it.getBrandId() <= 0) continue;
+            Integer sid = purchasedPartSeries.get(it.getPartId());
+            if (sid == null) continue;
+            String seriesName = activeSeriesNames.get(sid);
+            if (seriesName == null) seriesName = anySeriesNames.get(sid);
+            if (seriesName == null || seriesName.trim().isEmpty()) continue;
+            String key = it.getBrandId() + ":" + sid;
+            if (!seriesOptionKeys.add(key)) continue;
+            java.util.Map<String, Object> option = new java.util.LinkedHashMap<>();
+            option.put("seriesId", String.valueOf(sid));
+            option.put("brandId", String.valueOf(it.getBrandId()));
+            option.put("seriesName", seriesName.trim());
+            seriesOptions.add(option);
+        }
+        // Preserve the existing category fallback only for brands with no real series.
+        java.util.Set<Integer> brandsWithSeries = new java.util.HashSet<>();
+        for (java.util.Map<String, Object> option : seriesOptions) {
+            brandsWithSeries.add(Integer.valueOf(String.valueOf(option.get("brandId"))));
+        }
+        java.util.Set<String> categoryFallbackKeys = new java.util.HashSet<>();
+        for (OrderHistoryItem it : history) {
+            if (it.getBrandId() <= 0 || brandsWithSeries.contains(it.getBrandId())
+                    || it.getCategoryId() <= 0 || it.getCategoryName() == null
+                    || it.getCategoryName().trim().isEmpty()) continue;
+            String key = it.getBrandId() + ":category-" + it.getCategoryId();
+            if (!categoryFallbackKeys.add(key)) continue;
+            java.util.Map<String, Object> option = new java.util.LinkedHashMap<>();
+            option.put("seriesId", "category-" + it.getCategoryId());
+            option.put("brandId", String.valueOf(it.getBrandId()));
+            option.put("seriesName", it.getCategoryName().trim());
+            seriesOptions.add(option);
+        }
+        request.setAttribute("seriesList", seriesOptions);
+        String seriesIdFilter = request.getParameter("seriesId") == null ? "" : request.getParameter("seriesId").trim();
+        if (!seriesIdFilter.matches("\\d+|category-\\d+")) seriesIdFilter = "";
+        request.setAttribute("seriesIdFilter", seriesIdFilter);
+
         // Gộp các dòng sản phẩm cùng một đơn vào một nhóm (giữ thứ tự mới nhất trước)
         java.util.Map<Integer, List<OrderHistoryItem>> grouped = new java.util.LinkedHashMap<>();
         for (OrderHistoryItem it : history) {
@@ -141,7 +231,7 @@ public class OrderHistoryServlet extends HttpServlet {
                 }
             }
             boolean match = true;
-            if (categoryId > 0 || brandId > 0 || !qLower.isEmpty()) {
+            if (categoryId > 0 || brandId > 0 || !seriesIdFilter.isEmpty() || !qLower.isEmpty()) {
                 match = false;
                 for (OrderHistoryItem it : grp) {
                     if (categoryId > 0 && it.getCategoryId() != categoryId) {
@@ -149,6 +239,15 @@ public class OrderHistoryServlet extends HttpServlet {
                     }
                     if (brandId > 0 && it.getBrandId() != brandId) {
                         continue;
+                    }
+                    if (!seriesIdFilter.isEmpty()) {
+                        if (seriesIdFilter.startsWith("category-")) {
+                            int filterCategory = Integer.parseInt(seriesIdFilter.substring(9));
+                            if (it.getCategoryId() != filterCategory) continue;
+                        } else {
+                            Integer itemSeriesId = purchasedPartSeries.get(it.getPartId());
+                            if (itemSeriesId == null || !seriesIdFilter.equals(String.valueOf(itemSeriesId))) continue;
+                        }
                     }
                     if (!qLower.isEmpty()) {
                         String hay = ((it.getOrderCode() == null ? "" : it.getOrderCode()) + " "
@@ -197,6 +296,9 @@ public class OrderHistoryServlet extends HttpServlet {
         }
         if (brandId > 0) {
             pageUrl.append("brandId=").append(brandId).append('&');
+        }
+        if (!seriesIdFilter.isEmpty()) {
+            pageUrl.append("seriesId=").append(java.net.URLEncoder.encode(seriesIdFilter, java.nio.charset.StandardCharsets.UTF_8)).append('&');
         }
         String finalPageUrl = pageUrl.length() > 19
                 ? pageUrl.substring(0, pageUrl.length() - 1)

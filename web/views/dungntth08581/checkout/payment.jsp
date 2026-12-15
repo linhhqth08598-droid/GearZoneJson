@@ -6,26 +6,40 @@
 <jsp:include page="/views/components/header.jsp" />
 <jsp:include page="/views/components/sidebar.jsp" />
 
-<div class="mx-auto" style="max-width: 1140px;">
-    <h3 class="fw-bold mb-4"><i class="fas fa-credit-card text-primary me-2"></i>Đặt hàng</h3>
+<div class="mx-auto gz-checkout-page gz-checkout-shell gz-page-frame">
+    <div class="gz-checkout-page-header gz-page-header">
+        <h3 class="gz-checkout-heading fw-bold mb-0 gz-page-title"><i class="fas fa-credit-card gz-cart-title-icon me-2" aria-hidden="true"></i>Đặt hàng</h3>
+        <nav class="gz-checkout-progress" aria-label="Ti&#7871;n tr&#236;nh &#273;&#7863;t h&#224;ng">
+        <ol class="gz-checkout-steps">
+            <li class="is-complete"><span class="gz-step-number"><i class="fas fa-check" aria-hidden="true"></i></span><span>Gi&#7887; h&#224;ng</span></li><li class="gz-step-separator" aria-hidden="true">&gt;</li>
+            <li class="is-current" aria-current="step"><span class="gz-step-number">2</span><span>&#272;&#7863;t h&#224;ng</span></li><li class="gz-step-separator" aria-hidden="true">&gt;</li>
+            <li><span class="gz-step-number">3</span><span>Ho&#224;n t&#7845;t</span></li>
+        </ol>
+        </nav>
+    </div>
 
     <c:if test="${not empty sessionScope.error}">
-        <div class="alert alert-danger alert-dismissible fade show"><i class="fas fa-exclamation-circle me-1"></i> <c:out value="${sessionScope.error}"/><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        <div class="gz-checkout-server-error alert alert-danger alert-dismissible fade show" role="alert" tabindex="-1"><i class="fas fa-exclamation-circle me-1"></i> <c:out value="${sessionScope.error}"/><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
             <c:remove var="error" scope="session"/>
         </c:if>
 
-    <form id="checkoutOrderForm" action="${pageContext.request.contextPath}/checkout${buyNowMode ? '?buyNow=1' : (not empty selectedPartIdsParam ? '?selectedPartIds=' += selectedPartIdsParam : '')}" method="POST" data-gz-checkout-confirm="true">
+    <form id="checkoutOrderForm" class="gz-checkout-form" action="${pageContext.request.contextPath}/checkout${buyNowMode ? '?buyNow=1' : (not empty selectedPartIdsParam ? '?selectedPartIds=' += selectedPartIdsParam : '')}" method="POST" data-gz-checkout-confirm="true">
+        <section id="checkoutErrorSummary" class="gz-checkout-error-summary alert alert-danger d-none" role="alert" aria-labelledby="checkoutErrorHeading" tabindex="-1">
+            <h5 id="checkoutErrorHeading" class="gz-error-summary-title"><i class="fas fa-exclamation-circle me-2" aria-hidden="true"></i>Vui l&#242;ng ki&#7875;m tra th&#244;ng tin &#273;&#7863;t h&#224;ng</h5>
+            <p class="mb-1 small">C&#243; tr&#432;&#7901;ng th&#244;ng tin c&#7847;n &#273;&#432;&#7907;c b&#7893; sung ho&#7863;c &#273;i&#7873;u ch&#7881;nh:</p>
+            <ul class="mb-0"></ul>
+        </section>
         <c:if test="${not buyNowMode and not empty selectedPartIdsParam}">
             <input type="hidden" name="selectedPartIds" value="<c:out value='${selectedPartIdsParam}'/>">
         </c:if>
         <input type="hidden" name="applyPromotions" id="applyPromotionsValue" value="${applyPromotions ? '1' : '0'}">
         <input type="hidden" name="applyCombos" id="applyCombosValue" value="${applyCombos ? '1' : '0'}">
-        <div class="row g-3">
+        <div class="row g-3 gz-checkout-columns">
             <div class="col-lg-7">
                 <div class="card border-0 shadow-sm rounded-4 mb-3"><div class="card-body p-3">
-                        <h5 class="fw-bold mb-3">Địa chỉ nhận hàng</h5>
                         <c:choose>
                             <c:when test="${guestCheckout}">
+                                <div class="gz-checkout-card-heading"><h5 class="fw-bold mb-0"><span class="gz-checkout-card-step">1</span>&#272;&#7883;a ch&#7881; nh&#7853;n h&#224;ng</h5></div>
                                 <div class="row g-2">
                                     <div class="col-md-6">
                                         <label class="form-label small fw-semibold">Họ tên *</label>
@@ -46,17 +60,16 @@
                                 </div>
                             </c:when>
                             <c:when test="${empty addresses}">
+                                <div class="gz-checkout-card-heading"><h5 class="fw-bold mb-0"><span class="gz-checkout-card-step">1</span>&#272;&#7883;a ch&#7881; nh&#7853;n h&#224;ng</h5><button type="button" class="btn btn-sm gz-checkout-utility-btn" data-bs-toggle="modal" data-bs-target="#checkoutAddAddressModal"><i class="fas fa-plus me-1"></i> &#x54;&#x68;&#xEA;&#x6D; &#x111;&#x1ECB;&#x61; &#x63;&#x68;&#x1EC9; &#x6D;&#x1EDB;&#x69;</button></div>
                                 <div id="checkoutAddressList">
                                     <p class="text-muted mb-2" id="noCheckoutAddress">Bạn chưa có địa chỉ giao hàng.</p>
                                 </div>
-                                <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#checkoutAddAddressModal">
-                                    <i class="fas fa-plus me-1"></i> Thêm địa chỉ ngay
-                                </button>
                             </c:when>
                             <c:otherwise>
+                                <div class="gz-checkout-card-heading"><h5 class="fw-bold mb-0"><span class="gz-checkout-card-step">1</span>&#272;&#7883;a ch&#7881; nh&#7853;n h&#224;ng</h5><button type="button" class="btn btn-sm gz-checkout-utility-btn" data-bs-toggle="modal" data-bs-target="#checkoutAddAddressModal"><i class="fas fa-plus me-1"></i> &#x54;&#x68;&#xEA;&#x6D; &#x111;&#x1ECB;&#x61; &#x63;&#x68;&#x1EC9; &#x6D;&#x1EDB;&#x69;</button></div>
                                 <div id="checkoutAddressList">
                                     <c:forEach var="a" items="${addresses}">
-                                        <label class="d-flex gap-2 border rounded-3 p-3 mb-2" style="cursor:pointer">
+                                        <label class="gz-checkout-option gz-checkout-address-option d-flex gap-2 border rounded-3 p-3 mb-2" style="cursor:pointer">
                                             <input type="radio" name="addressId" value="${a.addressId}" class="form-check-input mt-1" ${a.isDefault ? 'checked' : ''} required>
                                             <span>
                                                 <span class="fw-semibold"><c:out value="${a.recipientName}"/></span> - <c:out value="${a.phone}"/>
@@ -66,100 +79,98 @@
                                         </label>
                                     </c:forEach>
                                 </div>
-                                <button type="button" class="btn btn-sm btn-outline-primary mt-1" data-bs-toggle="modal" data-bs-target="#checkoutAddAddressModal">
-                                    <i class="fas fa-plus me-1"></i> Thêm địa chỉ mới
-                                </button>
                             </c:otherwise>
                         </c:choose>
                     </div></div>
 
                 <div class="card border-0 shadow-sm rounded-4 mb-3"><div class="card-body p-3">
-                        <h5 class="fw-bold mb-3">Vận chuyển</h5>
+                        <div class="gz-checkout-card-heading"><h5 class="fw-bold mb-0"><span class="gz-checkout-card-step">2</span>Phương thức vận chuyển</h5></div>
                         <c:forEach var="m" items="${shippingMethods}" varStatus="st">
-                            <label class="d-flex gap-2 border rounded-3 p-3 mb-2" style="cursor:pointer">
+                            <label class="gz-checkout-option gz-checkout-shipping-option d-flex gap-2 border rounded-3 p-3 mb-2" style="cursor:pointer">
                                 <input type="radio" name="shippingMethodId" value="${m.id}" class="form-check-input mt-1" ${st.first ? 'checked' : ''}>
-                                <span><c:out value="${m.name}"/> - <fmt:formatNumber value="${m.fee}" type="number" maxFractionDigits="0"/> ₫
-                                    <c:if test="${m.days != null}"><span class="text-muted small">(dự kiến ${m.days} ngày)</span></c:if></span>
+                                <span class="gz-option-copy"><span class="gz-shipping-main-row"><span class="gz-option-title"><c:out value="${m.name}"/></span><span class="gz-shipping-fee ${m.fee ge 30000 ? 'gz-shipping-fee-high' : 'gz-shipping-fee-low'}"><fmt:formatNumber value="${m.fee}" type="number" maxFractionDigits="0"/> ₫</span></span><c:if test="${m.days != null}"><span class="gz-option-description">(dự kiến ${m.days} ngày)</span></c:if></span>
                                 </label>
                         </c:forEach>
                         <c:if test="${empty shippingMethods}"><p class="text-muted mb-0">Miễn phí vận chuyển.</p></c:if>
                         </div></div>
 
                     <div class="card border-0 shadow-sm rounded-4"><div class="card-body p-3">
-                            <h5 class="fw-bold mb-3">Thanh toán & ghi chú</h5>
+                            <div class="gz-checkout-card-heading"><h5 class="fw-bold mb-0"><span class="gz-checkout-card-step">3</span>Phương thức thanh toán & ghi chú</h5></div>
                             <div id="codLimitAlert" class="alert alert-warning py-2 small d-none mb-2"></div>
-                            <label class="d-flex gap-2 border rounded-3 p-3 mb-2" style="cursor:pointer" id="codOptionLabel">
+                            <label class="gz-checkout-option gz-checkout-payment-option d-flex gap-2 border rounded-3 p-3 mb-2" style="cursor:pointer" id="codOptionLabel">
                                 <input type="radio" name="paymentMethod" id="payCodRadio" value="COD" class="form-check-input mt-1" checked>
-                                <span><i class="fas fa-money-bill-wave text-success me-2"></i>Thanh toán khi nhận hàng (COD)</span>
+                                <span class="gz-option-copy"><span class="gz-option-title"><i class="fas fa-money-bill-wave text-success me-2"></i>Thanh toán khi nhận hàng (COD)</span><span class="gz-option-description">Kiểm tra ngoại quan hộp linh kiện trước khi thanh toán tiền mặt cho shipper</span></span>
                             </label>
                         <c:if test="${payosEnabled}">
-                            <label class="d-flex gap-2 border rounded-3 p-3 mb-3" style="cursor:pointer">
+                            <label class="gz-checkout-option gz-checkout-payment-option d-flex gap-2 border rounded-3 p-3 mb-3" style="cursor:pointer">
                                 <input type="radio" name="paymentMethod" value="PAYOS" class="form-check-input mt-1">
-                                <span><i class="fas fa-qrcode text-primary me-2"></i>Thanh toán online qua PayOS <span class="text-muted small">(quét mã QR / chuyển khoản, sau khi đặt hàng sẽ chuyển sang trang thanh toán)</span></span>
+                                <span class="gz-option-copy"><span class="gz-option-title"><i class="fas fa-qrcode me-2"></i>Thanh toán online qua PayOS</span><span class="gz-option-description">(quét mã QR / chuyển khoản, sau khi đặt hàng sẽ chuyển sang trang thanh toán)</span></span>
                             </label>
                         </c:if>
                         <textarea name="note" class="form-control" rows="2" maxlength="500" placeholder="Ghi chú cho đơn hàng (không bắt buộc)"></textarea>
                     </div></div>
             </div>
 
-            <div class="col-lg-5">
-                <div class="card border-0 shadow-sm rounded-4"><div class="card-body p-3">
-                        <h5 class="fw-bold mb-3">Đơn hàng của bạn</h5>
+            <div class="col-lg-5 gz-checkout-summary-column">
+                <div class="card gz-checkout-summary-card border-0 shadow-sm rounded-4"><div class="card-body p-3">
+                        <h5 class="fw-bold mb-3">Đơn hàng của bạn (${fn:length(cartLines)} sản phẩm)</h5>
                         <c:forEach var="l" items="${cartLines}">
-                            <div class="d-flex justify-content-between border-bottom py-2 small">
-                                <span><c:out value="${l.partName}"/> <span class="text-muted">x${l.quantity}</span></span>
-                                <span><fmt:formatNumber value="${l.lineTotal}" type="number" maxFractionDigits="0"/> ₫</span>
+                            <c:set var="partNameLower" value="${fn:toLowerCase(l.partName)}"/><c:set var="partCategoryLower" value="${fn:toLowerCase(l.categoryCode)}"/>
+                            <div class="gz-order-item border-bottom py-2 small">
+                                <span class="gz-product-thumb gz-order-thumb" aria-hidden="true"><c:choose><c:when test="${fn:contains(partNameLower, 'ram') or fn:contains(partNameLower, 'ddr') or fn:contains(partCategoryLower, 'ram')}"><i class="fas fa-memory"></i></c:when><c:when test="${fn:contains(partNameLower, 'ssd') or fn:contains(partNameLower, 'nvme') or fn:contains(partNameLower, 'hdd') or fn:contains(partNameLower, 'wd blue') or fn:contains(partNameLower, 'samsung 980') or fn:contains(partCategoryLower, 'storage') or fn:contains(partCategoryLower, 'ssd') or fn:contains(partCategoryLower, 'hdd')}"><i class="fas fa-hdd"></i></c:when><c:when test="${fn:contains(partNameLower, 'b760') or fn:contains(partNameLower, 'z790') or fn:contains(partNameLower, 'h610') or fn:contains(partNameLower, 'main') or fn:contains(partNameLower, 'board') or fn:contains(partCategoryLower, 'mainboard')}"><i class="fas fa-server"></i></c:when><c:when test="${fn:contains(partNameLower, 'rm750') or fn:contains(partNameLower, 'psu') or fn:contains(partNameLower, 'nguồn') or fn:contains(partNameLower, 'watt') or fn:contains(partNameLower, 'gold') or fn:contains(partCategoryLower, 'power') or fn:contains(partCategoryLower, 'psu')}"><i class="fas fa-bolt"></i></c:when><c:when test="${fn:contains(partNameLower, 'cooler') or fn:contains(partNameLower, 'tản') or fn:contains(partNameLower, 'fan') or fn:contains(partNameLower, 'case') or fn:contains(partCategoryLower, 'cooling') or fn:contains(partCategoryLower, 'cooler') or fn:contains(partCategoryLower, 'case')}"><i class="fas fa-fan"></i></c:when><c:when test="${fn:contains(partNameLower, 'rtx') or fn:contains(partNameLower, 'gtx') or fn:contains(partNameLower, 'geforce') or fn:contains(partNameLower, 'radeon') or fn:contains(partNameLower, 'vga') or fn:contains(partCategoryLower, 'vga') or fn:contains(partCategoryLower, 'monitor')}"><i class="fas fa-desktop"></i></c:when><c:otherwise><i class="fas fa-microchip"></i></c:otherwise></c:choose></span>
+                                <div class="gz-order-item-info"><div class="gz-order-item-name"><c:out value="${l.partName}"/></div><div class="gz-order-item-meta">S&#7889; l&#432;&#7907;ng: ${l.quantity}<c:if test="${l.warrantyMonths gt 0}"> &#8226; B&#7843;o h&#224;nh ${l.warrantyMonths}T</c:if></div></div>
+                                <span class="gz-order-item-price"><fmt:formatNumber value="${l.lineTotal}" type="number" maxFractionDigits="0"/> &#8363;</span>
                             </div>
                         </c:forEach>
                         <div class="d-flex justify-content-between fs-5 fw-bold mt-3">
                             <span>Tạm tính</span><span class="text-danger"><fmt:formatNumber value="${cartTotal}" type="number" maxFractionDigits="0"/> ₫</span>
                         </div>
-                        <div class="input-group mt-3">
+                        <div class="gz-coupon-controls mt-3">
                             <input type="text" id="couponCode" name="couponCode" value="<c:out value='${couponCode}'/>" class="form-control text-uppercase" maxlength="30" placeholder="Nhập mã giảm giá (hoặc để trống nếu không dùng)">
-                            <button type="button" class="btn btn-outline-primary" id="btnCoupon">Áp dụng</button>
-                            <button type="button" class="btn btn-outline-secondary" id="btnNoCoupon">Không dùng mã</button>
+                            <button type="button" class="btn gz-checkout-soft-btn" id="btnCoupon">Áp dụng</button>
+                            <button type="button" class="btn gz-checkout-utility-btn gz-coupon-clear-btn" id="btnNoCoupon">Bỏ mã</button>
                         </div>
                         <div id="couponMsg" class="small mt-1"></div>
 
                         <div id="recommendedCouponBox" class="alert alert-info py-2 px-3 small mt-2 ${empty recommendedCoupon ? 'd-none' : ''}">
                             <div class="d-flex justify-content-between align-items-center gap-2">
                                 <div>
-                                    <span class="badge bg-primary me-1"><i class="fas fa-sparkles me-1"></i>Gợi ý tốt nhất</span>
+                                    <span class="badge gz-recommended-badge me-1"><i class="fas fa-sparkles me-1"></i>Gợi ý tốt nhất</span>
                                     <strong id="recCouponCode"><c:out value="${recommendedCoupon.code}"/></strong>
                                     <span class="text-muted" id="recCouponDesc">
                                         <c:if test="${not empty recommendedCoupon}"> - <c:out value="${recommendedCoupon.reason}"/></c:if>
                                     </span>
                                     <span id="recAutoHint" class="badge bg-light text-primary border ms-1 ${suggestedCouponAuto ? '' : 'd-none'}">Đang gợi ý áp dụng (có thể đổi hoặc bỏ)</span>
                                 </div>
-                                <button type="button" class="btn btn-sm btn-primary" id="btnApplyRecommended" data-code="<c:out value='${recommendedCoupon.code}'/>">Dùng mã</button>
+                                <button type="button" class="btn btn-sm gz-checkout-soft-btn" id="btnApplyRecommended" data-code="<c:out value='${recommendedCoupon.code}'/>">Dùng mã</button>
                             </div>
                         </div>
 
                             <div class="border rounded-3 p-2 mt-2 bg-light-subtle" id="voucherListSection">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <span class="small fw-semibold"><i class="fas fa-ticket-alt text-primary me-1"></i>Voucher khả dụng</span>
-                                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="btnClearCoupon">Không dùng mã</button>
+                                    <span class="small fw-semibold gz-voucher-heading"><i class="fas fa-ticket-alt gz-voucher-blue-icon me-1"></i>Voucher khả dụng</span>
+                                    <button type="button" id="btnClearCoupon" class="btn btn-link btn-sm p-0 text-decoration-none gz-checkout-clear-link">Không dùng mã</button>
                                 </div>
-                                <div id="voucherListBox" class="d-flex flex-column gap-2" style="max-height: 180px; overflow-y: auto;">
+                                <div id="voucherListBox" class="d-flex flex-column gap-2 gz-voucher-list">
                                     <c:choose>
                                         <c:when test="${empty availableCoupons}">
                                             <div class="small text-muted py-1">Hiện chưa có mã giảm giá nào đang hoạt động.</div>
                                         </c:when>
                                         <c:otherwise>
                                             <c:forEach var="vc" items="${availableCoupons}">
-                                                <div class="border rounded-3 p-2 bg-white ${vc.recommended ? 'border-primary' : ''} ${not vc.eligible ? 'opacity-75' : ''}">
+                                                <div class="border rounded-3 p-2 bg-white ${vc.recommended ? 'gz-voucher-recommended' : ''} ${vc.code eq couponCode ? 'gz-voucher-applied' : ''} ${not vc.eligible ? 'opacity-75' : ''}">
                                                     <div class="d-flex justify-content-between align-items-start gap-2">
                                                         <div>
-                                                            <span class="fw-bold text-primary"><c:out value="${vc.code}"/></span>
-                                                            <c:if test="${vc.recommended}"><span class="badge bg-primary ms-1">Tốt nhất</span></c:if>
+                                                            <span class="fw-bold gz-voucher-code"><c:out value="${vc.code}"/></span>
+                                                            <c:if test="${vc.recommended}"><span class="badge gz-voucher-best-badge ms-1">Tốt nhất</span></c:if>
                                                             <div class="small fw-semibold"><c:out value="${vc.name}"/></div>
                                                             <div class="small text-muted"><c:out value="${vc.conditionNote}"/></div>
-                                                            <div class="small mt-1 ${vc.eligible ? 'text-success fw-semibold' : 'text-danger'}">
+                                                            <div class="small mt-1 gz-voucher-reason ${vc.eligible ? 'text-success fw-semibold' : 'text-secondary'}">
                                                                 <c:out value="${vc.reason}"/>
                                                             </div>
                                                         </div>
                                                         <button type="button"
-                                                                class="btn btn-sm ${vc.eligible ? 'btn-outline-primary' : 'btn-outline-secondary'} apply-voucher-btn flex-shrink-0"
+                                                                class="btn btn-sm ${vc.eligible ? 'gz-checkout-outline-btn' : 'btn-outline-secondary'} apply-voucher-btn flex-shrink-0"
                                                                 data-code="<c:out value='${vc.code}'/>"
                                                                 ${not vc.eligible ? 'disabled' : ''}>
                                                             Áp dụng
@@ -173,13 +184,13 @@
                             </div>
                             <c:if test="${not empty runningPromotions or not empty runningCombos}">
                                 <div class="border rounded-3 p-2 mt-2">
-                                    <div class="fw-semibold small mb-2"><i class="fas fa-tags text-primary me-1"></i>Ưu đãi tự động (có thể bật/tắt)</div>
+                                    <div class="fw-semibold small mb-2 gz-auto-promotion-heading"><i class="fas fa-tags gz-voucher-blue-icon me-1"></i>Ưu đãi tự động (có thể bật/tắt)</div>
                                     <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" id="applyPromotionsToggle" ${applyPromotions ? 'checked' : ''}>
+                                        <input class="form-check-input gz-auto-promotion-toggle" type="checkbox" id="applyPromotionsToggle" ${applyPromotions ? 'checked' : ''}>
                                         <label class="form-check-label small" for="applyPromotionsToggle">Áp dụng khuyến mãi tự động cho linh kiện</label>
                                     </div>
                                     <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" id="applyCombosToggle" ${applyCombos ? 'checked' : ''}>
+                                        <input class="form-check-input gz-auto-promotion-toggle" type="checkbox" id="applyCombosToggle" ${applyCombos ? 'checked' : ''}>
                                         <label class="form-check-label small" for="applyCombosToggle">Áp dụng ưu đãi combo</label>
                                     </div>
                                     <div class="small text-muted mt-1">Bạn có thể bỏ chọn từng ưu đãi. Mã giảm giá vẫn được áp dụng riêng nếu bạn nhập mã.</div>
@@ -197,7 +208,7 @@
                                 <div class="form-text">Số tiền cuối cùng được hệ thống tính lại khi đặt hàng.</div>
                             </div>
                             <button type="submit" id="placeOrderBtn" class="btn btn-success w-100 mt-3" ${empty addresses and not guestCheckout ? 'disabled' : ''}><i class="fas fa-check me-1"></i> Xác nhận đặt hàng</button>
-                            <a href="${pageContext.request.contextPath}/cart" class="btn btn-link w-100">Quay lại giỏ hàng</a>
+                            <a href="${pageContext.request.contextPath}/cart" class="gz-checkout-back-link w-100"><i class="fas fa-arrow-left me-2"></i>Quay lại giỏ hàng</a>
                         </div></div>
             </div>
         </div>
@@ -206,7 +217,7 @@
 
 
 
-<div class="modal fade" id="checkoutAddAddressModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade gz-checkout-modal" id="checkoutAddAddressModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4">
             <div class="modal-header bg-white border-bottom border-primary border-3 rounded-top-4 py-3">
@@ -251,11 +262,46 @@
             </div>
             <div class="modal-footer border-0 bg-light rounded-bottom-4 py-3">
                 <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">Hủy</button>
-                <button type="submit" form="checkoutAddAddressForm" id="checkoutSaveAddressBtn" class="btn btn-primary px-4">Lưu địa chỉ</button>
+                <button type="submit" form="checkoutAddAddressForm" id="checkoutSaveAddressBtn" class="btn gz-checkout-primary-btn px-4">Lưu địa chỉ</button>
             </div>
         </div>
     </div>
 </div>
+
+
+<script>
+(function () {
+    var form = document.getElementById('checkoutOrderForm');
+    var summary = document.getElementById('checkoutErrorSummary');
+    if (!form || !summary) return;
+    var pending = false;
+    function labelFor(field) {
+        if (field.labels && field.labels.length && field.labels[0].textContent.trim()) return field.labels[0].textContent.trim().replace(/\s+/g, ' ');
+        return field.getAttribute('aria-label') || field.getAttribute('placeholder') || field.name || 'Invalid field';
+    }
+    function renderSummary() {
+        pending = false;
+        var invalid = Array.prototype.filter.call(form.querySelectorAll('input, select, textarea'), function (field) {
+            return !field.disabled && !field.validity.valid && field.type !== 'hidden';
+        });
+        var list = summary.querySelector('ul'); list.textContent = '';
+        invalid.forEach(function (field) {
+            var item = document.createElement('li'), button = document.createElement('button');
+            button.type = 'button'; button.className = 'gz-error-field-link';
+            button.textContent = labelFor(field) + ': ' + (field.validationMessage || 'Please check this field.');
+            button.addEventListener('click', function () { field.focus(); if (field.reportValidity) field.reportValidity(); });
+            item.appendChild(button); list.appendChild(item);
+        });
+        if (invalid.length) { summary.classList.remove('d-none'); summary.focus(); }
+    }
+    form.addEventListener('invalid', function () {
+        if (pending) return; pending = true; window.setTimeout(renderSummary, 0);
+    }, true);
+    form.addEventListener('input', function (event) {
+        if (event.target && event.target.validity && event.target.validity.valid && !form.querySelector(':invalid')) summary.classList.add('d-none');
+    });
+})();
+</script>
 
 <script>
     (function () {
@@ -457,7 +503,7 @@
                 var isSelected = normActive && c.code && c.code.toUpperCase() === normActive && !dError;
                 var card = document.createElement('div');
                 card.className = 'border rounded-3 p-2 bg-white '
-                        + (c.recommended ? 'border-primary ' : '')
+                        + (isSelected ? 'gz-voucher-applied ' : (c.recommended ? 'border-primary ' : ''))
                         + (!c.eligible ? 'opacity-75 ' : '');
 
                 var topRow = document.createElement('div');
@@ -465,13 +511,13 @@
 
                 var info = document.createElement('div');
                 var codeEl = document.createElement('span');
-                codeEl.className = 'fw-bold text-primary';
+                codeEl.className = 'fw-bold gz-voucher-code';
                 codeEl.textContent = c.code || '';
                 info.appendChild(codeEl);
 
                 if (c.recommended) {
                     var badge = document.createElement('span');
-                    badge.className = 'badge bg-primary ms-1';
+                    badge.className = 'badge gz-voucher-best-badge ms-1';
                     badge.textContent = 'Tốt nhất';
                     info.appendChild(badge);
                 }
@@ -487,7 +533,7 @@
                 info.appendChild(condEl);
 
                 var reasonEl = document.createElement('div');
-                reasonEl.className = 'small mt-1 ' + (c.eligible ? 'text-success fw-semibold' : 'text-danger');
+                reasonEl.className = 'small mt-1 gz-voucher-reason ' + (c.eligible ? 'text-success fw-semibold' : 'text-secondary');
                 reasonEl.textContent = c.reason || '';
                 info.appendChild(reasonEl);
 
@@ -531,6 +577,12 @@
                 }
             });
         }
+        var noCouponBtnEl = document.getElementById('btnNoCoupon');
+        if (noCouponBtnEl) noCouponBtnEl.addEventListener('click', function () {
+            userOptedOut = true;
+            document.getElementById('couponCode').value = '';
+            refresh();
+        });
         var clearBtnEl = document.getElementById('btnClearCoupon');
         if (clearBtnEl) {
             clearBtnEl.addEventListener('click', function () {

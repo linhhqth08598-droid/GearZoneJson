@@ -75,7 +75,17 @@ public class OrderService {
         private double refundedAmount;
         private int returnCount;
         private String returnStatus;
+        private String cancelRequestStatus, cancelRequestReason, cancelRequestRejectReason, cancelRefundTransaction;
+        private double cancelRefundAmount;
+        private Timestamp cancelRequestedAt, cancelRefundedAt;
 
+        public String getCancelRequestStatus() { return cancelRequestStatus; }
+        public String getCancelRequestReason() { return cancelRequestReason; }
+        public String getCancelRequestRejectReason() { return cancelRequestRejectReason; }
+        public String getCancelRefundTransaction() { return cancelRefundTransaction; }
+        public double getCancelRefundAmount() { return cancelRefundAmount; }
+        public Timestamp getCancelRequestedAt() { return cancelRequestedAt; }
+        public Timestamp getCancelRefundedAt() { return cancelRefundedAt; }
         public double getRefundedAmount() { return refundedAmount; }
         public int getReturnCount() { return returnCount; }
         public String getReturnStatus() { return returnStatus; }
@@ -319,9 +329,13 @@ public class OrderService {
         try {
             JsonObject order = JsonTableAccess.find(JsonTableAccess.rows("orders"), "order_id", orderId);
             if (order == null || !order.has("status_history") || !order.get("status_history").isJsonArray()) return result;
+            boolean paidPayOs=false;String paidAt=null;
+            for(JsonElement pe:JsonTableAccess.rows("payments")){JsonObject p=pe.getAsJsonObject();if(intOr0(p,"order_id")==orderId&&"PAYOS".equalsIgnoreCase(str(p,"payment_method"))&&"PAID".equalsIgnoreCase(str(p,"payment_status"))){paidPayOs=true;paidAt=str(p,"paid_at");break;}}
             for (JsonElement element : order.getAsJsonArray("status_history")) {
                 if (!element.isJsonObject()) continue;
                 JsonObject event = element.getAsJsonObject();
+                String rawEvent=str(event,"event"),rawNote=str(event,"note");
+                if(paidPayOs&&((rawEvent!=null&&(rawEvent.contains("OTP")||rawEvent.contains("chờ thanh toán")))||(rawNote!=null&&(rawNote.contains("giữ hàng")||rawNote.contains("Chờ thanh toán")))))continue;
                 Map<String, String> row = new HashMap<>();
                 LocalDateTime eventTime = time(str(event, "created_at"));
                 row.put("createdAt", eventTime == null ? "" : eventTime.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm - dd/MM/yyyy")));
@@ -330,6 +344,10 @@ public class OrderService {
                 row.put("actor", vietnameseStatusText(str(event, "actor")));
                 row.put("note", vietnameseStatusText(str(event, "note")));
                 result.add(row);
+            }
+            if(paidPayOs){
+                boolean hasPaidEvent=result.stream().anyMatch(x->String.valueOf(x.get("event")).toLowerCase(Locale.ROOT).contains("thanh toán thành công"));
+                if(!hasPaidEvent){Map<String,String> paidRow=new HashMap<>();LocalDateTime paidTime=time(paidAt);paidRow.put("createdAt",paidTime==null?"":paidTime.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm - dd/MM/yyyy")));paidRow.put("createdAtRaw",paidAt==null?"":paidAt);paidRow.put("event","PayOS xác nhận thanh toán thành công");paidRow.put("actor","PayOS");paidRow.put("note","Đã thanh toán thành công. Đơn chuyển sang Chờ xác nhận; không còn thời hạn giữ chỗ thanh toán.");result.add(paidRow);}
             }
             result.sort((a, b) -> String.valueOf(b.get("createdAtRaw")).compareTo(String.valueOf(a.get("createdAtRaw"))));
         } catch (Exception ex) {
@@ -437,6 +455,18 @@ public class OrderService {
             else if (pending > 0) r.returnStatus = "Đang xử lý đổi trả";
             else if (r.returnCount > 0) r.returnStatus = "Yêu cầu bị từ chối";
         }
+        r.cancelRequestStatus = str(o, "cancel_request_status");
+        if ("PENDING".equals(r.cancelRequestStatus)) r.returnStatus = "Yêu cầu hủy - chờ duyệt";
+        else if ("REFUND_PENDING".equals(r.cancelRequestStatus)) r.returnStatus = "Đã hủy - chờ hoàn tiền";
+        else if ("REFUNDED".equals(r.cancelRequestStatus)) r.returnStatus = "Đã hủy - đã hoàn tiền";
+        else if ("REJECTED".equals(r.cancelRequestStatus)) r.returnStatus = "Yêu cầu hủy bị từ chối";
+        r.cancelRequestReason = str(o, "cancel_request_reason");
+        r.cancelRequestRejectReason = str(o, "cancel_request_reject_reason");
+        r.cancelRefundTransaction = str(o, "cancel_refund_transaction");
+        r.cancelRefundAmount = dbl(o, "cancel_refund_amount");
+        r.cancelRequestedAt = ts(o, "cancel_requested_at");
+        r.cancelRefundedAt = ts(o, "cancel_refunded_at");
+        r.refundedAmount += r.cancelRefundAmount;
         r.createdAt = ts(o, "created_at");
         r.discount = dbl(o, "discount_amount");
         r.expiredAt = ts(o, "expired_at");
@@ -819,8 +849,62 @@ public class OrderService {
     private static String escapeHtml(String s){if(s==null)return "";return s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;");}
     public String cancelByUser(int userId,int orderId,String reason){
         OrderRow o=getUserOrder(userId,orderId);if(o==null)return "Không tìm thấy đơn hàng!";
-        if(paymentService.isPaidOnline(orderId))return "Đơn đã thanh toán online. Vui lòng liên hệ cửa hàng để được hỗ trợ hoàn tiền!";
+        if(paymentService.isPaidOnline(orderId))return requestPaidCancellation(userId,orderId,reason);
         return cancel(o,reason==null||reason.isBlank()?"Khách hàng hủy đơn":reason.trim(),userActor(userId));
+    }
+
+    /** Paid orders can only enter a cancellation/refund request before handoff to the carrier. */
+    public String requestPaidCancellation(int userId,int orderId,String reason){
+        if(reason==null||reason.trim().length()<5)return "Vui lòng nhập lý do hủy tối thiểu 5 ký tự.";
+        try(JsonUnitOfWork uow=JsonUnitOfWork.begin()){
+            JsonObject o=uow.find("orders","order_id",orderId);
+            if(o==null||intOr0(o,"user_id")!=userId)return "Không tìm thấy đơn hàng!";
+            String st=str(o,"order_status");
+            if(!java.util.Arrays.asList("CONFIRMED","ASSEMBLING").contains(st))return "Đơn đã bàn giao cho vận chuyển hoặc đã giao; không thể hủy trực tiếp. Vui lòng dùng quy trình trả hàng/hoàn tiền sau khi nhận hàng.";
+            if(!paymentService.isPaidOnline(orderId))return "Đơn chưa được xác nhận thanh toán; vui lòng tải lại trang trước khi gửi yêu cầu.";
+            String existing=str(o,"cancel_request_status");
+            if("PENDING".equals(existing)||"REFUND_PENDING".equals(existing)||"REFUNDED".equals(existing))return "Đơn đã có yêu cầu hủy/hoàn tiền, không thể gửi trùng.";
+            o.addProperty("cancel_request_status","PENDING");o.addProperty("cancel_request_reason",reason.trim().substring(0,Math.min(500,reason.trim().length())));o.addProperty("cancel_requested_at",now());
+            addOrderEvent(o,"Khách hàng gửi yêu cầu hủy đơn đã thanh toán","Khách hàng #"+userId,"Chờ cửa hàng duyệt; chưa hủy đơn và chưa hoàn tiền.");
+            uow.commit("Request paid order cancellation "+orderId);
+        }catch(Exception e){e.printStackTrace();return "Không gửi được yêu cầu hủy đơn, vui lòng thử lại!";}
+        notifications.notifyOrder(userId,orderId,"Yêu cầu hủy đơn đã được gửi. Đơn chỉ được hủy sau khi cửa hàng duyệt; tiền sẽ được hoàn sau khi cửa hàng xác nhận giao dịch hoàn.");
+        return null;
+    }
+
+    public String processPaidCancellation(int orderId,boolean approve,String reason,int adminId){
+        try(JsonUnitOfWork uow=JsonUnitOfWork.begin()){
+            JsonObject o=uow.find("orders","order_id",orderId);if(o==null)return "Không tìm thấy đơn hàng!";
+            if(!"PENDING".equals(str(o,"cancel_request_status")))return "Yêu cầu không còn ở trạng thái chờ duyệt.";
+            String st=str(o,"order_status");if(!java.util.Arrays.asList("CONFIRMED","ASSEMBLING").contains(st))return "Đơn đã bàn giao vận chuyển; không thể duyệt hủy trực tiếp.";
+            if(!paymentService.isPaidOnline(orderId))return "Không tìm thấy giao dịch PayOS đã thanh toán.";
+            if(!approve){if(reason==null||reason.trim().isEmpty())return "Vui lòng nhập lý do từ chối.";o.addProperty("cancel_request_status","REJECTED");o.addProperty("cancel_request_reject_reason",reason.trim());addOrderEvent(o,"Cửa hàng từ chối yêu cầu hủy đơn","Admin #"+adminId,reason.trim());}
+            else{
+                releaseItems(uow,orderId);releaseSerials(uow,orderId);promotions.releaseCouponUse(uow,orderId);
+                o.addProperty("order_status","CANCELLED");o.addProperty("cancel_reason",str(o,"cancel_request_reason")==null?"Khách yêu cầu hủy":str(o,"cancel_request_reason"));o.addProperty("cancelled_at",now());o.addProperty("cancel_request_status","REFUND_PENDING");
+                for(JsonElement e:uow.table("payments")){JsonObject p=e.getAsJsonObject();if(intOr0(p,"order_id")==orderId&&"PENDING".equals(str(p,"payment_status")))p.addProperty("payment_status","FAILED");}
+                addOrderEvent(o,"Cửa hàng duyệt hủy đơn - chờ hoàn tiền","Admin #"+adminId,"Đã hủy đơn và giải phóng tồn kho/Serial. Tiền PayOS vẫn cần được hoàn thủ công và xác nhận giao dịch.");
+            }
+            uow.commit("Process paid cancellation "+orderId);
+        }catch(Exception e){e.printStackTrace();return "Không xử lý được yêu cầu hủy đơn." ;}
+        OrderRow order=getAnyOrder(orderId);if(order!=null&&order.userId>0)notifications.notifyOrder(order.userId,orderId,approve?"Yêu cầu hủy đã được duyệt. Cửa hàng đang chờ hoàn tiền.":"Yêu cầu hủy đơn bị từ chối: "+reason);
+        return null;
+    }
+
+    public String confirmPaidCancellationRefund(int orderId,double amount,String transaction,int adminId){
+        if(transaction==null||transaction.trim().isEmpty())return "Bắt buộc nhập mã giao dịch hoàn tiền ngân hàng.";
+        try(JsonUnitOfWork uow=JsonUnitOfWork.begin()){
+            JsonObject o=uow.find("orders","order_id",orderId);if(o==null)return "Không tìm thấy đơn hàng!";
+            if(!"REFUND_PENDING".equals(str(o,"cancel_request_status")))return "Đơn chưa ở trạng thái chờ hoàn tiền.";
+            BigDecimal paid=null;for(JsonElement e:uow.table("payments")){JsonObject p=e.getAsJsonObject();if(intOr0(p,"order_id")==orderId&&"PAYOS".equals(str(p,"payment_method"))&&"PAID".equals(str(p,"payment_status"))){paid=p.get("amount").getAsBigDecimal().setScale(0,java.math.RoundingMode.HALF_UP);break;}}
+            if(paid==null)return "Không tìm thấy số tiền PayOS đã thu.";
+            BigDecimal entered=BigDecimal.valueOf(amount).setScale(0,java.math.RoundingMode.HALF_UP);if(entered.compareTo(paid)!=0)return "Số tiền hoàn phải đúng số tiền thực tế PayOS đã thu: "+String.format("%,.0f",paid.doubleValue())+" ₫.";
+            o.addProperty("cancel_refund_amount",entered.doubleValue());o.addProperty("cancel_refund_transaction",transaction.trim());o.addProperty("cancel_refunded_at",now());o.addProperty("cancel_refunded_by",adminId);o.addProperty("cancel_request_status","REFUNDED");
+            addOrderEvent(o,"Cửa hàng xác nhận đã hoàn tiền","Admin #"+adminId,"Đã hoàn "+String.format("%,.0f",entered.doubleValue())+" ₫ qua chuyển khoản. Mã giao dịch: "+transaction.trim());
+            uow.commit("Confirm paid order cancellation refund "+orderId);
+        }catch(Exception e){e.printStackTrace();return "Không ghi nhận được giao dịch hoàn tiền." ;}
+        OrderRow order=getAnyOrder(orderId);if(order!=null&&order.userId>0)notifications.notifyOrder(order.userId,orderId,"Cửa hàng đã xác nhận hoàn "+String.format("%,.0f",amount)+" ₫ cho đơn "+order.orderCode+".");
+        return null;
     }
     public String confirmReceived(int userId,int orderId){
         OrderRow current=getUserOrder(userId,orderId);
@@ -923,7 +1007,7 @@ public class OrderService {
         }return count;
     }
     private String cancel(OrderRow order,String reason,String actor){
-        if(!java.util.Arrays.asList("PENDING","PENDING_OTP","PENDING_PAYMENT","CONFIRMED","ASSEMBLING").contains(order.status))return "Đơn ở trạng thái hiện tại không thể hủy!";
+        if(!java.util.Arrays.asList("PENDING","PENDING_OTP","PENDING_PAYMENT","CONFIRMED","ASSEMBLING").contains(order.status))return "Đơn đã bàn giao cho vận chuyển hoặc đã giao; không thể hủy trực tiếp. Vui lòng chuyển sang quy trình trả hàng/hoàn tiền!";
         try(JsonUnitOfWork uow=JsonUnitOfWork.begin()){
             JsonObject o=uow.find("orders","order_id",order.orderId);if(o==null)return "Không tìm thấy đơn hàng!";
             releaseItems(uow,order.orderId);releaseSerials(uow,order.orderId);promotions.releaseCouponUse(uow,order.orderId);
@@ -1060,7 +1144,10 @@ public class OrderService {
     public String adminUpdateStatus(int orderId,String newStatus,String trackingOrReason,String actorName){
         OrderRow order=getAnyOrder(orderId);if(order==null)return "Không tìm thấy đơn hàng!";
         String actor = actorName == null || actorName.isBlank() ? "Nhân viên cửa hàng" : actorName;
-        if("CANCELLED".equals(newStatus))return cancel(order,trackingOrReason==null||trackingOrReason.isBlank()?"Cửa hàng hủy đơn":trackingOrReason.trim(),actor);
+        if("CANCELLED".equals(newStatus)){
+            if(paymentService.isPaidOnline(orderId))return "Đơn đã thanh toán PayOS. Không được hủy trực tiếp tại Admin; hãy xử lý Yêu cầu hủy đơn / hoàn tiền để lưu vết và đối soát giao dịch.";
+            return cancel(order,trackingOrReason==null||trackingOrReason.isBlank()?"Cửa hàng hủy đơn":trackingOrReason.trim(),actor);
+        }
         if("DELIVERY_FAILED".equals(newStatus)){
             if(!"SHIPPING".equals(order.status))return "Chỉ ghi nhận giao thất bại khi đơn đang được vận chuyển.";
             try(JsonUnitOfWork uow=JsonUnitOfWork.begin()){
