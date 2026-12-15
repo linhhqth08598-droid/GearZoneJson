@@ -10,28 +10,31 @@
         <!-- Cột trái: Thông tin liên hệ -->
         <div class="col-md-5 mb-4">
 <div class="gz-page-header"><h3 class="gz-page-title fw-bold mb-4">Thông tin liên hệ</h3></div>
-            <p class="text-muted mb-4">Gọi hotline <span class="fw-bold text-danger">0123 456 789</span> để được tư vấn nhanh nhất.</p>
+            <p class="text-muted mb-4">Cần tư vấn nhanh? Gọi hotline hoặc gửi yêu cầu ở trên, chúng tôi sẽ phản hồi sớm nhất.</p>
             
             <div class="border-bottom py-3">
                 <h6 class="fw-bold mb-2">Công ty TNHH GearZone Việt Nam</h6>
-                <p class="text-secondary mb-1"><i class="fas fa-map-marker-alt me-2 text-danger"></i> Số 1 Đại Cồ Việt, Hai Bà Trưng, Hà Nội</p>
-                <p class="text-secondary mb-1"><i class="fas fa-map-marker-alt me-2 text-danger"></i> Số 2 Trần Phú, Hà Đông, Hà Nội</p>
+                <p class="text-secondary mb-1"><i class="fas fa-map-marker-alt me-2 text-danger"></i> Số 13 Phan Tây Nhạc, Phường Xuân Phương, TP. Hà Nội</p>
             </div>
             <div class="border-bottom py-3">
                 <h6 class="fw-bold mb-2">Giờ mở cửa</h6>
-                <p class="mb-1"><span class="text-muted">Tư vấn & bán hàng:</span> <span class="fw-semibold">8h30 – 21h30</span></p>
-                <p class="mb-1"><span class="text-muted">Hỗ trợ kỹ thuật:</span> <span class="fw-semibold">8h30 – 12h, 13h30 – 17h30</span></p>
+                <p class="mb-1"><span class="text-muted">Tư vấn &amp; bán hàng:</span> <span class="fw-semibold">8h – 21h</span></p>
+                <p class="mb-1"><span class="text-muted">Hỗ trợ kỹ thuật:</span> <span class="fw-semibold">8h – 12h, 13h – 17h</span></p>
             </div>
             <div class="border-bottom py-3">
                 <h6 class="fw-bold mb-2">Hotline</h6>
-                <p class="text-danger fw-bold fs-5 mb-1">0123 456 789</p>
+                <p class="text-danger fw-bold fs-5 mb-1"><a class="text-danger text-decoration-none" href="tel:0333588329">0333 588 329</a></p>
+            </div>
+            <div class="border-bottom py-3">
+                <h6 class="fw-bold mb-2">Email</h6>
+                <p class="mb-1"><a class="text-decoration-none" href="mailto:admin@gearzone.linhhq.io.vn">admin@gearzone.linhhq.io.vn</a></p>
             </div>
             <div class="py-3">
-                <h6 class="fw-bold mb-2">Mạng xã hội</h6>
+                <h6 class="fw-bold mb-2">Mạng xã hội &amp; chăm sóc khách hàng</h6>
                 <div class="d-flex gap-2 mt-2">
-                    <a href="#" class="btn btn-primary btn-sm rounded-circle"><i class="fab fa-facebook-f"></i></a>
-                    <a href="#" class="btn btn-danger btn-sm rounded-circle"><i class="fab fa-youtube"></i></a>
-                    <a href="#" class="btn btn-info btn-sm rounded-circle text-white"><i class="fas fa-comment-dots"></i></a>
+                    <a href="#" class="btn btn-primary btn-sm rounded-circle" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+                    <a href="#" class="btn btn-danger btn-sm rounded-circle" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
+                    <a href="https://zalo.me/0333588329" target="_blank" rel="noopener noreferrer" class="btn btn-info btn-sm rounded-circle text-white" aria-label="Zalo chăm sóc khách hàng" title="Zalo CSKH"><i class="fas fa-comment-dots"></i></a>
                 </div>
             </div>
         </div>
