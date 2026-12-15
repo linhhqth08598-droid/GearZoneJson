@@ -5,9 +5,9 @@
 <jsp:include page="/views/components/sidebar.jsp" />
 <div class="gz-page-frame gz-page-auto">
 <div class="container py-4 py-lg-5">
-  <div class="gz-page-banner p-4 p-md-5 rounded-4 text-white mb-4" style="background:linear-gradient(125deg,#151d2e,#29446c)">
-   <span class="badge text-bg-danger mb-2">GEARZONE PC BUILDER</span><h1 class="fw-bold">Tìm cấu hình phù hợp</h1><a href="${pageContext.request.contextPath}/build-presets" class="btn btn-outline-light btn-sm mt-2"><i class="fas fa-clipboard-list me-1"></i>Xem cấu hình mẫu có sẵn</a>
-   <p class="mb-0 text-white-50">Cho GearZone biết mục đích sử dụng và ngân sách để được gợi ý cấu hình.</p>
+  <div class="build-hero gz-build-hero gz-page-banner p-4 p-md-5 rounded-4 text-white mb-4" style="background:linear-gradient(125deg,#151d2e,#29446c)">
+   <div class="gz-build-hero-copy position-relative"><span class="badge text-bg-danger mb-2">GEARZONE PC BUILDER</span><h1 class="gz-page-title fw-bold mb-2">Tìm cấu hình phù hợp</h1><p class="mb-0 text-white-50">Cho GearZone biết mục đích sử dụng và ngân sách để được gợi ý cấu hình.</p></div>
+   <div class="gz-build-consult"><a href="${pageContext.request.contextPath}/build-presets" class="btn btn-outline-light btn-sm"><i class="fas fa-clipboard-list me-1"></i>Xem cấu hình mẫu có sẵn</a></div>
   </div>
   <c:if test="${not empty error}"><div class="alert alert-danger"><c:out value="${error}"/></div></c:if>
   <div class="card border-0 shadow-sm rounded-4"><div class="card-body p-4 p-md-5">

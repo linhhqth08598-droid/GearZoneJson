@@ -12,21 +12,24 @@
 .gz-warranty-toast{position:fixed;top:84px;right:24px;z-index:1090;display:flex;align-items:center;gap:12px;max-width:min(440px,calc(100vw - 32px));padding:14px 18px;border-radius:14px;box-shadow:0 12px 34px rgba(15,23,42,.2);background:#fff;border-left:5px solid #198754;transition:opacity .25s ease,transform .25s ease}.gz-warranty-toast.error{border-left-color:#dc3545}.gz-warranty-toast.is-hidden{opacity:0;transform:translateY(-8px);pointer-events:none}.gz-warranty-toast .toast-message{flex:1;overflow-wrap:anywhere}.gz-warranty-toast .toast-close{border:0;background:transparent;font-size:1.2rem;line-height:1;color:#64748b}
 .warranty-issued-table{width:100%;table-layout:fixed}.warranty-issued-table th:nth-child(1){width:17%}.warranty-issued-table th:nth-child(2){width:18%}.warranty-issued-table th:nth-child(3){width:23%}.warranty-issued-table th:nth-child(4){width:12%}.warranty-issued-table th:nth-child(5){width:17%}.warranty-issued-table th:nth-child(6){width:13%}.warranty-issued-table td{overflow-wrap:anywhere}</style>
 <div class="container-fluid">
-    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-        <h3 class="fw-bold mb-0"><i class="fas fa-shield-halved text-primary me-2"></i>Quản lý Bảo hành</h3>
-        <form method="GET" action="${pageContext.request.contextPath}/admin/warranty" class="d-flex gap-2">
-            <select name="status" class="form-select" onchange="this.form.submit()">
-                <option value="">Tất cả trạng thái</option>
-                <option value="PENDING" ${status == 'PENDING' ? 'selected' : ''}>Chờ tiếp nhận</option>
-                <option value="APPROVED" ${status == 'APPROVED' ? 'selected' : ''}>Đã duyệt tiếp nhận</option>
-                <option value="AT_SERVICE_CENTER" ${status == 'AT_SERVICE_CENTER' ? 'selected' : ''}>Đang gửi bảo hành hãng</option>
-                <option value="REPAIRED" ${status == 'REPAIRED' ? 'selected' : ''}>Đã sửa chữa</option>
-                <option value="REPLACED" ${status == 'REPLACED' ? 'selected' : ''}>Đã đổi mới</option>
-                <option value="COMPLETED" ${status == 'COMPLETED' ? 'selected' : ''}>Hoàn tất</option>
-                <option value="REJECTED" ${status == 'REJECTED' ? 'selected' : ''}>Từ chối bảo hành</option>
-            </select>
-        </form>
+    <div class="gz-admin-head mb-2">
+        <h3 class="gz-admin-title fw-bold mb-0"><i class="fas fa-shield-halved text-primary me-2"></i>Quản lý Bảo hành</h3>
     </div>
+<form method="GET" action="${pageContext.request.contextPath}/admin/warranty" id="warrantyFilterForm" class="gz-flatsearch gz-filterbar mb-3">
+        <input type="hidden" name="tab" id="warrantyFilterTab" value="${activeTab}">
+        <div class="gz-warranty-filter-grid">
+        <div class="gz-filter-field gz-filter-search warranty-keyword"><label for="warrantyKeyword" class="form-label">Tìm mã phiếu / Serial / Khách / SĐT</label><input id="warrantyKeyword" type="search" name="keyword" class="form-control" value="<c:out value='${keyword}'/>" placeholder="Mã phiếu, S/N, tên, số điện thoại"></div>
+            <div class="gz-filter-field"><label class="form-label">Danh mục</label><select name="categoryId" class="form-select"><option value="">Tất cả danh mục</option><c:forEach var="cat" items="${categories}"><option value="${cat.categoryId}" ${categoryFilter == cat.categoryId ? 'selected' : ''}><c:out value="${cat.categoryName}"/></option></c:forEach></select></div>
+            <div class="gz-filter-field warranty-brand"><label class="form-label" for="warrantyBrandFilter">Hãng sản xuất</label><select id="warrantyBrandFilter" name="brandId" class="form-select"><option value="">Tất cả hãng</option><c:forEach var="brand" items="${brands}"><option value="${brand.brandId}" ${brandFilter == brand.brandId ? 'selected' : ''}><c:out value="${brand.brandName}"/></option></c:forEach></select></div>
+            <div class="gz-filter-field warranty-series"><label class="form-label" for="warrantySeriesFilter">Dòng sản phẩm</label><select id="warrantySeriesFilter" name="seriesId" class="form-select"><option value="">Tất cả dòng sản phẩm</option><c:forEach var="series" items="${seriesList}"><option value="${series.seriesId}" data-brand-id="${series.brandId}" ${seriesFilter == series.seriesId ? 'selected' : ''}><c:out value="${series.brandName}"/> &mdash; <c:out value="${series.seriesName}"/></option></c:forEach></select></div>
+            <div class="gz-filter-field warranty-status"><label class="form-label">Trạng thái</label><select name="status" class="form-select">
+                <option value="">Tất cả trạng thái</option><option value="ACTIVE" ${status == 'ACTIVE' ? 'selected' : ''}>Còn hiệu lực</option><option value="EXPIRED" ${status == 'EXPIRED' ? 'selected' : ''}>Hết hạn</option><option value="RETURNED" ${status == 'RETURNED' ? 'selected' : ''}>Đã hoàn trả</option><option value="PENDING" ${status == 'PENDING' ? 'selected' : ''}>Chờ tiếp nhận</option><option value="RECEIVED" ${status == 'RECEIVED' ? 'selected' : ''}>Đã tiếp nhận</option><option value="APPROVED" ${status == 'APPROVED' ? 'selected' : ''}>Đã duyệt tiếp nhận</option><option value="AT_SERVICE_CENTER" ${status == 'AT_SERVICE_CENTER' ? 'selected' : ''}>Đang gửi bảo hành hãng</option><option value="REPAIRED" ${status == 'REPAIRED' ? 'selected' : ''}>Đã sửa chữa</option><option value="REPLACED" ${status == 'REPLACED' ? 'selected' : ''}>Đã đổi mới</option><option value="REJECTED" ${status == 'REJECTED' ? 'selected' : ''}>Từ chối bảo hành</option><option value="COMPLETED" ${status == 'COMPLETED' ? 'selected' : ''}>Hoàn tất</option>
+            </select></div>
+            <div class="gz-filter-field warranty-date"><label class="form-label">Từ ngày</label><input type="date" name="fromDate" class="form-control" value="${fromDate}"></div>
+            <div class="gz-filter-field warranty-date"><label class="form-label">Đến ngày</label><input type="date" name="toDate" class="form-control" value="${toDate}"></div>
+            <div class="gz-filter-actions"><button class="btn btn-primary" type="submit"><i class="fas fa-filter me-1"></i>Lọc</button><a class="btn gz-filter-reset" href="${pageContext.request.contextPath}/admin/warranty?tab=${activeTab}" aria-label="Đặt lại bộ lọc" title="Đặt lại bộ lọc"><i class="fas fa-rotate-left"></i></a></div>
+        </div>
+    </form>
 
     <c:if test="${not empty sessionScope.message}">
         <div class="gz-warranty-toast" data-gz-toast role="status"><i class="fas fa-circle-check text-success"></i><span class="toast-message"><c:out value="${sessionScope.message}"/></span><button type="button" class="toast-close" aria-label="Đóng" onclick="this.closest('[data-gz-toast]').remove()">&times;</button></div>
@@ -102,34 +105,6 @@
             </form>
         </div>
     </div>
-
-    <form method="GET" action="${pageContext.request.contextPath}/admin/warranty" id="warrantyFilterForm" class="gz-filterbar card border-0 shadow-sm rounded-4 mb-3">
-        <div class="card-body p-3">
-            <input type="hidden" name="tab" id="warrantyFilterTab" value="${activeTab}">
-            <div class="row g-2 align-items-end">
-                <div class="col-lg-3 col-md-6"><label class="form-label small fw-semibold">Tìm mã phiếu / Serial / Khách / SĐT</label><input type="search" name="keyword" class="form-control" value="<c:out value='${keyword}'/>" placeholder="Mã phiếu, S/N, tên, số điện thoại"></div>
-                <div class="col-lg-2 col-md-6"><label class="form-label small fw-semibold">Danh mục</label><select name="categoryId" class="form-select"><option value="">Tất cả danh mục</option><c:forEach var="cat" items="${categories}"><option value="${cat.categoryId}" ${categoryFilter == cat.categoryId ? 'selected' : ''}><c:out value="${cat.categoryName}"/></option></c:forEach></select></div>
-                <div class="col-lg-2 col-md-6"><label class="form-label small fw-semibold">Hãng sản xuất</label><select name="brandId" class="form-select"><option value="">Tất cả hãng</option><c:forEach var="brand" items="${brands}"><option value="${brand.brandId}" ${brandFilter == brand.brandId ? 'selected' : ''}><c:out value="${brand.brandName}"/></option></c:forEach></select></div>
-                <div class="col-lg-2 col-md-6"><label class="form-label small fw-semibold">Trạng thái</label><select name="status" class="form-select">
-                    <option value="">Tất cả trạng thái</option>
-                    <option value="ACTIVE" ${status == 'ACTIVE' ? 'selected' : ''}>Còn hiệu lực</option>
-                    <option value="EXPIRED" ${status == 'EXPIRED' ? 'selected' : ''}>Hết hạn</option>
-                    <option value="RETURNED" ${status == 'RETURNED' ? 'selected' : ''}>Đã hoàn trả</option>
-                    <option value="PENDING" ${status == 'PENDING' ? 'selected' : ''}>Chờ tiếp nhận</option>
-                    <option value="RECEIVED" ${status == 'RECEIVED' ? 'selected' : ''}>Đã tiếp nhận</option>
-                    <option value="APPROVED" ${status == 'APPROVED' ? 'selected' : ''}>Đã duyệt tiếp nhận</option>
-                    <option value="AT_SERVICE_CENTER" ${status == 'AT_SERVICE_CENTER' ? 'selected' : ''}>Đang gửi bảo hành hãng</option>
-                    <option value="REPAIRED" ${status == 'REPAIRED' ? 'selected' : ''}>Đã sửa chữa</option>
-                    <option value="REPLACED" ${status == 'REPLACED' ? 'selected' : ''}>Đã đổi mới</option>
-                    <option value="REJECTED" ${status == 'REJECTED' ? 'selected' : ''}>Từ chối bảo hành</option>
-                    <option value="COMPLETED" ${status == 'COMPLETED' ? 'selected' : ''}>Hoàn tất</option>
-                </select></div>
-                <div class="col-lg-1 col-md-6"><label class="form-label small fw-semibold">Từ ngày</label><input type="date" name="fromDate" class="form-control" value="${fromDate}"></div>
-                <div class="col-lg-1 col-md-6"><label class="form-label small fw-semibold">Đến ngày</label><input type="date" name="toDate" class="form-control" value="${toDate}"></div>
-                <div class="col-lg-1 col-md-12 d-grid"><button class="btn btn-primary" type="submit">Lọc</button></div>
-            </div>
-        </div>
-    </form>
 
     <!-- Danh sách phiếu bảo hành điện tử đã phát hành -->
     <ul class="nav nav-tabs mb-3" id="warrantyTabs">
@@ -310,6 +285,27 @@
 </script>
 <script>
 (function(){
+    var brandFilter=document.getElementById('warrantyBrandFilter');
+    var seriesFilter=document.getElementById('warrantySeriesFilter');
+    if(brandFilter&&seriesFilter){
+        var seriesOptions=Array.prototype.slice.call(seriesFilter.options).filter(function(option){return option.value!=='';});
+        function syncWarrantySeries(preserve){
+            var brandId=brandFilter.value, selected=preserve?seriesFilter.value:'';
+            seriesFilter.disabled=false;
+            seriesFilter.replaceChildren(new Option('Tất cả dòng sản phẩm',''));
+            seriesOptions.forEach(function(option){
+                if(!brandId||option.dataset.brandId===brandId){
+                    var clone=option.cloneNode(true);
+                    clone.selected=preserve&&clone.value===selected;
+                    seriesFilter.add(clone);
+                }
+            });
+            if(preserve)seriesFilter.value=selected;
+            else seriesFilter.value='';
+        }
+        brandFilter.addEventListener('change',function(){syncWarrantySeries(false);});
+        syncWarrantySeries(true);
+    }
     var contextPath='<%= request.getContextPath() %>';
     document.querySelectorAll('.warranty-resolution-form').forEach(function(form){
         var type=form.querySelector('.warranty-resolution-type');

@@ -6,9 +6,9 @@
 <jsp:include page="/views/components/admin_sidebar.jsp" />
 
 <div class="container-fluid">
-    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-        <h3 class="fw-bold mb-0"><i class="fas fa-shopping-cart text-primary me-2"></i><c:choose><c:when test="${invoiceMode}">Quản lý hóa đơn</c:when><c:otherwise>Quản lý đơn hàng</c:otherwise></c:choose></h3>
-        <form method="GET" action="${pageContext.request.contextPath}${invoiceMode ? '/admin/invoices' : '/admin/orders'}" class="d-flex gap-2 flex-wrap align-items-end">
+    <div class="gz-admin-head d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h3 class="gz-admin-title fw-bold mb-0"><i class="fas fa-shopping-cart text-primary me-2"></i><c:choose><c:when test="${invoiceMode}">Quản lý hóa đơn</c:when><c:otherwise>Quản lý đơn hàng</c:otherwise></c:choose></h3>
+        <form method="GET" action="${pageContext.request.contextPath}${invoiceMode ? '/admin/invoices' : '/admin/orders'}" class="gz-flatsearch d-flex gap-2 flex-wrap align-items-end">
             <div>
                 <label class="form-label small mb-0 text-muted">Tìm kiếm</label>
                 <input type="text" name="keyword" value="<c:out value='${keyword}'/>" class="form-control no-icon" style="min-width:230px" placeholder="Mã đơn, khách, người nhận, SĐT">

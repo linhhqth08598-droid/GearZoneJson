@@ -16,6 +16,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import fourSome.util.JsonTableAccess;
 import khanhnb08894.dao.InventoryTransactionsDAO;
 import khanhnb08894.dao.PartsDAO;
 
@@ -67,7 +68,7 @@ public class AdminInventoryTransactionsServlet extends HttpServlet {
         if (d instanceof java.sql.Date) {
             return ((java.sql.Date) d).toLocalDate();
         }
-        return d.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+        return d.toInstant().atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toLocalDate();
     }
 
     private static LocalDate parseLocalDateOrNull(String raw) {
@@ -77,6 +78,47 @@ public class AdminInventoryTransactionsServlet extends HttpServlet {
         } catch (Exception ignored) {
             return null;
         }
+    }
+
+    /**
+     * Khôi phục giá trị trước/sau cho các bản ghi lịch sử cũ chưa lưu snapshot.
+     * Bắt đầu từ tồn kho hiện tại rồi đi ngược các giao dịch làm thay đổi tồn vật lý.
+     */
+    private static Map<Integer, int[]> resolveMissingStockSnapshots(List<InventoryTransactions> transactions) {
+        Map<Integer, Integer> runningStock = new HashMap<>();
+        Map<Integer, int[]> snapshots = new HashMap<>();
+        try {
+            for (com.google.gson.JsonElement element : JsonTableAccess.rows("inventory")) {
+                if (!element.isJsonObject()) continue;
+                com.google.gson.JsonObject row = element.getAsJsonObject();
+                if (!row.has("part_id") || row.get("part_id").isJsonNull()
+                        || !row.has("stock_quantity") || row.get("stock_quantity").isJsonNull()) continue;
+                runningStock.put(row.get("part_id").getAsInt(), row.get("stock_quantity").getAsInt());
+            }
+        } catch (Exception ex) {
+            System.err.println("[AdminInventoryTransactionsServlet] Cannot load current stock for legacy snapshots: " + ex.getMessage());
+            return snapshots;
+        }
+
+        for (InventoryTransactions item : transactions) {
+            if (item == null || item.getPartId() == null) continue;
+            String type = item.getTransactionType() == null ? "" : item.getTransactionType().trim().toUpperCase(java.util.Locale.ROOT);
+            if (!java.util.Set.of("IMPORT", "EXPORT", "SUPPLIER_RETURN", "ADJUSTMENT", "DAMAGED", "LOST", "RETURN").contains(type)) continue;
+
+            Integer before = item.getQuantityBefore();
+            Integer after = item.getQuantityAfter();
+            Integer change = item.getQuantityChange();
+            Integer cursor = runningStock.get(item.getPartId());
+
+            if (after == null && cursor != null) after = cursor;
+            if (before == null && after != null && change != null) before = after - change;
+
+            if (before != null && after != null && item.getTransactionId() != null) {
+                snapshots.put(item.getTransactionId(), new int[]{before, after});
+            }
+            if (before != null) runningStock.put(item.getPartId(), before);
+        }
+        return snapshots;
     }
 
     @Override
@@ -116,6 +158,7 @@ public class AdminInventoryTransactionsServlet extends HttpServlet {
         allList.sort(java.util.Comparator
                 .comparing(InventoryTransactions::getTransactionId, java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder()))
                 .thenComparing(InventoryTransactions::getCreatedAt, java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())));
+        Map<Integer, int[]> legacySnapshots = resolveMissingStockSnapshots(allList);
         Map<Integer, String> partLabels = new LinkedHashMap<>();
         try {
             for (fourSome.model.Parts p : new PartsDAO().getAll()) {
@@ -184,6 +227,7 @@ public class AdminInventoryTransactionsServlet extends HttpServlet {
         refTypeOptions.put("WARRANTY_CLAIM", "Yêu cầu bảo hành");
 
         SimpleDateFormat fmt = new SimpleDateFormat("dd/MM/yyyy HH:mm");
+        fmt.setTimeZone(java.util.TimeZone.getTimeZone("Asia/Ho_Chi_Minh"));
 
         try (PrintWriter out = response.getWriter()) {
             request.getRequestDispatcher("/views/components/admin_header.jsp").include(request, response);
@@ -200,7 +244,7 @@ public class AdminInventoryTransactionsServlet extends HttpServlet {
 
             out.println("<div class='card shadow-sm border-0 rounded-4 mb-3'>");
             out.println("<div class='card-body py-3 px-4'>");
-            out.println("<form method='GET' action='" + request.getContextPath() + "/admin/inventory-transactions' class='row g-2 align-items-end gz-admin-filterbar'>");
+            out.println("<form method='GET' action='" + request.getContextPath() + "/admin/inventory-transactions' class='gz-flatsearch gz-filterbar row g-2 align-items-end gz-admin-filterbar'>");
             out.println("<div class='col-md-4'><label class='form-label fw-semibold mb-1'>Linh kiện</label>");
             out.println("<select name='partId' class='form-select form-select-sm'><option value=''>-- Tất cả linh kiện --</option>");
             for (Map.Entry<Integer, String> entry : partLabels.entrySet()) {
@@ -255,7 +299,7 @@ public class AdminInventoryTransactionsServlet extends HttpServlet {
                     String type = item.getTransactionType() == null ? "" : item.getTransactionType().trim().toUpperCase();
                     String typeBadge = badgeForType(type);
 
-                    int chg = item.getQuantityChange();
+                    int chg = item.getQuantityChange() == null ? 0 : item.getQuantityChange();
                     String chgText = chg > 0 ? ("+" + chg) : String.valueOf(chg);
                     String chgClass = chg > 0 ? "text-success" : (chg < 0 ? "text-danger" : "text-muted");
 
@@ -274,7 +318,16 @@ public class AdminInventoryTransactionsServlet extends HttpServlet {
                     out.println("<td class='fw-semibold'>" + partDisplay + "</td>");
                     out.println("<td>" + typeBadge + "</td>");
                     out.println("<td class='fw-bold " + chgClass + "'>" + chgText + "</td>");
-                    out.println("<td class='text-nowrap'><span class='text-muted'>" + item.getQuantityBefore() + "</span> &rarr; <strong class='text-dark'>" + item.getQuantityAfter() + "</strong></td>");
+                    Integer quantityBefore = item.getQuantityBefore();
+                    Integer quantityAfter = item.getQuantityAfter();
+                    int[] recovered = item.getTransactionId() == null ? null : legacySnapshots.get(item.getTransactionId());
+                    if (recovered != null) {
+                        if (quantityBefore == null) quantityBefore = recovered[0];
+                        if (quantityAfter == null) quantityAfter = recovered[1];
+                    }
+                    String beforeText = quantityBefore == null ? "-" : String.valueOf(quantityBefore);
+                    String afterText = quantityAfter == null ? "-" : String.valueOf(quantityAfter);
+                    out.println("<td class='text-nowrap'><span class='text-muted'>" + beforeText + "</span> &rarr; <strong class='text-dark'>" + afterText + "</strong></td>");
                     out.println("<td><small class='text-muted'>" + refText + "</small></td>");
                     out.println("<td>" + (item.getReason() != null ? esc(item.getReason()) : "-") + "</td>");
                     out.println("<td><small>" + (item.getCreatedAt() != null ? fmt.format(item.getCreatedAt()) : "-") + "</small></td>");

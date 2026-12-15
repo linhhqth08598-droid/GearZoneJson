@@ -5,8 +5,8 @@
 <jsp:include page="/views/components/admin_header.jsp" />
 <jsp:include page="/views/components/admin_sidebar.jsp" />
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-    <h1 class="h2 mb-0"><i class="fas fa-warehouse me-2 text-primary"></i>Quản lý Tồn kho Linh kiện</h1>
+<div class="gz-admin-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <h1 class="gz-admin-title h2 mb-0"><i class="fas fa-warehouse me-2 text-primary"></i>Quản lý Tồn kho Linh kiện</h1>
     <div class="d-flex gap-2">
         <a href="${pageContext.request.contextPath}/admin/inventory-transactions" class="btn btn-outline-secondary">
             <i class="fas fa-history me-1"></i> Lịch sử giao dịch
@@ -157,7 +157,7 @@
                 <c:param name="categoryId" value="${categoryFilter}"/><c:param name="brandId" value="${brandFilter}"/>
                 <c:param name="stockStatus" value="${stockFilter}"/>
             </c:url>
-            <form action="${pageContext.request.contextPath}/admin/inventory" method="GET" class="gz-filterbar row g-2 align-items-end gz-admin-filterbar">
+            <form action="${pageContext.request.contextPath}/admin/inventory" method="GET" class="gz-flatsearch gz-filterbar row g-2 align-items-end gz-admin-filterbar">
                 <div class="col-xl-3 col-md-6"><label class="form-label small mb-1">Từ khóa</label>
                     <input type="search" name="keyword" value="<c:out value='${paramKeyword}'/>" class="form-control form-control-sm" placeholder="Tên linh kiện hoặc mã SKU..."></div>
                 <div class="col-xl-2 col-md-6"><label class="form-label small mb-1">Danh mục linh kiện</label>
@@ -183,7 +183,7 @@
             </form>
         </div>
         <div class="table-responsive">
-            <table class="table table-sm table-hover align-middle mb-0 gz-inventory-table">
+            <table class="table table-sm table-hover align-middle mb-0 gz-inventory-table gz-table-row-auto">
                 <thead class="table-light">
                     <tr>
                         <th>ID</th>
@@ -432,7 +432,7 @@
                     <span class="badge bg-primary" id="inventorySerialSelectedCount">Đã chọn 0 Serial</span>
                 </div>
                 <div id="inventorySerialMessage" class="alert d-none py-2 small" role="alert"></div>
-                <div class="table-responsive border rounded-3">
+                <div class="table-responsive border rounded-3" id="inventorySerialScroll" style="max-height:46vh;overflow-y:auto">
                     <table class="table table-hover table-sm align-middle mb-0">
                         <thead class="table-light">
                             <tr>
@@ -449,7 +449,7 @@
                     </table>
                 </div>
                 <div class="form-text mt-2">Chỉ Serial IN_STOCK mới có thể chuyển sang Hỏng/Lỗi; chỉ Serial DAMAGED mới có thể phục hồi. Serial RESERVED, SOLD và RETURNED được khóa để bảo toàn lịch sử đơn hàng.</div>
-                <nav id="inventorySerialPagination" class="d-flex justify-content-center align-items-center flex-wrap gap-1 mt-3" aria-label="Phân trang Serial"></nav>
+                <nav id="inventorySerialPagination" class="d-flex justify-content-center align-items-center flex-wrap gap-1 mt-2 py-2 bg-white" style="position:sticky;bottom:0;z-index:2" aria-label="Phân trang Serial"></nav>
             </div>
             <div class="modal-footer justify-content-between">
                 <a href="#" id="inventorySerialFullPage" class="btn btn-sm btn-outline-secondary">Mở trang Serial đầy đủ</a>
@@ -671,7 +671,7 @@
             var previous = 0;
             pages.forEach(function (n) {
                 if (previous && n > previous + 1) {
-                    var dots=document.createElement('span'); dots.className='px-1 text-muted'; dots.textContent='?'; nav.appendChild(dots);
+                    var dots=document.createElement('span'); dots.className='px-1 text-muted'; dots.textContent='\u2026'; nav.appendChild(dots);
                 }
                 add(String(n), n, false, n===current); previous=n;
             });
@@ -679,6 +679,7 @@
         }
         function render() {
             tbody.replaceChildren();
+            tbody.style.opacity = ''; tbody.style.pointerEvents = ''; var scrollBox = document.getElementById('inventorySerialScroll'); if (scrollBox) scrollBox.scrollTop = 0;
             summary.textContent = 'Hiển thị ' + serials.length + ' / ' + serialPage.total + ' Serial - Trang ' + serialPage.page + '/' + serialPage.pages;
             if (!serials.length) {
                 var empty = document.createElement('tr');
@@ -703,16 +704,16 @@
                 statusCell.appendChild(badge); row.appendChild(statusCell);
                 var dateCell = document.createElement('td'); dateCell.className = 'small text-muted';
                 if (item.importedAt) { var date = new Date(item.importedAt); dateCell.textContent = isNaN(date.getTime()) ? String(item.importedAt).replace('T',' ') : date.toLocaleString('vi-VN'); }
-                else dateCell.textContent = '?'; row.appendChild(dateCell);
+                else dateCell.textContent = '\u2014'; row.appendChild(dateCell);
                 var orderCell = document.createElement('td'); orderCell.className = 'small';
-                orderCell.textContent = item.orderCode || '?'; row.appendChild(orderCell); tbody.appendChild(row);
+                orderCell.textContent = item.orderCode || '\u2014'; row.appendChild(orderCell); tbody.appendChild(row);
             });
             updateSelection(); renderPagination();
         }
         async function loadSerials(page) {
             var requestId = ++serialRequestId;
             var requestedPage = page || 1;
-            tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Đang tải trang Serial...</td></tr>';
+            if (!tbody.querySelector('tr')) { tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Đang tải trang Serial...</td></tr>'; } else { tbody.style.opacity = '.45'; tbody.style.pointerEvents = 'none'; }
             summary.textContent = 'Đang tải Serial...';
             try {
                 var params = new URLSearchParams({partId:currentPartId,format:'json',page:String(requestedPage),status:statusFilter.value,q:search.value.trim()});
@@ -740,7 +741,7 @@
                 statusFilter.value = '';
                 search.value = '';
                 target.value = 'DAMAGED';
-                message.className = 'alert d-none py-2 small';
+                message.className = 'alert d-none py-2 small'; tbody.replaceChildren(); tbody.style.opacity = ''; tbody.style.pointerEvents = '';
                 serials = [];
                 serialPage = {page:1,pages:1,total:0,pageSize:20};
                 modal.show();
@@ -798,5 +799,13 @@
 .gz-inventory-table th:nth-child(9){width:15%}.gz-inventory-table th:nth-child(10){width:14%}
 .gz-inventory-table .gz-inventory-actions .btn{max-width:100%;padding:.25rem .35rem;font-size:.72rem;white-space:normal}
 .gz-inventory-table .gz-inventory-refresh{width:30px}.gz-inventory-table .gz-inventory-actions form{margin:0!important}
+</style>
+<style>
+.gz-inventory-table td:nth-child(9){white-space:nowrap}
+.gz-inventory-table td:nth-child(9) .badge{vertical-align:middle;padding:.45em .7em;font-weight:600}
+.gz-inventory-table td:nth-child(9) form{display:inline-block!important;margin:0 0 0 8px!important;vertical-align:middle}
+.gz-inventory-table td:nth-child(9) .gz-inventory-refresh{width:30px!important;min-width:30px!important;max-width:30px!important;height:30px!important;min-height:30px!important;border-radius:50%!important;flex:none!important}
+#inventorySerialScroll thead th{position:sticky;top:0;z-index:1;background:#f8f9fa}
+#inventorySerialRows code{white-space:nowrap}
 </style>
 <jsp:include page="/views/components/footer.jsp" />

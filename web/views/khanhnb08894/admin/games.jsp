@@ -17,8 +17,8 @@
     .benchmark-actions details[open] > form { min-width: 0 !important; }
 </style>
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-    <h1 class="h2 mb-0"><i class="fas fa-gamepad me-2 text-primary"></i>Quản lý Game & Benchmark FPS</h1>
+<div class="gz-admin-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <h1 class="gz-admin-title h2 mb-0"><i class="fas fa-gamepad me-2 text-primary"></i>Quản lý Game & Benchmark FPS</h1>
     <a href="${pageContext.request.contextPath}/compare" class="btn btn-outline-primary">
         <i class="fas fa-balance-scale me-1"></i> Xem trang So sánh
     </a>

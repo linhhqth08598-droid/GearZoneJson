@@ -91,7 +91,7 @@ public class AdminDashboardServlet extends HttpServlet {
 
         request.setAttribute("recentOrders", reportService.getRecentOrders(5, from, to,
                 categoryId, brandId, partId, promotionId, couponId, comboId));
-        request.setAttribute("topSellingPartsDetail", filteredTopParts.stream().limit(5).toList());
+        request.setAttribute("topSellingPartsDetail", filteredTopParts.stream().limit(10).toList());
         request.setAttribute("categoryLabels", categories.toString());
         request.setAttribute("categoryData", revenues.toString());
         request.setAttribute("partLabels", partNames.toString());

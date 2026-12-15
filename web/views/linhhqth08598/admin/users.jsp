@@ -15,8 +15,8 @@
 </c:url>
 <c:set var="backQuery" value="?${fn:substringAfter(currentUrl, '?')}" />
 
-<div class="d-flex justify-content-between flex-wrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-    <h1 class="h2 mb-0"><i class="fas fa-users-cog me-2"></i>Quản lý Tài khoản & Nhân viên</h1>
+<div class="gz-admin-head d-flex justify-content-between flex-wrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="gz-admin-title h2 mb-0"><i class="fas fa-users-cog me-2"></i>Quản lý Tài khoản & Nhân viên</h1>
     <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createUserModal">
         <i class="fas fa-user-plus me-1"></i> Thêm tài khoản
     </button>
@@ -52,7 +52,7 @@
 <!-- Bộ lọc -->
 <div class="card shadow-sm border-0 rounded-4 mb-3">
     <div class="card-body">
-        <form method="GET" action="${pageContext.request.contextPath}/admin/users" class="gz-filterbar row g-2 align-items-center">
+        <form method="GET" action="${pageContext.request.contextPath}/admin/users" class="gz-flatsearch gz-filterbar row g-2 align-items-center">
             <div class="col-md-5">
                 <label class="form-label">Tìm kiếm</label><input type="text" name="q" class="form-control" placeholder="Tìm theo tên, email hoặc số điện thoại..." value="<c:out value='${fKeyword}'/>">
             </div>

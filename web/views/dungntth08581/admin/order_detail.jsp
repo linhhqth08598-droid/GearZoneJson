@@ -1,13 +1,14 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
+<%@ taglib uri="jakarta.tags.functions" prefix="fn" %>
 
 <jsp:include page="/views/components/admin_header.jsp" />
 <jsp:include page="/views/components/admin_sidebar.jsp" />
 
 <div class="container-fluid">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h3 class="fw-bold mb-0"><i class="fas fa-receipt text-primary me-2"></i>Đơn hàng <c:out value="${order.orderCode}"/></h3>
+    <div class="gz-admin-head d-flex justify-content-between align-items-center mb-3">
+        <h3 class="gz-admin-title fw-bold mb-0"><i class="fas fa-receipt text-primary me-2"></i>Đơn hàng <c:out value="${order.orderCode}"/></h3>
         <div>
             <c:if test="${payMethod == 'PAYOS' && payStatus != 'PAID' && (order.status == 'PENDING_PAYMENT' || order.status == 'PENDING')}">
                 <form action="${pageContext.request.contextPath}/admin/order" method="POST" target="_blank" class="d-inline me-2">
@@ -189,18 +190,24 @@
     <div class="card border-0 shadow-sm rounded-4"><div class="card-body p-3">
         <h5 class="fw-bold mb-3">Sản phẩm khách đặt</h5>
         <div class="table-responsive">
-            <table class="table align-middle mb-2">
+            <table class="table align-middle mb-2 gz-table-row-auto">
                 <thead class="table-light"><tr><th>Sản phẩm</th><th>Số Serial (S/N)</th><th class="text-end">Đơn giá</th><th class="text-center">SL</th><th class="text-end">Thành tiền</th></tr></thead>
                 <tbody>
                     <c:forEach var="l" items="${lines}">
                         <tr>
                             <td><c:out value="${l.partName}"/></td>
-                            <td><c:choose>
-                                <c:when test="${not empty l.serialNumber}"><code><c:out value="${l.serialNumber}"/></code></c:when>
+                            <td class="gz-order-sn-cell"><c:choose>
+                                <c:when test="${not empty l.serialNumber}">
+                                    <div class="gz-order-sn-list">
+                                        <c:forEach var="sn" items="${fn:split(l.serialNumber, ',')}">
+                                            <code class="gz-order-sn"><c:out value="${fn:trim(sn)}"/></code>
+                                        </c:forEach>
+                                    </div>
+                                </c:when>
                                 <c:otherwise><span class="text-muted fst-italic">Chưa xuất kho</span></c:otherwise>
                             </c:choose>
                             <c:if test="${order.status == 'CONFIRMED' || order.status == 'ASSEMBLING' || order.status == 'SHIPPING'}">
-                                <a class="ms-2 small" data-bs-toggle="collapse" href="#editSn${l.orderItemId}" role="button"><i class="fas fa-pen"></i> Sửa</a>
+                                <a class="gz-order-sn-edit small" data-bs-toggle="collapse" href="#editSn${l.orderItemId}" role="button"><i class="fas fa-pen"></i> Sửa</a>
                                 <div class="collapse mt-2" id="editSn${l.orderItemId}">
                                     <form action="${pageContext.request.contextPath}/admin/order" method="POST" class="m-0" data-gz-confirm="Xác nhận cập nhật Serial cho dòng linh kiện này?">
                                         <input type="hidden" name="id" value="${order.orderId}">

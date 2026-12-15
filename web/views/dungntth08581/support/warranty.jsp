@@ -6,7 +6,7 @@
 <jsp:include page="/views/components/sidebar.jsp" />
 <div class="gz-page-frame gz-page-auto">
 
-<div class="container py-3" style="max-width: 960px;">
+<div class="container py-3">
     <div class="mb-4">
 <div class="gz-page-header"><h3 class="gz-page-title fw-bold"><i class="fas fa-shield-halved text-danger me-2"></i>Tra cứu bảo hành điện tử</h3></div>
         <p class="text-muted mb-0">Nhập <strong>Số Serial (S/N)</strong> hoặc <strong>Mã sản phẩm (SKU)</strong> để kiểm tra thời hạn bảo hành.</p>
@@ -14,6 +14,7 @@
 
     <div class="card border-0 shadow-sm rounded-4 mb-4">
         <div class="card-body p-4">
+            <form id="warrantyLookupForm" method="GET" action="${pageContext.request.contextPath}/warranty-lookup" class="gz-flatsearch gz-flat-red row g-2 align-items-end">
             <c:if test="${not empty ownedSerialSuggestions}">
                 <div class="mb-3">
                     <label for="ownedWarrantySerial" class="form-label fw-semibold">Chọn linh kiện bạn đã mua</label>
@@ -27,14 +28,14 @@
                     </select>
                 </div>
             </c:if>
-            <form id="warrantyLookupForm" method="GET" action="${pageContext.request.contextPath}/warranty-lookup" class="row g-2 align-items-center">
                 <div class="col-md-9">
-                    <input id="warrantyLookupKeyword" type="text" name="keyword" class="form-control form-control-lg"
+                    <label class="form-label" for="warrantyLookupKeyword">S&#7889; Serial ho&#7863;c SKU</label>
+<input id="warrantyLookupKeyword" type="text" name="keyword" class="form-control"
                            value="<c:out value='${keyword}'/>"
                            placeholder="Nhập S/N hoặc mã sản phẩm (SKU)..." required>
                 </div>
-                <div class="col-md-3 d-grid">
-                    <button type="submit" class="btn btn-danger btn-lg fw-semibold">
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-danger fw-semibold">
                         <i class="fas fa-magnifying-glass me-1"></i> Tra cứu
                     </button>
                 </div>
@@ -120,6 +121,7 @@
             </c:otherwise>
         </c:choose>
     </c:if>
+<jsp:include page="/views/components/warranty_policy.jsp"><jsp:param name="ctx" value="lookup"/></jsp:include>
 </div>
 
 <script>

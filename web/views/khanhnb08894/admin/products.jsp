@@ -22,8 +22,8 @@ html.gz-modal-scroll-locked, body.gz-modal-scroll-locked { overflow: hidden !imp
 .admin-products-table td:nth-child(9) .btn{white-space:nowrap;min-width:54px}
 </style>
 
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-    <h1 class="h2"><i class="fas fa-box-open me-2"></i>Quản lý Linh kiện</h1>
+<div class="gz-admin-head d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="gz-admin-title h2"><i class="fas fa-box-open me-2"></i>Quản lý Linh kiện</h1>
     <div class="d-flex gap-2">
         <a href="${pageContext.request.contextPath}/admin/product-form" class="btn btn-success">
             <i class="fas fa-plus me-1"></i> Thêm linh kiện mới</a>
@@ -41,14 +41,11 @@ html.gz-modal-scroll-locked, body.gz-modal-scroll-locked { overflow: hidden !imp
 <!-- Form Tìm kiếm & Lọc -->
 <div class="card shadow-sm border-0 rounded-4 mb-4">
     <div class="card-body p-3">
-        <form action="${pageContext.request.contextPath}/admin/products" method="GET" class="gz-filterbar row g-3 align-items-center gz-admin-filterbar">
+        <form action="${pageContext.request.contextPath}/admin/products" method="GET" class="gz-flatsearch gz-filterbar row g-3 align-items-center gz-admin-filterbar">
 
             <!-- Ô tìm kiếm Tên / Mã SKU -->
             <div class="col-md-3">
-                <label class="form-label">Tìm kiếm</label><div class="input-group">
-                    <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
-                    <input type="text" name="keyword" value="${paramKeyword}" class="form-control" placeholder="Tìm tên linh kiện, mã SKU...">
-                </div>
+                <label class="form-label">Tìm kiếm</label><input type="text" name="keyword" value="${paramKeyword}" class="form-control" placeholder="Tìm tên linh kiện, mã SKU...">
             </div>
 
             <!-- Lọc theo Danh mục -->
@@ -100,18 +97,7 @@ html.gz-modal-scroll-locked, body.gz-modal-scroll-locked { overflow: hidden !imp
 <div class="card shadow-sm border-0 rounded-4">
     <div class="card-body p-4">
         <div class="table-responsive">
-            <table class="table table-hover align-middle admin-products-table" style="table-layout:fixed;width:100%;min-width:1160px">
-                <colgroup>
-                    <col style="width:5%">
-                    <col style="width:5%">
-                    <col style="width:18%;min-width:210px>
-                    <col style="width:18%;min-width:210px">
-                    <col style="width:12%">
-                    <col style="width:7%">
-                    <col style="width:8%">
-                    <col style="width:8%">
-                    <col style="width:21%;min-width:215px">
-                </colgroup>
+            <table class="gz-datatable table table-hover align-middle admin-products-table">
                 <thead class="table-light">
                     <tr>
                         <th>ID</th>
@@ -122,7 +108,7 @@ html.gz-modal-scroll-locked, body.gz-modal-scroll-locked { overflow: hidden !imp
                         <th class="text-center">Tồn kho</th>
                         <th>Bảo Hành</th>
                         <th>Trạng thái</th>
-                        <th class="text-center" style="width:215px;min-width:205px">Thao tác</th>
+                        <th class="gz-col-act">Thao tác</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -142,7 +128,7 @@ html.gz-modal-scroll-locked, body.gz-modal-scroll-locked { overflow: hidden !imp
                                 </c:choose>
                             </td>
                             <td><code>${p.productCode}</code></td>
-                            <td class="fw-bold">${p.partName}</td>
+                            <td class="fw-bold" title="<c:out value=' ${p.partName} '/>">${p.partName}</td>
                             <td class="text-danger fw-semibold">
                                 <fmt:formatNumber value="${p.salePrice != null ? p.salePrice : p.basePrice}" maxFractionDigits="0" type="number"/> ₫
                             </td>

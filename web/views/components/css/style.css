@@ -1150,15 +1150,15 @@ html{font-size:14px} body{font-size:.94rem;line-height:1.48} main{padding-top:12
 /* =========================================================
    GEARZONE SHARED PAGE FRAME — cart.jsp geometry baseline
    ========================================================= */
-.gz-standard-page,.gz-cart-page,.gz-checkout-page,.gz-review-section,main>.container:not(.container-fluid){box-sizing:border-box;width:calc(100% - 32px)!important;max-width:1280px!important;margin-left:auto!important;margin-right:auto!important}
+.gz-standard-page,.gz-cart-page,.gz-checkout-page,.gz-review-section,main>.container:not(.container-fluid):not(.auth-container){box-sizing:border-box;width:calc(100% - 32px)!important;max-width:1280px!important;margin-left:auto!important;margin-right:auto!important}
 .gz-standard-page{padding-left:0!important;padding-right:0!important}
-main>.container:not(.container-fluid){padding-left:0!important;padding-right:0!important}
+main>.container:not(.container-fluid):not(.auth-container){padding-left:0!important;padding-right:0!important}
 .gz-page-title,.gz-standard-page .gz-page-title{margin-top:0!important;font-size:20px!important;font-weight:700!important;line-height:1.25!important}
 .gz-standard-page>:first-child{margin-top:0}
 .gz-standard-page>.gz-catalog-header,.gz-standard-page>.d-flex:has(>.gz-page-title){margin-top:0!important;margin-bottom:16px!important}
 .gz-review-section{margin-top:16px!important}
 .gz-review-section>h3{margin:0 0 12px!important;font-size:20px!important;font-weight:700!important}
-@media(max-width:575.98px){.gz-standard-page,.gz-cart-page,.gz-checkout-page,.gz-review-section,main>.container:not(.container-fluid){width:calc(100% - 20px)!important}}
+@media(max-width:575.98px){.gz-standard-page,.gz-cart-page,.gz-checkout-page,.gz-review-section,main>.container:not(.container-fluid):not(.auth-container){width:calc(100% - 20px)!important}}
 
 /* Home hero touches navbar; all following sections use the Cart frame. */
 body .gz-home-hero.gz-standard-hero{width:calc(100% - 32px)!important;max-width:1280px!important;margin:-20px auto 16px!important;padding:0!important;box-sizing:border-box}
@@ -3172,3 +3172,528 @@ body .gz-home-hero.gz-page-banner #heroCarousel{border-radius:0 0 12px 12px!impo
 .gz-rp-note-info{border-color:#a5f3fc;background:#ecfeff;color:#155e75}
 .gz-rp-note-info i{color:#06b6d4}
 .gz-rp-more>.gz-rp-note:first-child{margin-top:0}
+/* ===== Khối (card, alert, hộp nội dung) góc vuông; nút, ô nhập, badge vẫn bo tròn =====
+   Muốn bo nhẹ lại: đổi --gz-block-radius (ví dụ 4px). */
+:root{--gz-block-radius:8px}
+.user-content :is(.card,.rounded-2,.rounded-3,.rounded-4,.rounded-5,.alert,.pcard,.list-group,.gz-rp,.gz-rp-step,.gz-rp-item,.gz-rp-note):not(.btn):not(.badge):not(.form-control):not(.form-select):not(.rounded-pill):not(.rounded-circle):not(.page-link){border-radius:var(--gz-block-radius)!important}
+.user-content .card{--bs-card-border-radius:var(--gz-block-radius);--bs-card-inner-border-radius:var(--gz-block-radius)}
+body .gz-home-hero.gz-page-banner.gz-standard-hero #heroCarousel,body .gz-home-hero.gz-page-banner #heroCarousel{border-radius:var(--gz-block-radius)!important}
+
+/* ===== Thanh lọc: mép trái thẳng hàng với tiêu đề ===== */
+.gz-filterbar.card>.card-body.row{--bs-gutter-x:0;margin-left:0;margin-right:0}
+.gz-filterbar.card>.card-body.row>*{padding-left:0;padding-right:12px}
+
+/* ===== Đồng bộ bo góc với --gz-block-radius ===== */
+body .gz-build-hero,.gz-build-page .build-hero,.gz-build-page .build-empty{border-radius:var(--gz-block-radius)!important}
+body .gz-home-hero,body .gz-home-hero.gz-page-banner #heroCarousel,body .gz-home-hero.gz-page-banner.gz-standard-hero #heroCarousel,body .gz-home-hero .carousel-inner{border-radius:0 0 var(--gz-block-radius) var(--gz-block-radius)!important;overflow:hidden}
+body .gz-home-hero .carousel-item img{border-radius:0!important}
+
+/* ===== Thanh lọc Cấu hình mẫu: bỏ padding thừa, giãn đều hết bề ngang, ô ngân sách cao bằng ô khác ===== */
+.gz-filterbar.card>.card-body.row{padding:0!important;flex:1 1 100%;width:100%;max-width:100%}
+.gz-filterbar.card>.card-body.row>*:last-child{padding-right:0}
+.gz-filterbar .input-group{height:32px;align-items:stretch}
+.gz-filterbar .input-group>.form-select,.gz-filterbar .input-group>.form-control{height:32px;min-height:32px;margin:0}
+
+/* ===== Số lượng ở chi tiết sản phẩm: nút và ô nhập cao bằng nhau (lấy giỏ hàng làm chuẩn) ===== */
+#detailQtyBox{gap:4px!important;align-items:center}
+#detailQtyBox .btn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:30px;min-height:30px;padding:0;border-radius:6px;font-size:13px;line-height:1}
+#detailQtyBox .form-control{width:54px!important;height:30px;min-height:30px;padding:3px 5px;font-size:12.5px}
+
+/* =====================================================================
+   QUY TẮC TIÊU ĐỀ (BẢN CHÍNH THỨC) - lấy Giỏ hàng làm chuẩn
+   - Chữ tiêu đề: 20px, đậm 700, màu #0f172a; icon đỏ #ff4757 cùng cỡ 20px, cách chữ 8px
+   - Hàng tiêu đề: cao tối thiểu 34px (--gz-title-row); chữ căn giữa trong 34px và LUÔN nằm đầu hàng,
+     dù bên phải có nút (nút cao 34px) hay có dòng mô tả bên dưới
+   - Header -> mép trên hàng tiêu đề: 36px (16px padding .user-content + 20px --gz-page-top)
+   - Hai bên: cách 16px mỗi bên (--gz-page-side), nội dung rộng tối đa 1280px, căn giữa
+   - Tiêu đề -> nội dung bên dưới: 16px (--gz-title-gap)
+   - Dòng mô tả dưới tiêu đề: chữ nhỏ, màu xám, sát tiêu đề
+   - Trang không có tiêu đề mà có banner: mép trên banner cách mép trên hàng tiêu đề 8px (--gz-banner-offset);
+     riêng Trang chủ: banner sát header, 2 góc trên vuông
+   - Khối (thẻ, hộp): góc bo theo --gz-block-radius (8px); nút, ô nhập, badge giữ bo riêng
+   - Ngoại lệ: Giỏ hàng, Thanh toán dùng .gz-checkout-page-header (có thanh tiến trình cùng hàng)
+   Muốn đổi số: chỉ sửa biến trong :root, không viết CSS riêng cho từng trang.
+   ===================================================================== */
+
+/* ===== CHUAN TIEU DE TRANG - ADMIN ===== */
+.admin-content{padding:36px 16px 16px!important}
+.admin-content>div:not(.modal):not(.row):not(.toast-container){max-width:1280px;margin-left:auto!important;margin-right:auto!important}
+.admin-content>.container-fluid{padding-left:0!important;padding-right:0!important}
+.admin-content .gz-admin-head{min-height:34px;margin-top:0!important;margin-bottom:16px!important;padding:0!important;border:0!important}
+.admin-content .gz-admin-head:not(.flex-column){align-items:flex-start!important}
+.admin-content .gz-admin-title{margin:0!important;font-size:20px!important;font-weight:700!important;line-height:34px!important;color:#0f172a!important}
+.admin-content .gz-admin-title.gz-admin-solo{margin-bottom:16px!important}
+.admin-content .gz-admin-title>i{font-size:20px;color:#0d6efd!important;margin-right:8px!important}
+
+
+/* ===== ADMIN: moi khoi thang hang voi tieu de ===== */
+.admin-content>:is(form,section,table):not(.modal){max-width:1280px;margin-left:auto!important;margin-right:auto!important}
+.admin-content>.row{margin-left:max(calc(var(--bs-gutter-x) * -.5),calc((100% - 1280px - var(--bs-gutter-x)) / 2))!important;margin-right:max(calc(var(--bs-gutter-x) * -.5),calc((100% - 1280px - var(--bs-gutter-x)) / 2))!important}
+
+/* ===== THANH TIM KIEM / LOC CHUNG (kieu Linh kien PC) ===== */
+body form.gz-flatsearch.gz-flatsearch{display:flex!important;flex-wrap:wrap!important;align-items:flex-end!important;gap:8px!important;width:100%!important;margin:0 0 16px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible!important}
+body form.gz-flatsearch :is(.card-body,.row){display:contents!important}
+body form.gz-flatsearch div:has(>label):not(.d-none):not([hidden]){display:flex!important;flex-direction:column!important;flex:1 1 140px!important;width:auto!important;min-width:0!important;max-width:none!important;margin:0!important;padding:0!important}
+body form.gz-flatsearch div:has(>label):first-of-type{flex:2 1 220px!important}
+body form.gz-flatsearch div:has(>button,>a.btn):not(.d-none){display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;justify-content:flex-end!important;gap:6px!important;flex:0 0 auto!important;width:auto!important;max-width:100%!important;margin:0 0 0 auto!important;padding:0!important}
+body form.gz-flatsearch>button[type="submit"]{margin-left:auto!important}
+body form.gz-flatsearch label{display:block;margin:0 0 4px!important;color:#64748b!important;font-size:11px!important;font-weight:600!important;line-height:1.2!important;white-space:nowrap}
+body form.gz-flatsearch :is(.form-control,.form-select){width:100%!important;min-width:0!important;height:32px!important;min-height:32px!important;padding-top:4px!important;padding-bottom:4px!important;padding-left:9px!important;background-color:#fff!important;border:1px solid #e2e8f0!important;border-radius:7px!important;box-shadow:none;font-size:12px!important;line-height:1.2!important}
+body form.gz-flatsearch .form-control{padding-right:9px!important;background-image:none!important}
+body form.gz-flatsearch .input-group>.input-group-text{display:none!important}
+body form.gz-flatsearch .btn{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 auto!important;width:auto!important;min-width:32px;height:32px!important;min-height:32px!important;padding:0 12px!important;border-radius:7px!important;font-size:12px!important;font-weight:600;white-space:nowrap}
+body form.gz-flatsearch button[type="submit"],body form.gz-flatsearch .btn-primary{background:#2563eb!important;border-color:#2563eb!important;color:#fff!important}
+body form.gz-flatsearch.gz-flat-red button[type="submit"]{background:#ff4757!important;border-color:#ff4757!important}
+.card:has(>.card-body:only-child>form.gz-flatsearch:only-child){background:transparent!important;border:0!important;box-shadow:none!important}
+.card>.card-body:only-child:has(>form.gz-flatsearch:only-child){padding:0!important}
+.card:has(>.card-body:only-child>form.gz-flatsearch:only-child) form.gz-flatsearch{margin-bottom:0!important}
+@media(max-width:575.98px){body form.gz-flatsearch div:has(>label):not(.d-none){flex:1 1 calc(50% - 8px)!important}}
+
+/* ===== ADMIN DASHBOARD ===== */
+.admin-content .gz-donut-box{position:relative;height:100%;min-height:420px}
+.gz-top-list{list-style:none;margin:0;padding:0}
+.gz-top-list li{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #f1f5f9}
+.gz-top-list li:last-child{border-bottom:0}
+.gz-top-rank{flex:0 0 26px;height:26px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;background:#f1f5f9;color:#334155;font-size:12px;font-weight:700}
+.gz-top-main{flex:1 1 auto;min-width:0}
+.gz-top-name{font-size:13px;font-weight:600;color:#0f172a;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+.gz-top-bar{height:6px;margin-top:5px;border-radius:3px;background:#f1f5f9;overflow:hidden}
+.gz-top-bar>span{display:block;height:100%;border-radius:3px}
+.gz-bar-0{background:#3b82f6}.gz-bar-1{background:#10b981}.gz-bar-2{background:#f59e0b}.gz-bar-3{background:#ef4444}.gz-bar-4{background:#8b5cf6}
+.gz-top-figures{flex:0 0 auto;text-align:right;font-size:12.5px;line-height:1.4;white-space:nowrap}
+.admin-content table.gz-dash-orders{width:100%!important;min-width:720px;table-layout:auto!important}
+.admin-content table.gz-dash-orders :is(th,td){max-width:none!important;overflow:visible!important;text-overflow:clip!important;white-space:normal}
+.admin-content table.gz-dash-orders :is(th,td).text-nowrap{white-space:nowrap}
+
+/* ===== MENU THONG KE CHI TIET: co dinh kich thuoc ===== */
+.report-menu .list-group-item.list-group-item{height:34px;display:flex;align-items:center;flex:0 0 auto;margin:0!important;border:0!important;font-weight:500!important;line-height:1.3;transition:background-color .15s ease,color .15s ease}
+
+/* ===== ADMIN: tab, bo goc khoi, bang khong cat chu ===== */
+html{scrollbar-gutter:stable}
+.admin-content>:is(ul,nav){max-width:1280px;margin-left:auto!important;margin-right:auto!important}
+.admin-content .nav-tabs .nav-link{font-weight:600!important;border-radius:var(--gz-block-radius) var(--gz-block-radius) 0 0}
+.admin-content :is(.card,.alert,.table-responsive,.list-group,.modal-content,.rounded-3,.rounded-4):not(.btn):not(.badge):not(.form-control):not(.form-select):not(.rounded-pill):not(.rounded-circle){border-radius:var(--gz-block-radius)!important}
+.admin-content .card{--bs-card-border-radius:var(--gz-block-radius);--bs-card-inner-border-radius:var(--gz-block-radius)}
+.admin-content .card>.card-header:first-child{border-radius:var(--gz-block-radius) var(--gz-block-radius) 0 0!important}
+body .admin-content table{table-layout:auto!important}
+body .admin-content table :is(th,td),body .admin-content table :is(th,td)>*{max-width:none!important;overflow:visible!important;text-overflow:clip!important;white-space:normal!important}
+body .admin-content table :is(th,td)>:is(.badge,.btn),body .admin-content table :is(th,td).text-nowrap{white-space:nowrap!important}
+
+/* ===== Bieu do danh muc: chu thich co phan tram ===== */
+.admin-content .gz-donut-box{height:260px;min-height:260px}
+.gz-cat-legend{list-style:none;margin:12px 0 0;padding:0}
+.gz-cat-legend li{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #f1f5f9;font-size:12.5px;color:#334155}
+.gz-cat-legend li:last-child{border-bottom:0}
+.gz-cat-legend i{flex:0 0 10px;height:10px;border-radius:3px}
+.gz-cat-legend span{flex:1 1 auto;min-width:0}
+.gz-cat-legend b{flex:0 0 52px;text-align:right;color:#0f172a}
+.gz-cat-legend em{flex:0 0 120px;text-align:right;font-style:normal;color:#64748b}
+
+/* Doi tra: nhan trang thai dai duoc xuong dong */
+
+/* ===== 15/12: o tim kiem khong long khung, bo loc PO canh giua, bang Linh kien ===== */
+body form.gz-flatsearch.gz-flatsearch .input-group{border:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;height:auto!important}
+body form.gz-flatsearch.gz-flatsearch :is(.form-control,.form-select):not(:focus){box-shadow:none!important}
+body .admin-content>form.gz-flatsearch.gz-flatsearch{max-width:1280px!important;margin-left:auto!important;margin-right:auto!important}
+
+/* ===== 15/12 (h): bang du lieu admin - mot dong, khong de chu, khong thanh cuon trong ===== */
+body .admin-content .table-responsive:has(>table.gz-datatable){max-height:none!important;overflow-y:hidden!important;overflow-x:auto!important}
+body .admin-content table.gz-datatable{width:100%!important;min-width:0!important;table-layout:auto!important}
+body .admin-content table.gz-datatable :is(th,td){width:auto;max-width:none!important;height:auto!important;vertical-align:middle;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important}
+body .admin-content table.gz-datatable :is(th,td)>*{white-space:inherit!important}
+body .admin-content table.gz-datatable :is(th,td).gz-col-act{width:1%;text-align:center}
+body .admin-content table.gz-datatable .gz-act{display:flex;flex-wrap:nowrap;gap:6px;justify-content:center;align-items:center}
+body .admin-content table.gz-datatable .gz-act>form{margin:0}
+body .admin-content table.gz-datatable .gz-clip{display:block;max-width:260px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+body .admin-content table.gz-datatable .badge{display:inline-block;max-width:none!important;white-space:nowrap!important}
+body .admin-content table.gz-datatable code{white-space:nowrap!important}
+body .admin-content table.gz-datatable td>.small,body .admin-content table.gz-datatable td>small{display:block}
+.gz-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 24px}
+.gz-detail-grid .gz-detail-full{grid-column:1/-1}
+.gz-detail-item>.gz-detail-k{display:block;margin-bottom:2px;color:#64748b;font-size:12px;font-weight:600}
+.gz-detail-item>.gz-detail-v{display:block;color:#0f172a;font-size:14px;word-break:break-word;white-space:pre-wrap}
+.gz-detail-sec{grid-column:1/-1;margin:4px 0 -6px;padding-top:10px;border-top:1px solid #e2e8f0;color:#0d6efd;font-size:13px;font-weight:700}
+@media(max-width:575.98px){.gz-detail-grid{grid-template-columns:1fr}}
+
+/* =========================================================
+   ADMIN PRODUCTS — fit all nine columns without desktop
+   horizontal scrolling; keep identifiers and prices intact.
+   ========================================================= */
+@media (min-width: 768px) {
+    .admin-content .admin-products-table {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        table-layout: fixed !important;
+    }
+    .admin-content .admin-products-table th:nth-child(1),
+    .admin-content .admin-products-table td:nth-child(1) { width: 4%; }
+    .admin-content .admin-products-table th:nth-child(2),
+    .admin-content .admin-products-table td:nth-child(2) { width: 6%; }
+    .admin-content .admin-products-table th:nth-child(3),
+    .admin-content .admin-products-table td:nth-child(3) { width: 12%; }
+    .admin-content .admin-products-table th:nth-child(4),
+    .admin-content .admin-products-table td:nth-child(4) { width: 26%; }
+    .admin-content .admin-products-table th:nth-child(5),
+    .admin-content .admin-products-table td:nth-child(5) { width: 11%; }
+    .admin-content .admin-products-table th:nth-child(6),
+    .admin-content .admin-products-table td:nth-child(6) { width: 7%; }
+    .admin-content .admin-products-table th:nth-child(7),
+    .admin-content .admin-products-table td:nth-child(7) { width: 8%; }
+    .admin-content .admin-products-table th:nth-child(8),
+    .admin-content .admin-products-table td:nth-child(8) { width: 10%; }
+    .admin-content .admin-products-table th:nth-child(9),
+    .admin-content .admin-products-table td:nth-child(9) { width: 16%; }
+    .admin-content .admin-products-table td:nth-child(3) code,
+    .admin-content .admin-products-table td:nth-child(5),
+    .admin-content .admin-products-table td:nth-child(6),
+    .admin-content .admin-products-table td:nth-child(7),
+    .admin-content .admin-products-table td:nth-child(8) {
+        white-space: nowrap !important;
+    }
+    .admin-content .admin-products-table td:nth-child(4) {
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+    }
+    .admin-content .admin-products-table td:nth-child(9) .d-flex {
+        gap: 4px !important;
+        flex-wrap: nowrap !important;
+        justify-content: flex-end !important;
+    }
+    .admin-content .admin-products-table td:nth-child(9) .btn {
+        min-width: 0 !important;
+        padding-left: 7px !important;
+        padding-right: 7px !important;
+    }
+    .admin-content .admin-products-table + * { max-width: 100%; }
+    .admin-content .admin-products-table {
+        overflow: hidden;
+    }
+    .admin-content .admin-products-table thead th,
+    .admin-content .admin-products-table tbody td {
+        padding-left: 7px !important;
+        padding-right: 7px !important;
+    }
+    .admin-content .admin-products-table td:nth-child(4) {
+        overflow-wrap: normal !important;
+        word-break: normal !important;
+    }
+    .admin-content .admin-products-table td:nth-child(9) form { margin: 0 !important; }
+    .admin-content .admin-products-table td:nth-child(9) .btn { white-space: nowrap !important; }
+    .admin-content .admin-products-table td:nth-child(2) img,
+    .admin-content .admin-products-table td:nth-child(2) > div {
+        width: 38px !important;
+        height: 38px !important;
+    }
+    .admin-content .admin-products-table td:nth-child(3) code { font-size: 11px !important; }
+    .admin-content .admin-products-table td:nth-child(5) { font-size: 12px !important; }
+    .admin-content .admin-products-table td:nth-child(9) .btn { font-size: 11.5px !important; }
+    .admin-content .admin-products-table .gz-col-act { white-space: nowrap !important; }
+    .admin-content .admin-products-table-wrap,
+    .admin-content .table-responsive:has(> .admin-products-table) {
+        overflow-x: hidden !important;
+    }
+}
+@media (max-width: 767.98px) {
+    .admin-content .table-responsive:has(> .admin-products-table) {
+        overflow-x: auto !important;
+    }
+    .admin-content .admin-products-table { min-width: 980px !important; }
+}
+
+/* Serial editor pagination: explicit visible centered number rail. */
+.admin-content .gz-serial-pagination {
+    display: block !important;
+    width: 100% !important;
+    margin: 14px auto 0 !important;
+    text-align: center !important;
+    clear: both;
+}
+.admin-content .gz-serial-pagination nav {
+    display: block !important;
+    width: 100% !important;
+    visibility: visible !important;
+}
+.admin-content .gz-serial-pagination .pagination {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    visibility: visible !important;
+}
+.admin-content .gz-serial-pagination .page-item,
+.admin-content .gz-serial-pagination .page-link {
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+.admin-content .gz-serial-pagination .page-link {
+    min-width: 34px !important;
+    min-height: 34px !important;
+    padding: 6px 10px !important;
+    border-radius: 7px !important;
+    font-size: 13px !important;
+}
+.admin-content .gz-serial-pagination .serial-page-summary {
+    display: block;
+    margin-top: 8px;
+    color: #64748b;
+    font-size: 12px;
+    text-align: center;
+}
+/* Admin warranty inline filter + serial pager + compatibility table polish */
+.admin-content .gz-warranty-filterbar{width:100%;margin:0 0 16px!important;padding:12px 14px!important;background:#fff;border:1px solid #e2e8f0;border-radius:var(--gz-block-radius,8px)}
+.admin-content .gz-warranty-filter-grid{display:grid;grid-template-columns:minmax(210px,1.7fr) repeat(3,minmax(135px,1fr)) repeat(2,minmax(132px,.9fr)) auto;align-items:end;gap:10px;min-width:0}
+.admin-content .gz-warranty-filterbar .gz-filter-field{display:flex;flex-direction:column;min-width:0;margin:0}
+.admin-content .gz-warranty-filterbar .form-label{margin:0 0 4px!important;color:#64748b;font-size:11.5px;font-weight:600;line-height:1.25}
+.admin-content .gz-warranty-filterbar .form-control,.admin-content .gz-warranty-filterbar .form-select{width:100%;min-width:0;height:32px;min-height:32px;padding:4px 9px;border:1px solid #e2e8f0;border-radius:7px;background-color:#fff;color:#334155;font-size:12.5px;line-height:1.2;box-shadow:none}
+.admin-content .gz-warranty-filterbar .form-select{padding-right:30px}
+.admin-content .gz-warranty-filterbar .form-control:focus,.admin-content .gz-warranty-filterbar .form-select:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.admin-content .gz-warranty-filterbar .gz-filter-actions{display:flex;align-items:flex-end;gap:6px;white-space:nowrap}
+.admin-content .gz-warranty-filterbar .gz-filter-actions .btn{display:inline-flex;align-items:center;justify-content:center;height:32px;min-height:32px;padding:0 12px;border-radius:7px;font-size:12px;font-weight:600}
+.admin-content .gz-warranty-filterbar .gz-filter-actions .btn-primary{background:#2563eb;border-color:#2563eb}
+.admin-content .gz-warranty-filterbar .gz-filter-actions .gz-filter-reset{width:32px;min-width:32px;padding:0;background:#fff;border:1px solid #cbd5e1;color:#475569}
+.admin-content .gz-serial-pagination .page-link{color:#2563eb;border-color:#dbe3ef;background:#fff}
+.admin-content .gz-serial-pagination .page-item.active .page-link{color:#fff!important;background:#2563eb!important;border-color:#2563eb!important}
+.admin-content .gz-serial-pagination .page-item.disabled .page-link{color:#94a3b8;background:#f8fafc}
+.admin-content .gz-serial-pagination .serial-page-summary{font-variant-numeric:tabular-nums}
+.admin-content .gz-compat-tabs .nav-link{border:1px solid #dbe3ef!important;background:#fff!important;color:#475569!important;border-radius:7px!important;padding:8px 13px;font-size:13px;font-weight:600}
+.admin-content .gz-compat-tabs .nav-link.active{color:#fff!important;background:#2563eb!important;border-color:#2563eb!important;box-shadow:0 2px 6px rgba(37,99,235,.16)}
+.admin-content #btnAddRule,.admin-content #btnAddRule.btn-success,.admin-content #btnAddRule.btn-danger{color:#fff!important;background:#2563eb!important;border-color:#2563eb!important}
+.admin-content #btnAddRule:hover{background:#1d4ed8!important;border-color:#1d4ed8!important}
+.admin-content .gz-compat-table{width:100%;min-width:1120px;table-layout:fixed;border-collapse:separate;border-spacing:0}
+.admin-content .gz-compat-table tr,.admin-content .gz-compat-table th,.admin-content .gz-compat-table td{height:auto!important;max-height:none!important;overflow:visible!important}
+.admin-content .gz-compat-table th,.admin-content .gz-compat-table td{padding:10px 12px!important;white-space:normal!important;line-height:1.45!important;vertical-align:middle!important;overflow-wrap:anywhere;word-break:normal}
+.admin-content .gz-compat-table .c-id{width:4%}
+.admin-content .gz-compat-table .c-name{width:12%}
+.admin-content .gz-compat-table .c-scope{width:12%}
+.admin-content .gz-compat-table .c-sev{width:8%}
+.admin-content .gz-compat-table .c-status{width:7%}
+.admin-content .gz-compat-table .c-act{width:9%}
+.admin-content .gz-compat-table.gz-con th:nth-child(3),.admin-content .gz-compat-table.gz-con td:nth-child(3){width:22%}
+.admin-content .gz-compat-table.gz-con th:nth-child(6),.admin-content .gz-compat-table.gz-con td:nth-child(6){width:26%}
+.admin-content .gz-compat-table .gz-condition,.admin-content .gz-compat-table .gz-scope,.admin-content .gz-compat-table .gz-msg{display:table-cell;overflow:visible!important;text-overflow:clip;white-space:normal!important}
+@media(max-width:1399.98px){.admin-content .gz-warranty-filter-grid{grid-template-columns:repeat(4,minmax(140px,1fr))}.admin-content .gz-warranty-filter-grid .warranty-keyword{grid-column:span 2}.admin-content .gz-warranty-filter-grid .gz-filter-actions{grid-column:4;justify-self:end}}
+@media(max-width:767.98px){.admin-content .gz-warranty-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.admin-content .gz-warranty-filter-grid .warranty-keyword{grid-column:1/-1}.admin-content .gz-warranty-filter-grid .gz-filter-actions{grid-column:1/-1;justify-self:start}}
+/* ===== FINAL 15/12: warranty brand/series inline filter + compatibility details ===== */
+.admin-content .gz-warranty-filter-grid{
+    grid-template-columns:minmax(190px,1.55fr) minmax(125px,.9fr) minmax(135px,1fr) minmax(135px,1fr) minmax(140px,1.05fr) minmax(125px,.85fr) minmax(125px,.85fr) auto;
+    align-items:end;
+}
+.admin-content .gz-warranty-filter-grid .warranty-keyword,
+.admin-content .gz-warranty-filter-grid .warranty-brand,
+.admin-content .gz-warranty-filter-grid .warranty-series,
+.admin-content .gz-warranty-filter-grid .warranty-status,
+.admin-content .gz-warranty-filter-grid .warranty-date{grid-column:auto}
+.admin-content .gz-warranty-filterbar .form-select:disabled{background-color:#f1f5f9;color:#94a3b8;cursor:not-allowed;opacity:1}
+.admin-content .gz-compat-pane{height:auto!important;max-height:none!important;overflow-y:visible!important}
+.admin-content .gz-compat-pane table{height:auto!important;max-height:none!important}
+.admin-content .gz-compat-table tr,.admin-content .gz-compat-table th,.admin-content .gz-compat-table td{height:auto!important;max-height:none!important}
+.admin-content .gz-compat-table .gz-compat-clamp{display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;overflow:hidden!important;line-height:1.45!important;white-space:normal!important;overflow-wrap:anywhere;max-width:100%}
+.admin-content .gz-compat-table .c-act{width:190px!important}
+.admin-content .gz-compat-table .btn-view-rule{color:#475569;border-color:#cbd5e1;background:#fff}
+.admin-content .gz-compat-table .btn-view-rule:hover{color:#1d4ed8;border-color:#2563eb;background:#eff6ff}
+.admin-content .gz-rule-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px}
+.admin-content .gz-rule-detail-grid>div{min-width:0;padding:10px 12px;border:1px solid #e2e8f0;border-radius:8px;background:#fff}
+.admin-content .gz-rule-detail-grid>div>span{display:block;margin-bottom:5px;color:#64748b;font-size:11.5px;font-weight:700}
+.admin-content .gz-rule-detail-grid>div>strong{display:block;color:#0f172a;font-size:13px;font-weight:600;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.admin-content .gz-rule-detail-grid .gz-rule-detail-full{grid-column:1/-1}
+.admin-content .gz-rule-detail-grid pre{max-height:260px;overflow:auto;margin:9px 0 0;padding:10px;border-radius:6px;background:#f8fafc;color:#334155;font-size:11.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:1199.98px){.admin-content .gz-warranty-filter-grid{grid-template-columns:repeat(4,minmax(130px,1fr))}.admin-content .gz-warranty-filter-grid .warranty-keyword{grid-column:span 2}.admin-content .gz-warranty-filter-grid .gz-filter-actions{grid-column:4;justify-self:end}}
+@media(max-width:767.98px){.admin-content .gz-warranty-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-content .gz-warranty-filter-grid .warranty-keyword{grid-column:1/-1}.admin-content .gz-warranty-filter-grid .gz-filter-actions{grid-column:1/-1;justify-self:start}.admin-content .gz-rule-detail-grid{grid-template-columns:1fr}.admin-content .gz-rule-detail-grid .gz-rule-detail-full{grid-column:1}}/* Warranty filter shares the page-title row, matching the Admin inline header pattern. */
+.admin-content .gz-inline-header.gz-admin-head{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+.admin-content .gz-inline-header.gz-admin-head>.gz-admin-title{flex:0 0 auto;align-self:flex-start;margin:0;white-space:nowrap}
+.admin-content .gz-inline-header.gz-admin-head>.gz-warranty-filterbar{flex:1 1 900px;width:auto;max-width:100%;min-width:0;margin:0 0 0 auto!important}
+.admin-content .gz-warranty-filterbar .gz-warranty-filter-grid{width:100%}
+.admin-content .gz-serial-pagination{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+.admin-content .gz-serial-pagination nav{width:100%;display:flex;justify-content:center}
+.admin-content .gz-serial-pagination .pagination{justify-content:center;flex-wrap:wrap}
+.admin-content .gz-serial-pagination .serial-page-summary{width:100%;text-align:center;margin:8px auto 0}
+@media(max-width:1199.98px){.admin-content .gz-inline-header.gz-admin-head>.gz-warranty-filterbar{flex-basis:100%;margin-left:0!important}}/* Compact warranty filter columns so the complete bar fits beside its title on desktop. */
+@media(min-width:1200px){.admin-content .gz-warranty-filter-grid{grid-template-columns:minmax(150px,1.45fr) minmax(100px,.85fr) minmax(110px,.95fr) minmax(110px,.95fr) minmax(120px,1fr) minmax(100px,.8fr) minmax(100px,.8fr) auto;gap:8px}}
+
+/* ===== GearZone Admin: icon actions, logo frame, order S/N, serial pager (Dec 15 2026) ===== */
+.gz-po-actions{display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;gap:6px}
+.gz-icon-btn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#334155;font-size:13px;line-height:1;text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.gz-icon-btn:hover{background:#f1f5f9;color:#0f172a;border-color:#94a3b8}
+.gz-icon-btn-primary{color:#2563eb;border-color:#93c5fd}
+.gz-icon-btn-primary:hover{background:#eff6ff;color:#1d4ed8;border-color:#2563eb}
+.gz-icon-btn-warning{color:#b45309;border-color:#fcd34d}
+.gz-icon-btn-warning:hover{background:#fffbeb;color:#92400e;border-color:#f59e0b}
+.gz-icon-btn-danger{color:#dc2626;border-color:#fca5a5}
+.gz-icon-btn-danger:hover{background:#fef2f2;color:#b91c1c;border-color:#dc2626}
+
+.gz-logo-frame{display:inline-flex;align-items:center;justify-content:center;width:88px;height:44px;padding:4px 8px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;overflow:hidden}
+.gz-logo-frame img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+
+.gz-order-sn-cell{min-width:220px}
+.gz-order-sn-list{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.gz-order-sn{display:inline-block;padding:2px 8px;border-radius:6px;background:#fdf2f8;color:#be185d;font-size:12.5px;white-space:nowrap;word-break:normal}
+.gz-order-sn-edit{display:inline-block;margin-top:6px;color:#2563eb;text-decoration:none}
+.gz-order-sn-edit:hover{text-decoration:underline}
+
+.gz-serial-pagination .serial-page-summary{margin-top:8px;text-align:center;font-size:12px;color:#64748b}
+
+/* ===== GearZone Admin: table fixes + warranty filter row (Dec 15 2026, b) ===== */
+.gz-po-items{width:100%;min-width:980px;table-layout:auto!important}
+.gz-po-items th{white-space:nowrap;font-size:11.5px;vertical-align:middle}
+.gz-po-items td{vertical-align:middle;overflow:visible!important}
+.gz-po-items td:nth-child(2) code{white-space:nowrap}
+.gz-po-items td:nth-child(8),.gz-po-items td:nth-child(9){white-space:nowrap}
+.gz-po-items td.gz-po-lack{white-space:nowrap}
+.gz-po-items .gz-po-lack{line-height:1.5}
+.gz-po-items .gz-po-lack span{display:block}
+.gz-po-items td>.gz-po-actions{display:flex!important;overflow:visible}
+.gz-po-items td:last-child{width:190px;min-width:190px}
+
+.gz-note-2l{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:260px;line-height:1.4}
+
+.gz-inventory-table td:nth-child(2) small{display:block;line-height:1.3}
+.gz-inventory-table td:nth-child(2) .fw-semibold{display:block;line-height:1.35}
+
+.gz-order-sn-list{display:flex!important;overflow:visible}
+
+form.gz-warranty-filterbar{display:block;width:100%;padding:12px 14px;background:#fff;border:1px solid #e2e8f0;border-radius:11px}
+form.gz-warranty-filterbar .gz-warranty-filter-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px 14px!important;align-items:end}
+form.gz-warranty-filterbar .gz-filter-field{min-width:0;width:auto!important;max-width:none!important}
+form.gz-warranty-filterbar .gz-filter-field .form-label{display:block;margin-bottom:3px;font-size:12px;font-weight:600;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+form.gz-warranty-filterbar .form-control,form.gz-warranty-filterbar .form-select{height:34px;min-height:34px;font-size:13px;width:100%}
+form.gz-warranty-filterbar .gz-filter-actions{display:flex;gap:8px;align-items:flex-end;justify-content:flex-start}
+@media(max-width:991px){form.gz-warranty-filterbar .gz-warranty-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:575px){form.gz-warranty-filterbar .gz-warranty-filter-grid{grid-template-columns:1fr!important}}
+/* ===== Admin footer width-only fix (15/12/2026) ===== */
+/* Keep the existing admin flex shell untouched; make only the footer fill the main column. */
+.admin-main > .admin-footer {
+    display: block;
+    flex: 0 0 auto;
+    align-self: stretch;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    margin-top: auto;
+}
+
+
+/* Preserve existing warranty filter-row layout after restoring its wrapper. */
+.gz-warranty-filter-grid { display: contents; }
+
+/* ===== Admin Assembly table: keep service type and note inside their own cell ===== */
+.admin-content .gz-assembly-table {
+    width: 100%;
+    min-width: 1120px;
+    table-layout: fixed;
+}
+.admin-content .gz-assembly-table th:nth-child(3),
+.admin-content .gz-assembly-table td:nth-child(3) {
+    width: 190px;
+    min-width: 190px;
+    max-width: 190px;
+}
+.admin-content .gz-assembly-table .gz-assembly-type-cell {
+    min-width: 0;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    white-space: normal;
+    line-height: 1.4;
+}
+.admin-content .gz-assembly-table .gz-assembly-type-label {
+    display: block;
+    max-width: 100%;
+    font-weight: 500;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+.admin-content .gz-assembly-table .gz-assembly-type-note {
+    display: -webkit-box !important;
+    width: 100%;
+    max-width: 100% !important;
+    min-width: 0;
+    margin-top: 3px;
+    overflow: hidden !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    line-height: 1.35 !important;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+/* Assembly table: note is its own column, not a subtitle under service type. */
+.admin-content .gz-assembly-table {
+    min-width: 1180px;
+    table-layout: auto;
+}
+.admin-content .gz-assembly-table th:nth-child(3),
+.admin-content .gz-assembly-table td:nth-child(3) {
+    width: 150px;
+    min-width: 150px;
+    max-width: 150px;
+}
+.admin-content .gz-assembly-table th:nth-child(4),
+.admin-content .gz-assembly-table td:nth-child(4) {
+    width: 210px;
+    min-width: 210px;
+    max-width: 210px;
+}
+.admin-content .gz-assembly-table .gz-assembly-note-cell {
+    min-width: 0;
+    overflow: hidden;
+    white-space: normal;
+}
+.admin-content .gz-assembly-table .gz-assembly-type-note {
+    margin-top: 0;
+    max-width: 100% !important;
+}
+
+
+/* GearZone catalog result count sits with the availability/sale checkbox row. */
+.gz-product-page .gz-catalog-result{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;margin-left:4px;font-size:11.5px;line-height:1.25;white-space:nowrap}
+.gz-product-page .gz-catalog-result strong{color:#334155;font-weight:700}
+@media(max-width:767.98px){.gz-product-page .gz-catalog-result{white-space:normal;flex-basis:100%;margin:2px 0 0}}
+
+/* PC recommendation banner: reuse the Build PC hero's right-aligned action layout. */
+body .gz-build-hero .gz-build-hero-copy h1.gz-page-title{color:#fff!important;font-size:20px!important;line-height:1.25!important}
+.gz-page-auto .gz-build-hero .gz-build-consult{margin-left:auto}
+
+
+/* Product catalog: keep stock/sale checkboxes and result summary on one shared baseline. */
+.gz-product-page .gz-catalog-filter>.gz-catalog-flags{
+    display:flex!important;
+    flex:0 0 auto!important;
+    flex-direction:row!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    flex-wrap:nowrap!important;
+    gap:12px!important;
+    width:auto!important;
+    max-width:none!important;
+    min-width:0!important;
+    padding:0!important;
+}
+.gz-product-page .gz-catalog-flags .form-check{
+    display:inline-flex!important;
+    flex:0 0 auto;
+    align-items:center!important;
+    min-height:32px;
+    margin:0!important;
+    white-space:nowrap;
+}
+.gz-product-page .gz-catalog-flags .form-check-input{flex:0 0 auto;margin-top:0!important}
+.gz-product-page .gz-catalog-flags .form-check-label{margin:0!important;line-height:1.2!important;white-space:nowrap}
+.gz-product-page .gz-catalog-flags .gz-catalog-result{
+    display:inline-flex!important;
+    flex:0 0 auto!important;
+    align-items:center!important;
+    align-self:center!important;
+    margin:0!important;
+    line-height:1.2!important;
+    white-space:nowrap!important;
+}
+@media(max-width:767.98px){
+    .gz-product-page .gz-catalog-filter>.gz-catalog-flags{flex-wrap:wrap!important;row-gap:4px!important}
+    .gz-product-page .gz-catalog-flags .gz-catalog-result{flex-basis:100%!important}
+}

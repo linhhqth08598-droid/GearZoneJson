@@ -28,8 +28,8 @@
 </c:choose>
 
 <div class="container-fluid">
-    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-        <h3 class="fw-bold mb-0"><i class="fas fa-tools text-primary me-2"></i>${tTitle} #${a.assemblyId}
+    <div class="gz-admin-head d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h3 class="gz-admin-title fw-bold mb-0"><i class="fas fa-tools text-primary me-2"></i>${tTitle} #${a.assemblyId}
             <span class="badge ${a.status == 'CANCELLED' ? 'bg-danger' : 'bg-info text-dark'} fs-6 ms-2"><c:choose><c:when test="${a.status == 'SCHEDULED'}">Chờ xác nhận lịch</c:when><c:when test="${a.status == 'CONFIRMED'}">Đã xác nhận lịch</c:when><c:when test="${a.status == 'IN_PROGRESS'}">Đang thực hiện</c:when><c:when test="${a.status == 'TESTING'}">Đang kiểm tra</c:when><c:when test="${a.status == 'COMPLETED'}">Hoàn tất</c:when><c:when test="${a.status == 'HANDED_OVER'}">Đã bàn giao</c:when><c:when test="${a.status == 'CANCELLED'}">Đã hủy</c:when><c:otherwise>Khác</c:otherwise></c:choose></span></h3>
         <a href="${pageContext.request.contextPath}/admin/assembly" class="btn btn-outline-secondary">Quay lại danh sách</a>
     </div>

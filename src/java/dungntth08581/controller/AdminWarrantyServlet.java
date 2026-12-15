@@ -131,10 +131,13 @@ public class AdminWarrantyServlet extends HttpServlet {
         String keyword=req.getParameter("keyword");
         Integer categoryFilter=parsePositive(req.getParameter("categoryId"));
         Integer brandFilter=parsePositive(req.getParameter("brandId"));
+        Integer seriesFilter=parsePositive(req.getParameter("seriesId"));
         java.time.LocalDate from=parseLocalDate(req.getParameter("fromDate"));
         java.time.LocalDate to=parseLocalDate(req.getParameter("toDate"));
-        claims.removeIf(row -> !matchesWarrantyFilters(row,keyword,categoryFilter,brandFilter,from,to,true,status));
-        issued.removeIf(row -> !matchesWarrantyFilters(row,keyword,categoryFilter,brandFilter,from,to,false,status));
+        applyWarrantySeriesIds(claims);
+        applyWarrantySeriesIds(issued);
+        claims.removeIf(row -> !matchesWarrantyFilters(row,keyword,categoryFilter,brandFilter,seriesFilter,from,to,true,status));
+        issued.removeIf(row -> !matchesWarrantyFilters(row,keyword,categoryFilter,brandFilter,seriesFilter,from,to,false,status));
         PaginationUtil issuedPagination=new PaginationUtil(req.getParameter("issuedPage"),15,issued.size());
         PaginationUtil claimsPagination=new PaginationUtil(req.getParameter("claimsPage"),15,claims.size());
         req.setAttribute("issuedPagination",issuedPagination);
@@ -146,13 +149,17 @@ public class AdminWarrantyServlet extends HttpServlet {
         req.setAttribute("keyword",keyword==null?"":keyword);
         req.setAttribute("categoryFilter",categoryFilter);
         req.setAttribute("brandFilter",brandFilter);
+        req.setAttribute("seriesFilter",seriesFilter);
+        List<fourSome.model.ProductSeries> warrantySeries = new khanhnb08894.service.CatalogService().getAllSeries();
+        warrantySeries.removeIf(item -> !"ACTIVE".equalsIgnoreCase(item.getStatus()));
+        req.setAttribute("seriesList",warrantySeries);
         req.setAttribute("fromDate",req.getParameter("fromDate"));
         req.setAttribute("toDate",req.getParameter("toDate"));
         req.setAttribute("status", status == null ? "" : status);
         req.setAttribute("activeTab", "claims".equals(req.getParameter("tab")) ? "claims" : "issued");
         req.setAttribute("restoreScrollY", req.getParameter("scrollY"));
         req.setAttribute("categories", loadCategories());
-        req.setAttribute("brands", warrantyService.getBrandWarrantyPolicies());
+        req.setAttribute("brands", new khanhnb08894.dao.BrandsDAO().getAll());
         req.getRequestDispatcher("/views/dungntth08581/admin/warranties.jsp").forward(req, resp);
     }
 
@@ -246,10 +253,11 @@ public class AdminWarrantyServlet extends HttpServlet {
     }
 
     private static boolean matchesWarrantyFilters(HashMap<String,Object> row,String keyword,Integer categoryId,
-            Integer brandId,java.time.LocalDate from,java.time.LocalDate to,boolean claim,String status) {
+            Integer brandId,Integer seriesId,java.time.LocalDate from,java.time.LocalDate to,boolean claim,String status) {
         if(status!=null&&!status.isBlank()&&!status.equalsIgnoreCase(String.valueOf(row.get("status"))))return false;
         if(categoryId!=null&&!categoryId.equals(row.get("categoryId")))return false;
         if(brandId!=null&&!brandId.equals(row.get("brandId")))return false;
+        if(seriesId!=null&&!seriesId.equals(row.get("seriesId")))return false;
         if(keyword!=null&&!keyword.isBlank()){
             String q=keyword.trim().toLowerCase(java.util.Locale.ROOT);
             String hay=String.valueOf(row.get("warrantyCode"))+" "+String.valueOf(row.get("serialNumber"))+" "+
@@ -268,7 +276,7 @@ public class AdminWarrantyServlet extends HttpServlet {
 
     private String buildWarrantyFilterUrl(HttpServletRequest req,String tab) {
         StringBuilder url=new StringBuilder(req.getContextPath()).append("/admin/warranty?tab=").append(tab);
-        for(String key:new String[]{"keyword","categoryId","brandId","status","fromDate","toDate"}){
+        for(String key:new String[]{"keyword","categoryId","brandId","seriesId","status","fromDate","toDate"}){
             String value=req.getParameter(key);
             if(value!=null&&!value.isBlank())url.append("&").append(key).append("=")
                     .append(java.net.URLEncoder.encode(value,java.nio.charset.StandardCharsets.UTF_8));
@@ -276,6 +284,25 @@ public class AdminWarrantyServlet extends HttpServlet {
         return url.toString();
     }
 
+    private static void applyWarrantySeriesIds(List<HashMap<String,Object>> rows) {
+        java.util.Map<String,Integer> seriesByProductCode = new java.util.HashMap<>();
+        try {
+            for (JsonElement element : JsonTableAccess.rows("parts")) {
+                if (!element.isJsonObject()) continue;
+                JsonObject part = element.getAsJsonObject();
+                if (!part.has("product_code") || part.get("product_code").isJsonNull()
+                        || !part.has("series_id") || part.get("series_id").isJsonNull()) continue;
+                seriesByProductCode.put(part.get("product_code").getAsString(),
+                        part.get("series_id").getAsInt());
+            }
+            for (HashMap<String,Object> row : rows) {
+                Integer seriesId = seriesByProductCode.get(String.valueOf(row.get("productCode")));
+                row.put("seriesId", seriesId);
+            }
+        } catch (Exception ex) {
+            System.err.println("[AdminWarrantyServlet] Cannot map warranty product series: " + ex.getMessage());
+        }
+    }
     private List<HashMap<String,Object>> loadCategories() {
         List<HashMap<String,Object>> list=new ArrayList<>();
         try {

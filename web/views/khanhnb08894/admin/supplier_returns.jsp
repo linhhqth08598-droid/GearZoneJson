@@ -5,8 +5,8 @@
 <jsp:include page="/views/components/admin_header.jsp" />
 <jsp:include page="/views/components/admin_sidebar.jsp" />
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-    <h1 class="h2 mb-0"><i class="fas fa-undo me-2 text-danger"></i>Quản lý Trả hàng Nhà Cung Cấp</h1>
+<div class="gz-admin-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <h1 class="gz-admin-title h2 mb-0"><i class="fas fa-undo me-2 text-danger"></i>Quản lý Trả hàng Nhà Cung Cấp</h1>
     <div>
         <a href="${pageContext.request.contextPath}/admin/purchases" class="btn btn-outline-primary me-2">
             <i class="fas fa-dolly me-1"></i> Đơn Nhập Hàng
@@ -44,7 +44,7 @@
 </style>
 <div class="card shadow-sm border-0 rounded-4 mb-3">
     <div class="card-body p-4">
-        <form method="GET" action="${pageContext.request.contextPath}/admin/supplier-returns" class="gz-filterbar supplier-return-filters">
+        <form method="GET" action="${pageContext.request.contextPath}/admin/supplier-returns" class="gz-flatsearch gz-filterbar supplier-return-filters">
             <div class="filter-field">
                 <label class="form-label fw-semibold" for="returnKeyword">Tìm kiếm</label>
                 <input id="returnKeyword" type="search" name="keyword" class="form-control"

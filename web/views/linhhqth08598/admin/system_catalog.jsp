@@ -4,9 +4,9 @@
 <jsp:include page="/views/components/admin_header.jsp" />
 <jsp:include page="/views/components/admin_sidebar.jsp" />
 
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+<div class="gz-admin-head d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
     <div>
-        <h1 class="h2 mb-3"><i class="fas fa-cogs me-2"></i>Danh mục hệ thống</h1>
+        <h1 class="gz-admin-title h2 mb-3"><i class="fas fa-cogs me-2"></i>Danh mục hệ thống</h1>
         <ul class="nav nav-tabs">
             <li class="nav-item">
                 <a class="nav-link ${currentType == 'chipset' ? 'active fw-bold' : ''}" href="${pageContext.request.contextPath}/admin/system-catalog?type=chipset">Chipset Mainboard</a>

@@ -39,7 +39,7 @@
 <div class="pcard-price-line">
  <span class="pcard-price"><fmt:formatNumber value="${effectivePrice}" pattern="#,##0"/> &#8363;</span>
  <div class="gz-card-offers">
-   <c:if test="${not empty p.basePrice and p.basePrice > effectivePrice}"><c:choose><c:when test="${promoTypeByPart[p.partId] == 'COUPON'}"><span class="gz-offer-badge gz-offer-coupon" title="Gi&#225; &#432;&#7899;c t&#237;nh khi nh&#7853;p m&#227; ${promoCodeByPart[p.partId]} t&#7841;i b&#432;&#7899;c thanh to&#225;n">M&#227; &middot; -<c:out value="${cardDiscountPercentByPart[p.partId]}"/>%</span></c:when><c:otherwise><span class="gz-offer-badge gz-offer-promo" title="Khuy&#7871;n m&#227;i t&#7921; &#273;&#7897;ng &#273;&#227; &#225;p d&#7909;ng">Khuy&#7871;n m&#227;i &middot; -<c:out value="${cardDiscountPercentByPart[p.partId]}"/>%</span></c:otherwise></c:choose></c:if>
+   <c:if test="${not empty p.basePrice and p.basePrice > effectivePrice}"><c:choose><c:when test="${promoTypeByPart[p.partId] == 'COUPON'}"><span class="gz-offer-badge gz-offer-coupon" title="Gi&#225; &#432;&#7899;c t&#237;nh khi nh&#7853;p m&#227; ${promoCodeByPart[p.partId]} t&#7841;i b&#432;&#7899;c thanh to&#225;n">M&#227; -<c:out value="${cardDiscountPercentByPart[p.partId]}"/>%</span></c:when><c:otherwise><span class="gz-offer-badge gz-offer-promo" title="Khuy&#7871;n m&#227;i t&#7921; &#273;&#7897;ng &#273;&#227; &#225;p d&#7909;ng">Khuy&#7871;n m&#227;i -<c:out value="${cardDiscountPercentByPart[p.partId]}"/>%</span></c:otherwise></c:choose></c:if>
 
  </div>
 </div>

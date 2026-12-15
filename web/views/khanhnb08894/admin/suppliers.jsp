@@ -5,8 +5,8 @@
 <jsp:include page="/views/components/admin_header.jsp" />
 <jsp:include page="/views/components/admin_sidebar.jsp" />
 
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-    <h1 class="h2"><i class="fas fa-handshake me-2"></i>Quản lý Nhà Cung Cấp</h1>
+<div class="gz-admin-head d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="gz-admin-title h2"><i class="fas fa-handshake me-2"></i>Quản lý Nhà Cung Cấp</h1>
     <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSupplierModal">
         <i class="fas fa-plus me-1"></i> Thêm Nhà Cung Cấp
     </button>
@@ -29,7 +29,7 @@
 
 <div class="card shadow-sm border-0 rounded-4 mb-3">
     <div class="card-body p-3">
-        <form action="${pageContext.request.contextPath}/admin/suppliers" method="GET" class="gz-filterbar gz-admin-filterbar mb-0">
+        <form action="${pageContext.request.contextPath}/admin/suppliers" method="GET" class="gz-flatsearch gz-filterbar gz-admin-filterbar mb-0">
             <div class="gz-filter-field gz-filter-search">
                 <label class="form-label small fw-semibold mb-1" for="supplierKeyword">T&#236;m ki&#7871;m</label>
                 <input id="supplierKeyword" type="search" name="keyword" value="<c:out value='${paramKeyword}'/>" class="form-control form-control-sm" placeholder="T&#234;n nh&#224; cung c&#7845;p, S&#272;T, Email...">

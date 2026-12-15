@@ -4,14 +4,14 @@
 <%@ taglib uri="jakarta.tags.functions" prefix="fn" %>
 <jsp:include page="/views/components/admin_header.jsp" />
 <jsp:include page="/views/components/admin_sidebar.jsp" />
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-    <div><h1 class="h2 mb-1"><i class="fas fa-fire me-2 text-danger"></i>Chi tiết sản phẩm bán chạy</h1><div class="text-muted small">Thống kê số lượng bán thực tế sau khi trừ số lượng đã hoàn tiền.</div></div>
+<div class="gz-admin-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div><h1 class="gz-admin-title h2 mb-1"><i class="fas fa-fire me-2 text-danger"></i>Chi tiết sản phẩm bán chạy</h1><div class="text-muted small">Thống kê số lượng bán thực tế sau khi trừ số lượng đã hoàn tiền.</div></div>
     <c:url var="topSellingExportUrl" value="/admin/export-report"><c:param name="type" value="top_selling"/><c:param name="from" value="${from}"/><c:param name="to" value="${to}"/><c:param name="categoryId" value="${categoryIdFilter}"/><c:param name="brandId" value="${brandIdFilter}"/><c:param name="partId" value="${partIdFilter}"/><c:param name="promotionId" value="${promotionIdFilter}"/><c:param name="couponId" value="${couponIdFilter}"/><c:param name="comboId" value="${comboIdFilter}"/><c:param name="q" value="${q}"/></c:url>
     <a class="btn btn-success" href="${topSellingExportUrl}"><i class="fas fa-file-excel me-1"></i>Xuất XLSX theo bộ lọc</a>
 </div>
 <c:if test="${not empty error}"><div class="alert alert-danger"><c:out value="${error}"/></div></c:if>
 <div class="card border-0 shadow-sm rounded-4 mb-3"><div class="card-body p-3">
-    <form method="GET" action="${pageContext.request.contextPath}/admin/top-selling" class="gz-filterbar row g-2 align-items-end">
+    <form method="GET" action="${pageContext.request.contextPath}/admin/top-selling" class="gz-flatsearch gz-filterbar row g-2 align-items-end">
         <div class="col-lg-3 col-md-6"><label class="form-label small">Tìm SKU / tên linh kiện</label><input name="q" class="form-control" value="<c:out value='${q}'/>" placeholder="Ví dụ: RTX 5070 / CPU-R7..."></div>
         <div class="col-lg-2 col-md-6"><label class="form-label small">Danh mục</label><select name="categoryId" class="form-select"><option value="0">Tất cả danh mục</option><c:forEach var="c" items="${categories}"><option value="${c.categoryId}" ${categoryIdFilter == c.categoryId ? 'selected' : ''}><c:out value="${c.categoryName}"/></option></c:forEach></select></div>
         <div class="col-lg-2 col-md-6"><label class="form-label small">Thương hiệu</label><select name="brandId" class="form-select"><option value="0">Tất cả thương hiệu</option><c:forEach var="b" items="${brands}"><option value="${b.brandId}" ${brandIdFilter == b.brandId ? 'selected' : ''}><c:out value="${b.brandName}"/></option></c:forEach></select></div>

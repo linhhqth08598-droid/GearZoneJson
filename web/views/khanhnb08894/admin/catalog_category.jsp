@@ -4,9 +4,9 @@
 <jsp:include page="/views/components/admin_header.jsp" />
 <jsp:include page="/views/components/admin_sidebar.jsp" />
 
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+<div class="gz-admin-head d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
     <div>
-        <h1 class="h2 mb-3"><i class="fas fa-list-alt me-2"></i>Quản lý Danh mục</h1>
+        <h1 class="gz-admin-title h2 mb-3"><i class="fas fa-list-alt me-2"></i>Quản lý Danh mục</h1>
         <ul class="nav nav-tabs">
             <li class="nav-item">
                 <a class="nav-link ${param.type == 'brand' || empty param.type ? 'active fw-bold' : ''}" 

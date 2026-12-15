@@ -23,7 +23,7 @@
 </c:if>
 <div class="card border-0 shadow-sm rounded-4 mb-3">
     <div class="card-body p-3">
-        <form method="get" action="${pageContext.request.contextPath}/assembly" class="gz-filterbar row g-2 align-items-end">
+        <form method="get" action="${pageContext.request.contextPath}/assembly" class="gz-flatsearch gz-flat-red gz-filterbar row g-2 align-items-end">
             <div class="col-12 col-md-4 col-xl-5">
                 <label class="form-label small fw-semibold" for="assemblyKeyword">Tìm kiếm đơn lắp ráp</label>
                 <input id="assemblyKeyword" type="search" name="keyword" class="form-control"

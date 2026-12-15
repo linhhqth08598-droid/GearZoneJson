@@ -7,7 +7,7 @@
 <jsp:include page="/views/components/admin_sidebar.jsp" />
 
 <div class="container-fluid">
-    <h3 class="fw-bold mb-3"><i class="fas fa-truck text-primary me-2"></i>Phương thức vận chuyển</h3>
+    <h3 class="gz-admin-title gz-admin-solo fw-bold mb-3"><i class="fas fa-truck text-primary me-2"></i>Phương thức vận chuyển</h3>
 
     <c:if test="${not empty sessionScope.message}">
         <div class="alert alert-success alert-dismissible fade show"><c:out value="${sessionScope.message}"/><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>

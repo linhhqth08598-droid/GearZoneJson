@@ -4,8 +4,8 @@
 <jsp:include page="/views/components/admin_header.jsp" />
 <jsp:include page="/views/components/admin_sidebar.jsp" />
 
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-    <h1 class="h2"><i class="fas fa-microchip me-2"></i>Quản lý Socket CPU</h1>
+<div class="gz-admin-head d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="gz-admin-title h2"><i class="fas fa-microchip me-2"></i>Quản lý Socket CPU</h1>
     <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSocketModal">
         <i class="fas fa-plus me-1"></i> Thêm Socket
     </button>

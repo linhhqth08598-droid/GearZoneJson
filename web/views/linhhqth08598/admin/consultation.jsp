@@ -5,29 +5,26 @@
 <jsp:include page="/views/components/admin_header.jsp" />
 <jsp:include page="/views/components/admin_sidebar.jsp" />
 <link rel="stylesheet" href="${pageContext.request.contextPath}/views/components/css/consultation-chat.css?v=20261211-layer-fix">
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-3 pb-3 mb-3 border-bottom">
- <div><h1 class="h2 mb-1"><i class="fas fa-comments me-2 text-primary"></i>Tư vấn trực tiếp</h1><div class="text-muted small">Trao đổi tư vấn cấu hình, nâng cấp PC và linh kiện. Khiếu nại / hỗ trợ kỹ thuật nằm ở mục Hỗ trợ khách hàng.</div></div>
+<div class="gz-admin-head d-flex justify-content-between align-items-center flex-wrap gap-2 pt-3 pb-3 mb-3 border-bottom">
+ <div><h1 class="gz-admin-title h2 mb-1"><i class="fas fa-comments me-2 text-primary"></i>Tư vấn trực tiếp</h1><div class="text-muted small">Trao đổi tư vấn cấu hình, nâng cấp PC và linh kiện. Khiếu nại / hỗ trợ kỹ thuật nằm ở mục Hỗ trợ khách hàng.</div></div>
  <a href="${pageContext.request.contextPath}/admin/support" class="btn btn-outline-secondary"><i class="fas fa-headset me-1"></i>Hỗ trợ khách hàng</a>
 </div>
 <c:if test="${not empty sessionScope.message}"><div class="alert alert-success alert-dismissible fade show"><c:out value="${sessionScope.message}"/><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div><c:remove var="message" scope="session"/></c:if>
 <c:if test="${not empty sessionScope.error}"><div class="alert alert-danger alert-dismissible fade show"><c:out value="${sessionScope.error}"/><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div><c:remove var="error" scope="session"/></c:if>
 <div class="card border-0 shadow-sm rounded-4"><div class="card-body p-3 p-md-4">
  <div class="d-flex justify-content-between align-items-center mb-3"><h5 class="fw-bold mb-0">Cuộc trò chuyện tư vấn</h5><span class="badge bg-primary">${fn:length(ticketsList)} cuộc trò chuyện</span></div>
- <form id="consultationFilter" class="gz-filterbar gz-admin-filterbar mb-3" onsubmit="return false">
+ <form id="consultationFilter" class="gz-flatsearch gz-filterbar gz-admin-filterbar mb-3" onsubmit="return false">
  <div class="gz-filter-field gz-filter-search"><label class="form-label small fw-semibold mb-1" for="consultationKeyword">Tìm kiếm</label><input id="consultationKeyword" type="search" class="form-control form-control-sm" placeholder="Mã ticket, khách hàng, nội dung..."></div>
- <div class="gz-filter-field"><label class="form-label small fw-semibold mb-1" for="consultationStatus">Trạng thái</label><select id="consultationStatus" class="form-select form-select-sm"><option value="">Tất cả</option><option value="OPEN">Mở</option><option value="IN_PROGRESS">Đang xử lý</option><option value="CLOSED">Đã đóng</option></select></div>
  <div class="gz-filter-actions"><button type="button" id="consultationApply" class="btn btn-sm btn-primary"><i class="fas fa-filter me-1"></i>Lọc</button><button type="reset" id="consultationReset" class="btn btn-sm btn-outline-secondary" title="Làm mới"><i class="fas fa-undo"></i></button></div>
- <span id="consultationFilterCount" class="small text-muted text-nowrap"></span>
-</form><div class="table-responsive"><table class="table table-hover align-middle"><thead class="table-light"><tr><th>Mã ticket</th><th>Khách hàng</th><th>Nội dung</th><th>Trạng thái</th><th>Ngày tạo</th><th></th></tr></thead><tbody>
+ </form><div class="table-responsive"><table class="table table-hover align-middle"><thead class="table-light"><tr><th>Mã ticket</th><th>Khách hàng</th><th>Nội dung</th><th>Ngày tạo</th><th></th></tr></thead><tbody>
  <c:forEach var="t" items="${ticketsList}"><tr>
  <td class="fw-semibold">#<c:out value="${t.ticketCode}"/></td>
  <td><strong><c:out value="${ticketCustomerNames[t.userId]}" default="Khách hàng"/></strong></td>
  <td style="min-width:220px;max-width:340px"><span class="d-block text-truncate" title="<c:out value='${ticketInitialCustomerMessages[t.ticketId]}'/>"><c:out value="${ticketInitialCustomerMessages[t.ticketId]}"/></span></td>
- <td><span class="badge ${t.status eq 'OPEN' ? 'bg-warning text-dark' : (t.status eq 'IN_PROGRESS' ? 'bg-primary' : 'bg-secondary')}">${t.status}</span></td>
  <td><fmt:formatDate value="${t.createdAt}" pattern="dd/MM/yyyy HH:mm"/></td>
  <td><button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#consultation-${t.ticketId}"><i class="fas fa-comment-dots me-1"></i>Mở chat</button></td>
  </tr></c:forEach>
- <c:if test="${empty ticketsList}"><tr><td colspan="6" class="text-center text-muted py-5">Chưa có cuộc trò chuyện tư vấn nào.</td></tr></c:if>
+ <c:if test="${empty ticketsList}"><tr><td colspan="5" class="text-center text-muted py-5">Chưa có cuộc trò chuyện tư vấn nào.</td></tr></c:if>
  </tbody></table></div>
  <jsp:include page="/views/components/pagination.jsp"><jsp:param name="url" value="/admin/consultation"/></jsp:include>
 </div></div>
@@ -46,7 +43,6 @@
  </div>
  <div class="modal-footer gz-chat-footer">
   <div class="gz-chat-footer-main">
-   <span class="gz-chat-footer-status">Trạng thái: Đang trao đổi</span>
    <c:if test="${canManageConsultation}">
     <c:choose>
      <c:when test="${empty t.assignedStaffId}">
@@ -78,12 +74,10 @@
 (function(){
  const form=document.getElementById('consultationFilter');if(!form)return;
  const rows=Array.from(document.querySelectorAll('.table-responsive table tbody tr')).filter(row=>row.querySelector('button[data-bs-target^="#consultation-"]'));
- const keyword=document.getElementById('consultationKeyword'),status=document.getElementById('consultationStatus'),count=document.getElementById('consultationFilterCount');
- function apply(){
-  const q=(keyword.value||'').trim().toLocaleLowerCase('vi');const st=status.value;let shown=0;
-  rows.forEach(row=>{const text=(row.innerText||'').toLocaleLowerCase('vi');const badge=row.querySelector('td:nth-child(4) .badge');const rowStatus=badge?(badge.textContent||'').trim().toUpperCase():'';const ok=(!q||text.includes(q))&&(!st||rowStatus===st);row.hidden=!ok;if(ok)shown++;});
-  if(count)count.textContent=shown+' / '+rows.length+' ticket';
- }
- form.addEventListener('submit',e=>{e.preventDefault();apply()});keyword.addEventListener('input',apply);status.addEventListener('change',apply);form.addEventListener('reset',()=>setTimeout(apply,0));document.getElementById('consultationApply').addEventListener('click',apply);apply();
+ const keyword=document.getElementById('consultationKeyword');
+ function applyFilter(){const q=(keyword.value||'').trim().toLocaleLowerCase('vi');rows.forEach(row=>{row.hidden=!!q&&!(row.innerText||'').toLocaleLowerCase('vi').includes(q);});}
+ document.getElementById('consultationApply').addEventListener('click',applyFilter);
+ keyword.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyFilter();}});
+ form.addEventListener('reset',()=>setTimeout(applyFilter,0));
 })();
 </script>

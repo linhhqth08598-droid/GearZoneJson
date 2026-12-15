@@ -65,7 +65,7 @@
                                     <a href="${pageContext.request.contextPath}/build-pc?buildId=${col.buildId}" class="text-decoration-none text-dark">
                                         <c:out value="${col.name}"/>
                                     </a>
-                                    <span class="badge ${col.status == 'SAVED' ? 'bg-success' : 'bg-warning text-dark'} ms-1"><c:out value="${col.status}"/></span>
+                                    <c:choose><c:when test="${col.status == 'SAVED'}"><span class="badge bg-success ms-1">Đã lưu</span></c:when><c:otherwise><span class="badge bg-warning text-dark ms-1">Bản nháp</span></c:otherwise></c:choose>
                                 </th>
                             </c:forEach>
                         </tr>

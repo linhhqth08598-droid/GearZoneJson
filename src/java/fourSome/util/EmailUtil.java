@@ -187,6 +187,11 @@ public class EmailUtil {
             System.out.println("[EMAIL - CHƯA CẤU HÌNH] Tới: " + toEmail + " | " + subject);
             return null;
         }
+        // Chuẩn hóa mọi email HTML qua cùng một khung thương hiệu GearZone.
+        // Bỏ qua nếu nội dung đã được bọc để tránh lồng template hai lần.
+        if (html) {
+            content = wrapBrandedEmail(subject, content);
+        }
         long start = System.currentTimeMillis();
         String startTime = LocalDateTime.now().format(TIME_FORMATTER);
         System.out.println("[EMAIL - " + startTime + "] Bắt đầu gửi tới " + toEmail + "...");
@@ -430,20 +435,62 @@ public class EmailUtil {
         sharedTransport = null;
     }
 
+    /**
+     * Khung email HTML dùng chung cho toàn hệ thống: OTP, đơn hàng, khuyến mãi...
+     * Dùng table layout và CSS inline để hiển thị ổn định trên Gmail/Outlook/mobile.
+     */
+    private static String wrapBrandedEmail(String subject, String content) {
+        if (content != null && content.contains("data-gearzone-email")) {
+            return content;
+        }
+        String safeSubject = escapeHtml(subject == null || subject.isBlank()
+                ? "Thông báo từ GearZone" : subject.replace("[GearZone]", "").trim());
+        String safeContent = content == null ? "" : content;
+        return "<!doctype html><html lang='vi'><head><meta charset='UTF-8'>"
+                + "<meta name='viewport' content='width=device-width,initial-scale=1.0'></head>"
+                + "<body style='margin:0;padding:0;background-color:#f4f6f9;font-family:Arial,Helvetica,sans-serif;color:#334155;'>"
+                + "<div style='display:none!important;max-height:0;overflow:hidden;opacity:0;color:transparent;'>"
+                + safeSubject + " - Thông báo chính thức từ GearZone.</div>"
+                + "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='background:#f4f6f9;padding:28px 12px;'>"
+                + "<tr><td align='center'>"
+                + "<table data-gearzone-email='true' role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' "
+                + "style='max-width:560px;background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;'>"
+                + "<tr><td align='center' style='padding:23px 24px 19px;border-bottom:3px solid #ff4757;'>"
+                + "<div style='font-size:25px;line-height:30px;font-weight:800;letter-spacing:1.2px;color:#111827;'>"
+                + "GEAR<span style='color:#ff4757;'>ZONE</span></div>"
+                + "<div style='margin-top:5px;font-size:11px;line-height:16px;font-weight:700;letter-spacing:2px;color:#94a3b8;'>PC &amp; GAMING STORE</div>"
+                + "</td></tr>"
+                + "<tr><td style='padding:27px 30px 30px;'>"
+                + "<h1 style='margin:0 0 20px;font-size:21px;line-height:1.35;font-weight:700;color:#0f172a;'>"
+                + safeSubject + "</h1>"
+                + "<div style='font-size:14px;line-height:1.7;color:#475569;white-space:pre-line;'>" + safeContent + "</div>"
+                + "</td></tr>"
+                + "<tr><td style='padding:18px 24px;background:#f8fafc;border-top:1px solid #e5e7eb;text-align:center;'>"
+                + "<div style='font-size:12px;line-height:1.6;color:#64748b;font-weight:600;'>GearZone - Chuyên linh kiện PC &amp; Phụ kiện Gaming</div>"
+                + "<div style='margin-top:5px;font-size:11px;line-height:1.6;color:#94a3b8;'>Email tự động từ hệ thống GearZone, vui lòng không trả lời trực tiếp.</div>"
+                + "<div style='margin-top:8px;font-size:11px;color:#94a3b8;'>&copy; 2026 GearZone. All rights reserved.</div>"
+                + "</td></tr></table></td></tr></table></body></html>";
+    }
+
     public static void guiMaOTP(String toEmail, String hoTen, String maXacThuc, int soPhutHieuLuc, String tieuDe, String loiNhan) {
         String subject = "[GearZone] " + tieuDe;
-        String body = "<div style='font-family:Segoe UI,Arial,sans-serif;background:#f1f5f9;padding:30px 20px;'>"
-                + "<div style='max-width:500px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;'>"
-                + "<div style='border-bottom:2px solid #ff4757;padding:18px;text-align:center;'><h2 style='margin:0;color:#0f1117;'>GEAR<span style='color:#ff4757;'>ZONE</span></h2></div>"
-                + "<div style='padding:25px 30px;color:#334155;'>"
-                + "<p>Xin chào <b>" + escapeHtml(hoTen) + "</b>,</p>"
-                + "<p>" + escapeHtml(loiNhan) + "</p>"
-                + "<div style='background:#f8fafc;border:1px dashed #cbd5e1;border-radius:6px;padding:15px;text-align:center;margin:20px 0;'>"
-                + "<span style='font-size:32px;font-weight:700;letter-spacing:6px;color:#ff4757;'>" + escapeHtml(maXacThuc) + "</span></div>"
-                + "<p>Mã xác thực này sẽ hết hạn trong vòng <b>" + soPhutHieuLuc + " phút</b>.</p>"
-                + "<p style='font-size:13px;color:#64748b;'>Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email này hoặc liên hệ bộ phận hỗ trợ.</p>"
-                + "</div><div style='background:#f8fafc;border-top:1px solid #e2e8f0;padding:15px;text-align:center;font-size:12px;color:#94a3b8;'>"
-                + "&copy; 2026 GearZone - Chuyên linh kiện PC &amp; Phụ kiện Gaming.<br>Email tự động, vui lòng không trả lời.</div></div></div>";
+        String body = "<p style='margin:0 0 14px;'>Xin chào <strong style='color:#0f172a;'>"
+                + escapeHtml(hoTen) + "</strong>,</p>"
+                + "<p style='margin:0 0 18px;'>" + escapeHtml(loiNhan) + "</p>"
+                + "<div style='margin:22px 0;padding:20px 14px;text-align:center;background:#fff1f2;"
+                + "border:1px dashed #fb7185;border-radius:10px;'>"
+                + "<div style='margin-bottom:8px;font-size:11px;line-height:16px;font-weight:700;"
+                + "letter-spacing:1.5px;color:#be123c;'>MÃ XÁC THỰC CỦA BẠN</div>"
+                + "<div style='font-size:34px;line-height:42px;font-weight:800;letter-spacing:8px;color:#e11d48;'>"
+                + escapeHtml(maXacThuc) + "</div>"
+                + "<div style='margin-top:8px;font-size:12px;color:#9f1239;'>Có hiệu lực trong "
+                + soPhutHieuLuc + " phút</div></div>"
+                + "<p style='margin:0 0 12px;'>Vui lòng nhập mã trên vào trang GearZone để tiếp tục.</p>"
+                + "<div style='margin-top:20px;padding:13px 15px;background:#f8fafc;border-left:3px solid #ff4757;"
+                + "border-radius:6px;font-size:12px;line-height:1.65;color:#64748b;'>"
+                + "<strong style='color:#334155;'>Lưu ý bảo mật:</strong> Không chia sẻ mã này với bất kỳ ai. "
+                + "GearZone không bao giờ yêu cầu bạn cung cấp OTP qua điện thoại hoặc tin nhắn. "
+                + "Nếu bạn không thực hiện yêu cầu này, hãy bỏ qua email.</div>";
         sendAsync(toEmail, subject, body);
     }
 

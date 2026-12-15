@@ -328,10 +328,31 @@ public class AdminPartSerialsServlet extends HttpServlet {
                     + "<th>Số Serial</th><th>Trạng thái</th><th>Ngày nhập kho</th><th>Đơn hàng đã bán</th></tr></thead><tbody>"
                     + (html.length() == 0 ? "<tr><td colspan='5' class='text-center text-muted py-4'>Không có Serial nào.</td></tr>" : html.toString())
                     + "</tbody></table></div>");
-            out.println("<div class='d-flex justify-content-between'><span class='text-muted small'>Tổng " + total + " Serial · Trang " + page + "/" + pages
-                    + "</span><div>" + (page > 1 ? "<a class='btn btn-sm btn-outline-secondary me-1' href='" + base + "&page=" + (page - 1) + "'>Trước</a>" : "")
-                    + (page < pages ? "<a class='btn btn-sm btn-outline-secondary' href='" + base + "&page=" + (page + 1) + "'>Sau</a>" : "")
-                    + "</div></div></div></div></form>");
+            StringBuilder pager = new StringBuilder();
+            pager.append("<div class='gz-serial-pagination'>");
+            if (pages > 1) {
+                pager.append("<nav class='mt-3'><ul class='pagination justify-content-center mb-0'>");
+                pager.append("<li class='page-item").append(page > 1 ? "" : " disabled").append("'><a class='page-link' href='")
+                        .append(base).append("&page=").append(Math.max(1, page - 1)).append("'>&laquo; Trước</a></li>");
+                if (page > 4) {
+                    pager.append("<li class='page-item'><a class='page-link' href='").append(base).append("&page=1'>1</a></li>");
+                    if (page > 5) pager.append("<li class='page-item disabled'><span class='page-link'>…</span></li>");
+                }
+                for (int p = (page > 3 ? page - 2 : 1); p <= Math.min(pages, page + 2); p++) {
+                    pager.append("<li class='page-item").append(p == page ? " active" : "").append("'><a class='page-link' href='")
+                            .append(base).append("&page=").append(p).append("'>").append(p).append("</a></li>");
+                }
+                if (page < pages - 3) {
+                    if (page < pages - 4) pager.append("<li class='page-item disabled'><span class='page-link'>…</span></li>");
+                    pager.append("<li class='page-item'><a class='page-link' href='").append(base).append("&page=").append(pages)
+                            .append("'>").append(pages).append("</a></li>");
+                }
+                pager.append("<li class='page-item").append(page < pages ? "" : " disabled").append("'><a class='page-link' href='")
+                        .append(base).append("&page=").append(Math.min(pages, page + 1)).append("'>Sau &raquo;</a></li>");
+                pager.append("</ul></nav>");
+            }
+            pager.append("<div class='serial-page-summary'>T&#7893;ng ").append(total).append(" Serial &bull; Trang ").append(page).append("/").append(pages).append("</div></div>");
+            out.println(pager + "</div></div></form>");
 
             out.println("<script>(function(){var form=document.getElementById('serialBulkForm');if(!form)return;"
                     + "var all=document.getElementById('serialSelectAll'),count=document.getElementById('serialSelectionCount'),target=document.getElementById('serialTargetStatus');"

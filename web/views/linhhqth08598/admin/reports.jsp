@@ -11,8 +11,8 @@
     .report-menu .group-title { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: #94a3b8; font-weight: 700; padding: .9rem .75rem .25rem; }
 </style>
 
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-    <h1 class="h2 mb-0"><i class="fas fa-chart-bar me-2"></i>Thống kê chi tiết</h1>
+<div class="gz-admin-head d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="gz-admin-title h2 mb-0"><i class="fas fa-chart-bar me-2"></i>Thống kê chi tiết</h1>
     <a href="${pageContext.request.contextPath}/admin/dashboard" class="btn btn-outline-secondary btn-sm">
         <i class="fas fa-arrow-left me-1"></i> Tổng quan
     </a>
@@ -62,7 +62,7 @@
                 </div>
 
                 <c:if test="${showDateFilter}">
-                    <form method="GET" action="${pageContext.request.contextPath}/admin/report" class="gz-filterbar row g-2 align-items-end mb-4">
+                    <form method="GET" action="${pageContext.request.contextPath}/admin/report" class="gz-flatsearch gz-filterbar row g-2 align-items-end mb-4">
                         <input type="hidden" name="type" value="${current.key}">
                         <div class="col-sm-4">
                             <label class="form-label small fw-semibold mb-1">Từ ngày</label>

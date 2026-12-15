@@ -4,8 +4,8 @@
 <jsp:include page="/views/components/admin_header.jsp" />
 <jsp:include page="/views/components/admin_sidebar.jsp" />
 
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-    <h1 class="h2"><i class="fas fa-shield-alt me-2"></i>Phân quyền & Vai trò hệ thống</h1>
+<div class="gz-admin-head d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="gz-admin-title h2"><i class="fas fa-shield-alt me-2"></i>Phân quyền & Vai trò hệ thống</h1>
 </div>
 
 <c:if test="${not empty sessionScope.message}">

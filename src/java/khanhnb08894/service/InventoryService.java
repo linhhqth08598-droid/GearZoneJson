@@ -179,16 +179,42 @@ public class InventoryService {
     }
 
     /** Đối soát tồn vật lý = IN_STOCK + RESERVED + DAMAGED; khả dụng = stock - reserved - damaged. */
+    /** Serial của đơn chưa giao xong: kho vẫn tính là đang giữ (chỉ trừ tồn khi DELIVERED). */
+    private static Set<String> heldSerials(JsonArray orders, JsonArray items) {
+        Set<Integer> open = new HashSet<>();
+        for (JsonElement e : orders) {
+            JsonObject o = e.getAsJsonObject();
+            String s = str(o, "order_status");
+            if (s != null && java.util.Set.of("PENDING", "PENDING_OTP", "PENDING_PAYMENT", "CONFIRMED", "ASSEMBLING", "SHIPPING")
+                    .contains(s.toUpperCase(java.util.Locale.ROOT))) open.add(num(o, "order_id"));
+        }
+        Set<String> held = new HashSet<>();
+        for (JsonElement e : items) {
+            JsonObject item = e.getAsJsonObject();
+            String csv = str(item, "serial_number");
+            if (csv == null || !open.contains(num(item, "order_id"))) continue;
+            for (String sn : csv.split(",")) held.add(sn.trim().toUpperCase(java.util.Locale.ROOT));
+        }
+        return held;
+    }
+
+    private static String effectiveState(JsonObject serial, Set<String> held) {
+        String state = str(serial, "status");
+        String number = str(serial, "serial_number");
+        return "SOLD".equalsIgnoreCase(state) && number != null
+                && held.contains(number.trim().toUpperCase(java.util.Locale.ROOT)) ? "RESERVED" : state;
+    }
+
     public List<Map<String,Object>> getSerialMismatchReport() {
         List<Map<String,Object>> report = new ArrayList<>();
         try {
-            Map<Integer,int[]> serialCounts = new HashMap<>();
+            Map<Integer,int[]> serialCounts = new HashMap<>(); Set<String> held = heldSerials(JsonTableAccess.rows("orders"), JsonTableAccess.rows("order_items"));
             for (JsonElement element : JsonTableAccess.rows("part_serials")) {
                 if (!element.isJsonObject()) continue;
                 JsonObject serial = element.getAsJsonObject();
                 int partId = num(serial, "part_id");
                 int[] counts = serialCounts.computeIfAbsent(partId, k -> new int[3]);
-                String state = str(serial, "status");
+                String state = effectiveState(serial, held);
                 if ("IN_STOCK".equalsIgnoreCase(state)) counts[0]++;
                 else if ("RESERVED".equalsIgnoreCase(state)) counts[1]++;
                 else if ("DAMAGED".equalsIgnoreCase(state) || "DEFECTIVE".equalsIgnoreCase(state)) counts[2]++;
@@ -247,11 +273,11 @@ public class InventoryService {
         try (JsonUnitOfWork uow = JsonUnitOfWork.begin()) {
             JsonArray inventoryRows = uow.table("inventory");
             JsonArray serialRows = uow.table("part_serials");
-            Map<Integer,int[]> counts = new HashMap<>();
+            Map<Integer,int[]> counts = new HashMap<>(); Set<String> held = heldSerials(uow.table("orders"), uow.table("order_items"));
             for (JsonElement element : serialRows) {
                 if (!element.isJsonObject()) continue;
                 JsonObject serial = element.getAsJsonObject();
-                String state = str(serial, "status");
+                String state = effectiveState(serial, held);
                 if ("DEFECTIVE".equalsIgnoreCase(state)) {
                     serial.addProperty("status", "DAMAGED");
                     state = "DAMAGED";
@@ -301,14 +327,14 @@ public class InventoryService {
             int target = Math.max(0, num(inventory, "stock_quantity")
                     - num(inventory, "reserved_quantity") - num(inventory, "damaged_quantity"));
             int inStock = 0, reserved = 0, damaged = 0, nextId = JsonTableAccess.nextId(serialRows, "serial_id");
-            Set<String> existing = new HashSet<>();
+            Set<String> existing = new HashSet<>(); Set<String> held = heldSerials(uow.table("orders"), uow.table("order_items"));
             for (JsonElement element : serialRows) {
                 if (!element.isJsonObject()) continue;
                 JsonObject serial = element.getAsJsonObject();
                 String number = str(serial, "serial_number");
                 if (number != null) existing.add(number.toUpperCase(java.util.Locale.ROOT));
                 if (num(serial, "part_id") != partId) continue;
-                String state = str(serial, "status");
+                String state = effectiveState(serial, held);
                 if ("IN_STOCK".equalsIgnoreCase(state)) inStock++;
                 else if ("RESERVED".equalsIgnoreCase(state)) reserved++;
                 else if ("DAMAGED".equalsIgnoreCase(state) || "DEFECTIVE".equalsIgnoreCase(state)) damaged++;
@@ -377,14 +403,14 @@ public class InventoryService {
             JsonArray serialRows = uow.table("part_serials");
             int inStockCount = 0, reservedCount = 0, damagedCount = 0;
             Map<String, JsonObject> selected = new HashMap<>();
-            Set<String> allSerialNumbers = new HashSet<>();
+            Set<String> allSerialNumbers = new HashSet<>(); Set<String> held = heldSerials(uow.table("orders"), uow.table("order_items"));
             for (JsonElement element : serialRows) {
                 if (!element.isJsonObject()) continue;
                 JsonObject serial = element.getAsJsonObject();
                 String serialNo = str(serial, "serial_number");
                 if (serialNo != null) allSerialNumbers.add(serialNo.toUpperCase(java.util.Locale.ROOT));
                 if (num(serial, "part_id") != partId) continue;
-                String state = str(serial, "status");
+                String state = effectiveState(serial, held);
                 if ("IN_STOCK".equalsIgnoreCase(state)) inStockCount++;
                 if ("RESERVED".equalsIgnoreCase(state)) reservedCount++;
                 if ("DAMAGED".equalsIgnoreCase(state) || "DEFECTIVE".equalsIgnoreCase(state)) damagedCount++;

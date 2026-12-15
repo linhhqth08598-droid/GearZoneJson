@@ -149,7 +149,7 @@ public class AdminPurchaseDetailServlet extends HttpServlet {
             out.println("<h5 class='card-title fw-bold mb-2'>Danh sách linh kiện trong đơn</h5>");
             out.println("<div class='small text-muted mb-3'><b>SL đặt nhập</b>: số lượng đặt mua từ nhà cung cấp. <b>Đã nhận</b>: số lượng thực tế đã về kho và đã nhập Serial. <b>Còn phải nhận</b> = đặt nhập − đã nhận − thiếu − giao sai − hỏng.</div>");
             out.println("<div class='table-responsive'>");
-            out.println("<table class='table table-hover align-middle'>");
+            out.println("<table class='table table-hover align-middle gz-po-items gz-table-row-auto'>");
             out.println("<thead class='table-light'><tr><th>ID</th><th>Mã SKU</th><th>Tên Linh Kiện</th><th title='Số lượng đặt mua từ nhà cung cấp'>SL đặt nhập</th><th title='Số lượng thực tế đã nhận và đã nhập Serial'>Đã nhận (có Serial)</th><th>Còn phải nhận</th><th>Thiếu / Sai / Hỏng</th><th>Đơn Giá</th><th>Thành Tiền</th><th class='text-center'>Thao tác</th></tr></thead>");
             out.println("<tbody>");
             StringBuilder modals = new StringBuilder();
@@ -168,33 +168,33 @@ public class AdminPurchaseDetailServlet extends HttpServlet {
                     out.println("<td>" + item.getImportQuantity() + "</td>");
                     out.println("<td>" + item.getReceivedQuantity() + "</td>");
                     out.println("<td>" + (remaining == 0 ? "<span class='badge bg-success'>Đủ</span>" : "<b>" + remaining + "</b>") + "</td>");
-                    out.println("<td><span class='text-warning'>Thiếu: " + item.getMissingQuantity() + "</span><br><span class='text-info'>Sai: " + item.getWrongItemQuantity() + "</span><br><span class='text-danger'>Hỏng: " + item.getDamagedQuantity() + "</span></td>");
+                    out.println("<td class='gz-po-lack'><span class='text-warning'>Thiếu: " + item.getMissingQuantity() + "</span><span class='text-info'>Sai: " + item.getWrongItemQuantity() + "</span><span class='text-danger'>Hỏng: " + item.getDamagedQuantity() + "</span></td>");
                     out.println("<td class='text-danger'>" + String.format("%,.0f đ", item.getImportUnitPrice()) + "</td>");
                     out.println("<td class='text-danger fw-semibold'>" + String.format("%,.0f đ", thanhTien) + "</td>");
-                    out.println("<td class='text-center gz-po-actions' style='min-width:250px;white-space:nowrap'>");
+                    out.println("<td class='text-center'><div class='gz-po-actions'>");
 
                     if (!locked && !pending) {
-                        out.println("<button type='button' class='btn btn-sm btn-outline-primary me-1' data-bs-toggle='modal' data-bs-target='#serialModal" + item.getPoDetailId() + "'><i class='fas fa-barcode'></i> Nhập Serial</button>");
-                        out.println("<button type='button' class='btn btn-sm btn-outline-warning me-1' data-bs-toggle='modal' data-bs-target='#discrepancyModal" + item.getPoDetailId() + "'><i class='fas fa-clipboard-check'></i> Ghi nhận lệch</button>");
+                        out.println("<button type='button' class='gz-icon-btn gz-icon-btn-primary' title='Nhập Serial' aria-label='Nhập Serial' data-bs-toggle='modal' data-bs-target='#serialModal" + item.getPoDetailId() + "'><i class='fas fa-barcode'></i></button>");
+                        out.println("<button type='button' class='gz-icon-btn gz-icon-btn-warning' title='Ghi nhận lệch' aria-label='Ghi nhận lệch' data-bs-toggle='modal' data-bs-target='#discrepancyModal" + item.getPoDetailId() + "'><i class='fas fa-clipboard-check'></i></button>");
                     }
-                    out.println("<a class='btn btn-sm btn-outline-dark me-1 text-nowrap' title='Xem Serial' href='" + request.getContextPath() + "/admin/part-serials?partId=" + item.getPartId() + "'><i class='fas fa-list'></i> Xem Serial</a>");
+                    out.println("<a class='gz-icon-btn' title='Xem Serial' aria-label='Xem Serial' href='" + request.getContextPath() + "/admin/part-serials?partId=" + item.getPartId() + "'><i class='fas fa-list'></i></a>");
                     // Nút mở modal / form trả hàng: chỉ khi hàng đã vào kho (đơn Đã nhập kho)
                     if (received) {
-                        out.println("<button type='button' class='btn btn-sm btn-outline-danger me-1' data-bs-toggle='modal' data-bs-target='#returnModal" + item.getPoDetailId() + "'><i class='fas fa-undo'></i> Trả hàng</button>");
+                        out.println("<button type='button' class='gz-icon-btn gz-icon-btn-danger' title='Trả hàng' aria-label='Trả hàng' data-bs-toggle='modal' data-bs-target='#returnModal" + item.getPoDetailId() + "'><i class='fas fa-undo'></i></button>");
                     }
 
                     if (!locked) {
                     // Form xóa chi tiết
-                    out.println("<form action='" + request.getContextPath() + "/admin/purchase-detail' method='POST' style='display:inline;'>");
+                    out.println("<form action='" + request.getContextPath() + "/admin/purchase-detail' method='POST' class='m-0 d-inline-flex'>");
                     out.println("<input type='hidden' name='action' value='deleteDetail'>");
                     out.println("<input type='hidden' name='poDetailId' value='" + item.getPoDetailId() + "'>");
                     out.println("<input type='hidden' name='poId' value='" + poId + "'>");
-                    out.println("<button type='submit' class='btn btn-sm btn-outline-secondary' onclick=\"return confirm('Xóa linh kiện này?');\"><i class='fas fa-trash'></i></button>");
+                    out.println("<button type='submit' class='gz-icon-btn gz-icon-btn-danger' title='Xóa linh kiện' aria-label='Xóa linh kiện' onclick=\"return confirm('Xóa linh kiện này?');\"><i class='fas fa-trash'></i></button>");
                     out.println("</form>");
 
                     }
 
-                    out.println("</td>");
+                    out.println("</div></td>");
                     out.println("</tr>");
 
                     // Modal ghi nhận / cập nhật / đặt lại số lượng thiếu / giao sai / hư hỏng
@@ -227,11 +227,14 @@ public class AdminPurchaseDetailServlet extends HttpServlet {
                     modals.append("<button type='button' class='btn-close' data-bs-dismiss='modal'></button></div>").append('\n');
                     modals.append("<div class='modal-body p-4'>").append('\n');
                     modals.append("<p class='text-muted small mb-2'>Mỗi dòng 1 mã Serial. Số lượng thực nhận tự tính bằng số Serial duy nhất hợp lệ; Serial trùng bị từ chối (tối đa " + item.getImportQuantity() + ").</p>").append('\n');
-                    modals.append("<div class='d-flex justify-content-end mb-2'>").append('\n');
-                    modals.append("<button type='button' class='btn btn-sm btn-outline-secondary' onclick='suggestSerialsForModal(" + item.getPoDetailId() + ", " + Math.max(item.getImportQuantity() - item.getReceivedQuantity() - item.getMissingQuantity() - item.getWrongItemQuantity() - item.getDamagedQuantity(), 0) + ", \"" + esc(item.getProductCode()) + "\")'><i class='fas fa-magic me-1'></i>Gợi ý mã Serial</button>").append('\n');
-                    modals.append("</div>").append('\n');
-                    modals.append("<textarea name='serialList' id='serialList" + item.getPoDetailId() + "' autocomplete='off' class='form-control mb-3' rows='6' placeholder='SN20260001&#10;SN20260002'></textarea>").append('\n');
-                    modals.append("<div class='mb-3'><label class='form-label small fw-semibold'>Nhập danh sách Serial từ file CSV/TXT</label><input type='file' class='form-control form-control-sm' accept='.csv,.txt,text/csv,text/plain' onchange='importPoSerialFile(this," + item.getPoDetailId() + ")'><div class='form-text'>Mỗi dòng một Serial; hỗ trợ dấu phẩy/chấm phẩy trong file CSV. Tối đa 1 MB.</div></div>").append('\n');
+                    modals.append("<textarea name='serialList' id='serialList" + item.getPoDetailId() + "' class='d-none' aria-hidden='true' tabindex='-1'></textarea>").append('\n');
+                    modals.append("<div class='gz-serial-editor mb-1' id='serialEditor" + item.getPoDetailId() + "' data-detail-id='" + item.getPoDetailId() + "' role='group' aria-label='Danh sách Serial'>").append('\n');
+                    modals.append("<input type='text' class='gz-serial-chip-edit' id='serialInput" + item.getPoDetailId() + "' autocomplete='off' aria-label='Nhập mã Serial' placeholder='Nhập Serial, nhấn Enter hoặc dấu phẩy để thêm...'></div>").append('\n');
+                    modals.append("<div class='gz-serial-tools mb-2'>").append('\n');
+                    modals.append("<label class='btn btn-sm btn-outline-secondary mb-0' for='serialFile" + item.getPoDetailId() + "'><i class='fas fa-file-import me-1'></i>Nhập CSV/TXT</label>").append('\n');
+                    modals.append("<input type='file' id='serialFile" + item.getPoDetailId() + "' accept='.csv,.txt,text/csv,text/plain' hidden onchange='importPoSerialFile(this," + item.getPoDetailId() + ")'>").append('\n');
+                    modals.append("<span class='small text-muted' id='serialCount" + item.getPoDetailId() + "'>0 Serial</span></div>").append('\n');
+                    modals.append("<div class='form-text mb-3'>Dán nhiều mã Serial theo từng dòng, dấu phẩy hoặc chấm phẩy. Bấm vào tag để chỉnh sửa; nhấn Enter để xác nhận. File CSV/TXT tối đa 1 MB.</div>").append('\n');
                     modals.append("<div class='form-check mb-2'><input class='form-check-input' type='checkbox' name='autoGen' value='1' id='auto" + item.getPoDetailId() + "'><label class='form-check-label' for='auto" + item.getPoDetailId() + "'>Tạo nhanh dải Serial theo khoảng số (bỏ qua ô trên)</label></div>").append('\n');
                     modals.append("<div class='row g-2'><div class='col-12'><label class='form-label small mb-1'>Tiền tố</label><input type='text' name='autoPrefix' id='autoPrefix" + item.getPoDetailId() + "' autocomplete='off' class='form-control' value='SN-2026-' placeholder='Tiền tố'></div>").append('\n');
                     modals.append("<div class='col-6'><label class='form-label small mb-1'>Từ số</label><input type='number' name='autoFrom' id='autoFrom" + item.getPoDetailId() + "' autocomplete='off' class='form-control' min='0' placeholder='VD: 3262 (trống = nối tiếp)'></div>").append('\n');
@@ -273,27 +276,19 @@ public class AdminPurchaseDetailServlet extends HttpServlet {
             out.println(modals.toString());
             if (!locked) {
                 out.println("<script>"
-                        + "function importPoSerialFile(input,detailId){var file=input.files&&input.files[0];if(!file)return;if(file.size>1048576){alert(\'File vượt quá 1 MB.\');input.value=\'\';return;}var reader=new FileReader();reader.onload=function(){var ta=document.getElementById(\'serialList\'+detailId);if(!ta)return;var text=String(reader.result||\'\').replace(/^\\uFEFF/,\'\');var list=text.split(/[,;\\t\\r\\n]+/).map(function(x){return x.trim();}).filter(Boolean);var existing=ta.value.trim();ta.value=(existing?existing+\'\\n\':\'\')+list.join(\'\\n\');input.value=\'\';};reader.onerror=function(){alert(\'Không đọc được file Serial.\');input.value=\'\';};reader.readAsText(file,\'UTF-8\');}"
-                        + "function suggestSerialsForModal(detailId, remaining, sku){"
-                        + "var ta=document.getElementById('serialList'+detailId);"
-                        + "var pf=document.getElementById('autoPrefix'+detailId);"
-                        + "var fr=document.getElementById('autoFrom'+detailId);"
-                        + "var to=document.getElementById('autoTo'+detailId);"
-                        + "var cb=document.getElementById('auto'+detailId);"
-                        + "if(remaining<=0){alert('Dòng này đã hết số lượng còn phải nhận (hoặc đã đối chiếu hết).');return;}"
-                        + "if(ta&&ta.value.trim().length>0){"
-                        + "if(!confirm('Ô nhập Serial đang có dữ liệu. Bạn có muốn ghi đè bằng danh sách gợi ý mới không?'))return;"
-                        + "}"
-                        + "var cnt=Math.min(Math.max(remaining,1),50);"
-                        + "var cleanSku=(sku||'PART').replace(/[^A-Za-z0-9]/g,'').toUpperCase();"
-                        + "var baseSeed=Date.now()%10000;"
-                        + "var prefix=(cleanSku?cleanSku.slice(0,8)+'-':'SN-')+'2026-';"
-                        + "if(pf)pf.value=prefix;"
-                        + "if(fr)fr.value=baseSeed;"
-                        + "if(to)to.value=baseSeed+cnt-1;"
-                        + "if(cb)cb.checked=false;"
-                        + "if(ta){var lines=[];for(var i=0;i<cnt;i++){var n=baseSeed+i;var pad=String(n).padStart(4,'0');lines.push(prefix+pad);}ta.value=lines.join('\\n');}"
-                        + "}"
+                        + "function gzPoSerialEditor(id){var ed=document.getElementById('serialEditor'+id);if(!ed)return null;if(ed._gz)return ed._gz;var input=document.getElementById('serialInput'+id),hidden=document.getElementById('serialList'+id),count=document.getElementById('serialCount'+id),tags=[],editing=-1;"
+                        + "function uniq(l){var s={};return l.map(function(x){return String(x||'').trim();}).filter(function(x){var k=x.toUpperCase();if(!k||s[k])return false;s[k]=1;return true;});}"
+                        + "function sync(){hidden.value=tags.join('\\n');if(count)count.textContent=tags.length+' Serial';}"
+                        + "function render(){Array.prototype.forEach.call(ed.querySelectorAll('.gz-serial-chip'),function(n){n.remove();});tags.forEach(function(v,i){var c=document.createElement('button');c.type='button';c.className='gz-serial-chip';c.textContent=v;c.title='Bấm để sửa Serial này';c.addEventListener('click',function(){if(editing>=0&&input.value.trim())commit();editing=i;input.value=tags[i];input.focus();input.select();});ed.insertBefore(c,input);});sync();}"
+                        + "function commit(){var v=input.value.trim();if(!v)return;if(editing>=0){tags[editing]=v;editing=-1;}else tags.push(v);tags=uniq(tags);input.value='';render();}"
+                        + "function addMany(raw){var vals=String(raw||'').split(/[\\r\\n,;\\t]+/).map(function(v){return v.trim();}).filter(Boolean);if(input.value.trim())commit();tags=uniq(tags.concat(vals));render();}"
+                        + "input.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===','){e.preventDefault();e.stopPropagation();commit();}else if(e.key==='Backspace'&&!input.value&&tags.length){e.preventDefault();input.value=tags.pop();editing=-1;render();}});"
+                        + "input.addEventListener('paste',function(e){var t=(e.clipboardData||window.clipboardData).getData('text');if(/[\\r\\n,;]/.test(t)){e.preventDefault();addMany(t);}});"
+                        + "input.addEventListener('blur',function(){if(input.value.trim())commit();});ed.addEventListener('click',function(e){if(e.target===ed)input.focus();});"
+                        + "var form=ed.closest('form');if(form)form.addEventListener('submit',function(){if(input.value.trim())commit();sync();});"
+                        + "ed._gz={add:addMany};render();return ed._gz;}"
+                        + "function importPoSerialFile(input,id){var f=input.files&&input.files[0];if(!f)return;if(f.size>1048576){alert('File vượt quá 1 MB.');input.value='';return;}var r=new FileReader();r.onload=function(){var e=gzPoSerialEditor(id);if(e)e.add(String(r.result||'').replace(/^\\uFEFF/,''));input.value='';};r.onerror=function(){alert('Không đọc được file Serial.');input.value='';};r.readAsText(f,'UTF-8');}"
+                        + "document.addEventListener('DOMContentLoaded',function(){Array.prototype.forEach.call(document.querySelectorAll('.gz-serial-editor[data-detail-id]'),function(ed){gzPoSerialEditor(ed.getAttribute('data-detail-id'));});});"
                         + "document.addEventListener('DOMContentLoaded',function(){"
                         + "var f=document.getElementById('addDetailForm');if(!f)return;"
                         + "var t=document.getElementById('addPartText'),h=document.getElementById('addPartId'),dl=document.getElementById('partsDatalist'),m={};"

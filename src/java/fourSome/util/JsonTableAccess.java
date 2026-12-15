@@ -10,7 +10,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -101,8 +101,8 @@ public final class JsonTableAccess {
                 catch (Exception ignored) {
                     try { instant = OffsetDateTime.parse(raw).toInstant(); }
                     catch (Exception ignored2) {
-                        try { instant = LocalDateTime.parse(raw).toInstant(ZoneOffset.UTC); }
-                        catch (Exception ignored3) { instant = LocalDate.parse(raw).atStartOfDay().toInstant(ZoneOffset.UTC); }
+                        try { instant = LocalDateTime.parse(raw).atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant(); }
+                        catch (Exception ignored3) { instant = LocalDate.parse(raw).atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant(); }
                     }
                 }
                 if (target == java.sql.Date.class) return new java.sql.Date(instant.toEpochMilli());

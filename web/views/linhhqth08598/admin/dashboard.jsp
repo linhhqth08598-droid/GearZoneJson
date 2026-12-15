@@ -7,8 +7,8 @@
 <jsp:include page="/views/components/admin_sidebar.jsp" />
 
 <!-- NỘI DUNG CHÍNH ĐẶT Ở ĐÂY (Không cần thẻ <main>) -->
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-    <h1 class="h2 mb-0"><i class="fas fa-chart-line me-2"></i>Tổng quan Thống kê</h1>
+<div class="gz-admin-head d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="gz-admin-title h2 mb-0"><i class="fas fa-chart-line me-2"></i>Tổng quan Thống kê</h1>
     <div class="d-flex gap-3 mt-2 mt-md-0">
         <a href="${pageContext.request.contextPath}/admin/export-report?type=revenue&amp;from=${from}&amp;to=${to}&amp;categoryId=${filterCategoryId}&amp;brandId=${filterBrandId}&amp;partId=${filterPartId}&amp;promotionId=${filterPromotionId}&amp;couponId=${filterCouponId}&amp;comboId=${filterComboId}" class="btn btn-success">
             <i class="fas fa-file-excel me-1"></i> Xuất Doanh Thu
@@ -29,7 +29,7 @@
 <!-- Bộ lọc thời gian -->
 <div class="card shadow-sm border-0 rounded-4 mb-4">
     <div class="card-body py-3 px-4">
-        <form id="dashboardFilterForm" method="GET" action="${pageContext.request.contextPath}/admin/dashboard" class="gz-filterbar row g-2 align-items-end">
+        <form id="dashboardFilterForm" method="GET" action="${pageContext.request.contextPath}/admin/dashboard" class="gz-flatsearch gz-filterbar row g-2 align-items-end">
             <div class="col-sm-6 col-lg-2">
                 <label for="filterFrom" class="form-label small fw-semibold mb-1">Từ ngày</label>
                 <input type="date" id="filterFrom" name="from" class="form-control" value="<c:out value='${from}'/>">
@@ -151,27 +151,44 @@
 </div>
 
 <!-- Biểu đồ -->
-<div class="row">
-    <!-- Biểu đồ tròn: Doanh thu theo danh mục -->
-    <div class="col-md-6 mb-4">
+<div class="row gz-dash-row">
+    <div class="col-xl-5 mb-3">
         <div class="card shadow-sm border-0 rounded-4 h-100">
             <div class="card-header bg-white py-3">
                 <h5 class="mb-0 fw-bold text-dark"><i class="fas fa-chart-pie me-2 text-primary"></i>Doanh thu theo Danh mục</h5>
             </div>
-            <div class="card-body p-4">
-                <div style="position:relative; height:340px;"><canvas id="revenueChart"></canvas></div>
+            <div class="card-body p-3">
+                <div class="gz-donut-box"><canvas id="revenueChart"></canvas></div>
             </div>
         </div>
     </div>
 
-    <!-- Biểu đồ cột: Top 5 linh kiện bán chạy -->
-    <div class="col-md-6 mb-4">
+    <div class="col-xl-7 mb-3">
         <div class="card shadow-sm border-0 rounded-4 h-100">
-            <div class="card-header bg-white py-3">
-                <h5 class="mb-0 fw-bold text-dark"><i class="fas fa-chart-bar me-2 text-success"></i>Top 5 Linh kiện Bán chạy</h5>
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold text-dark"><i class="fas fa-fire me-2 text-danger"></i>Top 10 Linh kiện Bán chạy</h5>
+                <a href="${pageContext.request.contextPath}/admin/top-selling?from=${from}&amp;to=${to}&amp;categoryId=${filterCategoryId}&amp;brandId=${filterBrandId}&amp;partId=${filterPartId}&amp;promotionId=${filterPromotionId}&amp;couponId=${filterCouponId}&amp;comboId=${filterComboId}" class="btn btn-sm btn-outline-primary">Xem tất cả</a>
             </div>
-            <div class="card-body p-4">
-                <div style="position:relative; height:340px;"><canvas id="topPartsChart"></canvas></div>
+            <div class="card-body px-3 py-2">
+                <ol class="gz-top-list">
+                    <c:forEach var="topPart" items="${topSellingPartsDetail}" varStatus="st">
+                        <c:if test="${st.first}"><c:set var="topMax" value="${topPart.totalSold}"/></c:if>
+                        <li>
+                            <span class="gz-top-rank">${st.count}</span>
+                            <div class="gz-top-main">
+                                <div class="gz-top-name"><c:out value="${topPart.partName}"/></div>
+                                <div class="gz-top-bar"><span class="gz-bar-${st.index % 5}" style="width:${topMax > 0 ? topPart.totalSold * 100 / topMax : 0}%"></span></div>
+                            </div>
+                            <div class="gz-top-figures">
+                                <div class="fw-bold">${topPart.totalSold} <small class="text-muted fw-normal">đã bán</small></div>
+                                <div class="text-danger fw-semibold"><fmt:formatNumber value="${topPart.revenue}" maxFractionDigits="0" type="number"/> ₫</div>
+                            </div>
+                        </li>
+                    </c:forEach>
+                </ol>
+                <c:if test="${empty topSellingPartsDetail}">
+                    <p class="text-center text-muted py-5 mb-0">Chưa có dữ liệu linh kiện bán ra.</p>
+                </c:if>
             </div>
         </div>
     </div>
@@ -198,49 +215,13 @@
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                    legend: {position: 'bottom', labels: {boxWidth: 12, font: {size: 12}}}
+                    legend: {display: false},
+                    tooltip: {callbacks: {label: function (c) { var sum = c.dataset.data.reduce(function (a, b) { return a + Number(b); }, 0); return ' ' + Number(c.parsed).toLocaleString('vi-VN') + ' \u20ab (' + (sum ? (c.parsed * 100 / sum).toFixed(1) : 0) + '%)'; }}}
                 }
             }
         });
     } else {
         document.getElementById('revenueChart').parentElement.innerHTML = '<p class="text-center text-muted py-5">Chưa có dữ liệu doanh thu.</p>';
-    }
-
-    // 2. Vẽ biểu đồ cột (Top linh kiện)
-    const partLabels = ${partLabels};
-    const partData = ${partData};
-
-    if (partLabels.length > 0) {
-        const barColors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
-        new Chart(document.getElementById('topPartsChart'), {
-            type: 'bar',
-            data: {
-                labels: partLabels,
-                datasets: [{
-                        label: 'Số lượng bán ra',
-                        data: partData,
-                        // mỗi sản phẩm một màu để dễ phân biệt
-                        backgroundColor: partLabels.map((_, i) => barColors[i % barColors.length]),
-                        borderRadius: 5,
-                        barThickness: 26
-                    }]
-            },
-            options: {
-                indexAxis: 'y', // cột nằm ngang -> tên sản phẩm dài vẫn đọc được
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {display: false}, // 1 dataset, nhiều màu -> bỏ chú thích 1 màu gây hiểu nhầm
-                    tooltip: {callbacks: {label: ctx => ' Đã bán: ' + ctx.parsed.x}}
-                },
-                scales: {
-                    x: {beginAtZero: true, ticks: {stepSize: 1}},
-                    y: {ticks: {font: {size: 12}}}
-                }
-            }
-        });
-    } else {
-        document.getElementById('topPartsChart').parentElement.innerHTML = '<p class="text-center text-muted py-5">Chưa có dữ liệu linh kiện bán ra.</p>';
     }
 
     (function () {
@@ -276,19 +257,45 @@
         });
     })();
 </script>
+<script>
+(function () {
+    var colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#1e3a8a', '#047857', '#92400e', '#ec4899', '#64748b'];
+    var canvas = document.getElementById('revenueChart');
+    if (!canvas || !window.Chart || !catLabels.length) return;
+    var chart = Chart.getChart(canvas);
+    if (chart) { chart.data.datasets[0].backgroundColor = colors; chart.update(); }
+    var sum = catData.reduce(function (a, b) { return a + Number(b); }, 0);
+    var list = document.createElement('ul');
+    list.className = 'gz-cat-legend';
+    catLabels.map(function (name, i) { return {name: name, value: Number(catData[i]), color: colors[i % colors.length]}; })
+        .sort(function (a, b) { return b.value - a.value; })
+        .forEach(function (row) {
+            var li = document.createElement('li');
+            var dot = document.createElement('i'); dot.style.background = row.color;
+            var name = document.createElement('span'); name.textContent = row.name;
+            var pct = document.createElement('b'); pct.textContent = (sum ? (row.value * 100 / sum).toFixed(1) : 0) + '%';
+            var money = document.createElement('em'); money.textContent = row.value.toLocaleString('vi-VN') + ' \u20ab';
+            li.append(dot, name, pct, money);
+            list.appendChild(li);
+        });
+    canvas.parentElement.after(list);
+})();
+</script>
+
+
 
 <!-- BẢNG THỐNG KÊ CHI TIẾT -->
-<div class="row mt-4 mb-4">
+<div class="row gz-dash-row">
     <!-- Bảng Đơn Hàng Mới Nhất -->
-    <div class="col-md-6 mb-4">
-        <div class="card shadow-sm border-0 rounded-4 h-100">
+    <div class="col-12 mb-3">
+        <div class="card shadow-sm border-0 rounded-4">
             <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
                 <h5 class="mb-0 fw-bold text-dark"><i class="fas fa-clock me-2 text-primary"></i>Đơn Hàng Mới Nhất</h5>
                 <a href="${pageContext.request.contextPath}/admin/recent-orders?from=${from}&amp;to=${to}&amp;categoryId=${filterCategoryId}&amp;brandId=${filterBrandId}&amp;partId=${filterPartId}&amp;promotionId=${filterPromotionId}&amp;couponId=${filterCouponId}&amp;comboId=${filterComboId}" class="btn btn-sm btn-outline-primary">Xem tất cả</a>
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive border-0">
-                    <table class="table table-hover align-middle mb-0 gz-dashboard-orders-table">
+                    <table class="table table-hover align-middle mb-0 gz-dash-orders">
                         <thead class="table-light">
                             <tr>
                                 <th>Mã Đơn</th>
@@ -302,15 +309,12 @@
                         <tbody>
                             <c:forEach var="order" items="${recentOrders}">
                                 <tr>
-                                    <td class="fw-bold"><a href="${pageContext.request.contextPath}/admin/order?id=${order.orderId}" class="text-decoration-none"><c:out value="${order.orderCode}"/></a></td>
+                                    <td class="fw-bold text-nowrap"><a href="${pageContext.request.contextPath}/admin/order?id=${order.orderId}" class="text-decoration-none"><c:out value="${order.orderCode}"/></a></td>
                                     <td><c:out value="${order.recipientName}"/></td>
-                                    <td class="small">
-                                        <div class="fw-semibold">${order.itemCount} dòng linh kiện · Tổng SL: ${order.totalQuantity}</div>
-                                        <a class="btn btn-sm btn-outline-primary mt-1" href="${pageContext.request.contextPath}/admin/order?id=${order.orderId}">Xem chi tiết</a>
-                                    </td>
-                                    <td class="small">
+                                    <td>${order.itemCount} dòng linh kiện · Tổng SL: ${order.totalQuantity}</td>
+                                    <td>
                                         <div class="fw-semibold"><c:out value="${order.orderStatus}"/></div>
-                                        <div class="text-muted">Đổi trả: <c:out value="${order.returnStatus}"/></div>
+                                        <div class="text-muted small">Đổi trả: <c:out value="${order.returnStatus}"/></div>
                                     </td>
                                     <td class="text-nowrap">
                                         <div class="text-danger fw-semibold"><fmt:formatNumber value="${order.netAmount}" maxFractionDigits="0" type="number"/> ₫</div>
@@ -323,41 +327,6 @@
                             </c:forEach>
                             <c:if test="${empty recentOrders}">
                                 <tr><td colspan="6" class="text-center text-muted py-4">Không có đơn hàng phù hợp bộ lọc.</td></tr>
-                            </c:if>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Bảng Top Sản Phẩm Bán Chạy -->
-    <div class="col-md-6 mb-4">
-        <div class="card shadow-sm border-0 rounded-4 h-100">
-            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                <h5 class="mb-0 fw-bold text-dark"><i class="fas fa-fire me-2 text-danger"></i>Sản Phẩm Bán Chạy Nhất</h5>
-                <a href="${pageContext.request.contextPath}/admin/top-selling?from=${from}&amp;to=${to}&amp;categoryId=${filterCategoryId}&amp;brandId=${filterBrandId}&amp;partId=${filterPartId}&amp;promotionId=${filterPromotionId}&amp;couponId=${filterCouponId}&amp;comboId=${filterComboId}" class="btn btn-sm btn-outline-primary">Xem tất cả</a>
-            </div>
-            <div class="card-body p-0">
-                <div class="table-responsive border-0">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Tên Linh Kiện</th>
-                                <th>Đã Bán</th>
-                                <th>Doanh Thu</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <c:forEach var="topPart" items="${topSellingPartsDetail}">
-                                <tr>
-                                    <td class="fw-bold text-truncate" style="max-width: 200px;" title="<c:out value='${topPart.partName}'/>"><c:out value='${topPart.partName}'/></td>
-                                    <td><span class="badge bg-success">${topPart.totalSold}</span></td>
-                                    <td class="text-danger fw-semibold"><fmt:formatNumber value="${topPart.revenue}" maxFractionDigits="0" type="number"/> ₫</td>
-                                </tr>
-                            </c:forEach>
-                            <c:if test="${empty topSellingPartsDetail}">
-                                <tr><td colspan="3" class="text-center text-muted py-4">Chưa có dữ liệu bán ra.</td></tr>
                             </c:if>
                         </tbody>
                     </table>

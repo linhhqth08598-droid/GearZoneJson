@@ -11,7 +11,7 @@
             <h3 class="gz-page-title fw-bold mb-1"><i class="fas fa-tags text-danger me-2"></i>Khuyến mãi & mã giảm giá</h3>
             <div class="text-muted small">Tìm chương trình phù hợp, sao chép mã và dán vào ô mã giảm giá khi thanh toán.</div>
         </div>
-        <a href="${pageContext.request.contextPath}/checkout" class="btn btn-outline-danger btn-sm">Đến thanh toán</a>
+        <a href="${pageContext.request.contextPath}/product" class="btn btn-outline-danger btn-sm"><i class="fas fa-store me-1"></i>Tiếp tục mua sắm</a>
     </div>
 
     <div class="nav nav-pills gz-promo-tabs mb-3" role="tablist"><button type="button" class="nav-link active" data-promo-tab="coupon">Mã giảm giá</button><button type="button" class="nav-link" data-promo-tab="promotion">Khuyến mãi</button><button type="button" class="nav-link" data-promo-tab="combo">Combo</button></div>
@@ -80,7 +80,7 @@
                                         <button type="button" class="btn btn-outline-primary flex-grow-1 copy-promo-code" data-copy-code="<c:out value='${c.code}'/>">
                                             <i class="fas fa-copy me-1"></i>Sao chép mã
                                         </button>
-                                        <a class="btn btn-danger" href="${pageContext.request.contextPath}/checkout" title="Dùng mã tại thanh toán">Dùng mã</a>
+                                        <a class="btn btn-danger" href="${pageContext.request.contextPath}/cart" title="Vào giỏ hàng, nhập mã ở bước thanh toán">Dùng mã</a>
                                     </div>
                                 </div>
                             </div>

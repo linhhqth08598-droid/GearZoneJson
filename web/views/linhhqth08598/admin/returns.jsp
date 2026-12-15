@@ -5,8 +5,8 @@
 <jsp:include page="/views/components/admin_header.jsp" />
 <jsp:include page="/views/components/admin_sidebar.jsp" />
 
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-    <h1 class="h2"><i class="fas fa-undo-alt me-2"></i>Quản lý Yêu cầu Đổi trả &amp; Hoàn tiền</h1>
+<div class="gz-admin-head d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="gz-admin-title h2"><i class="fas fa-undo-alt me-2"></i>Quản lý Yêu cầu Đổi trả &amp; Hoàn tiền</h1>
 </div>
 
 <c:if test="${not empty sessionScope.message}">
@@ -24,22 +24,26 @@
     <c:remove var="error" scope="session"/>
 </c:if>
 
+<%-- Thanh tìm kiếm & lọc: cùng kiểu với trang Linh kiện PC (khối riêng, nền trong suốt) --%>
+<div class="card shadow-sm border-0 rounded-4 mb-4">
+    <div class="card-body p-3">
+        <form method="GET" action="${pageContext.request.contextPath}/admin/returns" class="gz-flatsearch gz-filterbar gz-admin-filterbar"><div class="gz-filter-field gz-filter-search"><label class="form-label small fw-semibold mb-1">Tìm kiếm</label><input class="form-control" type="search" name="keyword" value="<c:out value='${filterKeyword}'/>" placeholder="Mã yêu cầu, đơn hàng, khách, linh kiện..."></div><div class="gz-filter-field"><label class="form-label small fw-semibold mb-1">Trạng thái</label><select class="form-select" name="status"><option value="">Tất cả</option><option value="PENDING" ${filterStatus == 'PENDING' ? 'selected' : ''}>Chờ duyệt</option><option value="APPROVED" ${filterStatus == 'APPROVED' ? 'selected' : ''}>Đã duyệt</option><option value="RECEIVED" ${filterStatus == 'RECEIVED' ? 'selected' : ''}>Đã nhận hàng</option><option value="REFUNDED" ${filterStatus == 'REFUNDED' ? 'selected' : ''}>Đã hoàn tiền</option><option value="EXCHANGED" ${filterStatus == 'EXCHANGED' ? 'selected' : ''}>Đã đổi hàng</option><option value="REJECTED" ${filterStatus == 'REJECTED' ? 'selected' : ''}>Từ chối</option></select></div><div class="gz-filter-field"><label class="form-label small fw-semibold mb-1">Phương án</label><select class="form-select" name="resolution"><option value="">Tất cả</option><option value="EXCHANGE" ${filterResolution == 'EXCHANGE' ? 'selected' : ''}>Đổi hàng</option><option value="REFUND" ${filterResolution == 'REFUND' ? 'selected' : ''}>Hoàn tiền</option></select></div><div class="gz-filter-field"><label class="form-label small fw-semibold mb-1">Từ ngày</label><input class="form-control" type="date" name="from" value="${filterFrom}"></div><div class="gz-filter-field"><label class="form-label small fw-semibold mb-1">Đến ngày</label><input class="form-control" type="date" name="to" value="${filterTo}"></div><div class="gz-filter-actions"><button class="btn btn-primary" type="submit"><i class="fas fa-filter me-1"></i>Lọc</button><a class="btn btn-outline-secondary" href="${pageContext.request.contextPath}/admin/returns" title="Làm mới"><i class="fas fa-rotate"></i></a></div></form>
+    </div>
+</div>
+
 <div class="card shadow-sm border-0 rounded-4">
     <div class="card-body p-4">
-        <form method="GET" action="${pageContext.request.contextPath}/admin/returns" class="gz-filterbar gz-admin-filterbar mb-3"><div class="gz-filter-field gz-filter-search"><label class="form-label small fw-semibold mb-1">Tìm kiếm</label><input class="form-control" type="search" name="keyword" value="<c:out value='${filterKeyword}'/>" placeholder="Mã yêu cầu, đơn hàng, khách, linh kiện..."></div><div class="gz-filter-field"><label class="form-label small fw-semibold mb-1">Trạng thái</label><select class="form-select" name="status"><option value="">Tất cả</option><option value="PENDING" ${filterStatus == 'PENDING' ? 'selected' : ''}>Chờ duyệt</option><option value="APPROVED" ${filterStatus == 'APPROVED' ? 'selected' : ''}>Đã duyệt</option><option value="RECEIVED" ${filterStatus == 'RECEIVED' ? 'selected' : ''}>Đã nhận hàng</option><option value="REFUNDED" ${filterStatus == 'REFUNDED' ? 'selected' : ''}>Đã hoàn tiền</option><option value="EXCHANGED" ${filterStatus == 'EXCHANGED' ? 'selected' : ''}>Đã đổi hàng</option><option value="REJECTED" ${filterStatus == 'REJECTED' ? 'selected' : ''}>Từ chối</option></select></div><div class="gz-filter-field"><label class="form-label small fw-semibold mb-1">Phương án</label><select class="form-select" name="resolution"><option value="">Tất cả</option><option value="EXCHANGE" ${filterResolution == 'EXCHANGE' ? 'selected' : ''}>Đổi hàng</option><option value="REFUND" ${filterResolution == 'REFUND' ? 'selected' : ''}>Hoàn tiền</option></select></div><div class="gz-filter-field"><label class="form-label small fw-semibold mb-1">Từ ngày</label><input class="form-control" type="date" name="from" value="${filterFrom}"></div><div class="gz-filter-field"><label class="form-label small fw-semibold mb-1">Đến ngày</label><input class="form-control" type="date" name="to" value="${filterTo}"></div><div class="gz-filter-actions"><button class="btn btn-primary" type="submit"><i class="fas fa-filter me-1"></i>Lọc</button><a class="btn btn-outline-secondary" href="${pageContext.request.contextPath}/admin/returns" title="Làm mới"><i class="fas fa-rotate"></i></a></div></form>
         <div class="table-responsive">
-            <table class="table table-hover align-middle">
+            <table class="gz-datatable table table-hover align-middle">
                 <thead class="table-light">
                     <tr>
                         <th>Mã YC</th>
                         <th>Đơn / Khách</th>
                         <th>Linh kiện</th>
-                        <th>SL</th>
-                        <th>Lý do khách</th>
+                        <th class="text-center">SL</th>
                         <th>Trạng thái</th>
-                        <th>Tình trạng hàng / Hoàn tiền</th>
                         <th>Ngày gửi</th>
-                        <th class="text-center">Thao tác</th>
+                        <th class="gz-col-act">Thao tác</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -50,76 +54,50 @@
                                 <div class="fw-semibold"><c:out value="${r.orderCode}"/></div>
                                 <small class="text-muted"><c:out value="${r.customerName}"/></small>
                             </td>
-                            <td class="text-wrap" style="max-width:180px;"><c:out value="${r.partName}"/>
-                                <c:if test="${not empty r.serialNumber}"><br><small class="text-muted">S/N: <c:out value="${r.serialNumber}"/></small></c:if>
+                            <td>
+                                <div><c:out value="${r.partName}"/></div>
+                                <c:if test="${not empty r.serialNumber}"><small class="text-muted">S/N: <c:out value="${r.serialNumber}"/></small></c:if>
                             </td>
-                            <td>${r.quantity}</td>
-                            <td class="text-wrap" style="max-width:220px;">
-                                <div class="small fw-semibold mb-1">Khách mong muốn:
-                                    <c:choose><c:when test="${r.requestedResolution == 'EXCHANGE'}"><span class="text-primary">Đổi hàng mới</span></c:when><c:otherwise><span class="text-success">Hoàn tiền</span></c:otherwise></c:choose>
-                                </div>
-                                <c:out value='${r.reason}'/>
-                            </td>
+                            <td class="text-center">${r.quantity}</td>
                             <td>
                                 <c:choose>
                                     <c:when test="${r.status == 'PENDING'}"><span class="badge bg-warning text-dark">Chờ duyệt</span></c:when>
-                                    <c:when test="${r.status == 'APPROVED'}"><span class="badge bg-primary">Đã duyệt - chờ nhận hàng</span></c:when>
-                                    <c:when test="${r.status == 'RECEIVED'}"><span class="badge bg-info text-dark">Đã nhận hàng - chờ chọn phương án xử lý</span></c:when>
+                                    <c:when test="${r.status == 'APPROVED'}"><span class="badge bg-primary">Đã duyệt</span></c:when>
+                                    <c:when test="${r.status == 'RECEIVED'}"><span class="badge bg-info text-dark">Đã nhận hàng</span></c:when>
                                     <c:when test="${r.status == 'REFUNDED'}"><span class="badge bg-success">Đã hoàn tiền</span></c:when>
                                     <c:when test="${r.status == 'EXCHANGED'}"><span class="badge bg-primary">Đã đổi hàng</span></c:when>
                                     <c:when test="${r.status == 'REJECTED'}"><span class="badge bg-danger">Từ chối</span></c:when>
-                                    <c:otherwise><span class="badge bg-secondary">${r.status}</span></c:otherwise>
+                                    <c:otherwise><span class="badge bg-secondary"><c:out value="${r.status}"/></span></c:otherwise>
                                 </c:choose>
-                                <c:if test="${r.status == 'REJECTED' && not empty r.rejectionReason}">
-                                    <div class="small text-danger mt-1"><c:out value="${r.rejectionReason}"/></div>
-                                </c:if>
-                            </td>
-                            <td class="small text-wrap" style="max-width:220px;">
-                                <c:if test="${not empty r.returnedCondition}">
-                                    <div><i class="fas fa-box-open me-1"></i><c:out value="${r.returnedCondition}"/></div>
-                                    <div class="text-muted"><fmt:formatDate value="${r.receivedAt}" pattern="dd/MM/yyyy HH:mm"/></div>
-                                </c:if>
-                                <c:if test="${r.status == 'EXCHANGED'}">
-                                    <div class="text-primary fw-semibold"><i class="fas fa-exchange-alt me-1"></i>Đã xuất hàng thay thế cùng mã</div>
-                                    <c:if test="${not empty r.exchangeSerialNumber}"><div>S/N mới: <c:out value="${r.exchangeSerialNumber}"/></div></c:if>
-                                    <div class="text-muted"><fmt:formatDate value="${r.exchangedAt}" pattern="dd/MM/yyyy HH:mm"/></div>
-                                </c:if>
-                                <c:if test="${r.status == 'REFUNDED'}">
-                                    <div class="text-success fw-semibold"><fmt:formatNumber value="${r.refundAmount}" pattern="#,##0"/> ₫ (<c:out value="${r.refundMethod}"/>)</div>
-                                    <c:if test="${not empty r.refundTransactionCode}"><div>Mã GD: <c:out value="${r.refundTransactionCode}"/></div></c:if>
-                                    <div class="text-muted"><fmt:formatDate value="${r.refundedAt}" pattern="dd/MM/yyyy HH:mm"/></div>
-                                </c:if>
                             </td>
                             <td><fmt:formatDate value="${r.createdAt}" pattern="dd/MM/yyyy HH:mm"/></td>
-                            <td class="text-center text-nowrap">
-                                <c:if test="${r.status == 'PENDING'}">
-                                    <form action="${pageContext.request.contextPath}/admin/returns" method="POST" class="d-inline">
-                                        <input type="hidden" name="returnId" value="${r.returnId}">
-                                        <input type="hidden" name="action" value="approve">
-                                        <button type="submit" class="btn btn-sm btn-outline-success" onclick="return confirm('Duyệt yêu cầu này?');">
-                                            <i class="fas fa-check"></i> Duyệt
+                            <td class="gz-col-act">
+                                <div class="gz-act">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#detailModal-${r.returnId}">
+                                        <i class="fas fa-eye"></i> Chi tiết
+                                    </button>
+                                    <c:if test="${r.status == 'PENDING'}">
+                                        <form action="${pageContext.request.contextPath}/admin/returns" method="POST">
+                                            <input type="hidden" name="returnId" value="${r.returnId}">
+                                            <input type="hidden" name="action" value="approve">
+                                            <button type="submit" class="btn btn-sm btn-outline-success" onclick="return confirm('Duyệt yêu cầu này?');">
+                                                <i class="fas fa-check"></i> Duyệt
+                                            </button>
+                                        </form>
+                                        <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#rejectModal-${r.returnId}">
+                                            <i class="fas fa-times"></i> Từ chối
                                         </button>
-                                    </form>
-                                    <button type="button" class="btn btn-sm btn-outline-danger ms-1" data-bs-toggle="modal" data-bs-target="#rejectModal-${r.returnId}">
-                                        <i class="fas fa-times"></i> Từ chối
-                                    </button>
-                                </c:if>
-                                <c:if test="${r.status == 'APPROVED'}">
-                                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#receiveModal-${r.returnId}">
-                                        <i class="fas fa-box"></i> Nhận hàng
-                                    </button>
-                                </c:if>
-                                <c:if test="${r.status == 'RECEIVED'}">
-                                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#exchangeModal-${r.returnId}">
-                                        <i class="fas fa-exchange-alt"></i> Đổi hàng
-                                    </button>
-                                    <button type="button" class="btn btn-sm btn-outline-success ms-1" data-bs-toggle="modal" data-bs-target="#refundModal-${r.returnId}">
-                                        <i class="fas fa-money-bill-wave"></i> Hoàn tiền
-                                    </button>
-                                </c:if>
+                                    </c:if>
+                                    <c:if test="${r.status == 'APPROVED'}">
+                                        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#receiveModal-${r.returnId}">
+                                            <i class="fas fa-box"></i> Nhận hàng
+                                        </button>
+                                    </c:if>
+                                </div>
                             </td>
                         </tr>
                     </c:forEach>
+                    <c:if test="${empty returnsList}"><tr><td colspan="7" class="text-center text-muted py-4">Chưa có yêu cầu đổi trả nào.</td></tr></c:if>
                 </tbody>
             </table>
         </div>
@@ -129,6 +107,94 @@
 
 <%-- Các modal đặt ngoài bảng --%>
 <c:forEach var="r" items="${returnsList}">
+    <%-- Chi tiết đầy đủ của yêu cầu --%>
+    <div class="modal fade" id="detailModal-${r.returnId}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable"><div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-undo-alt me-2 text-primary"></i>Chi tiết yêu cầu #${r.returnId}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="gz-detail-grid">
+                    <div class="gz-detail-item"><span class="gz-detail-k">Mã yêu cầu</span><span class="gz-detail-v">#${r.returnId}</span></div>
+                    <div class="gz-detail-item"><span class="gz-detail-k">Ngày gửi</span><span class="gz-detail-v"><fmt:formatDate value="${r.createdAt}" pattern="dd/MM/yyyy HH:mm"/></span></div>
+                    <div class="gz-detail-item"><span class="gz-detail-k">Đơn hàng</span><span class="gz-detail-v"><c:out value="${r.orderCode}"/></span></div>
+                    <div class="gz-detail-item"><span class="gz-detail-k">Khách hàng</span><span class="gz-detail-v"><c:out value="${r.customerName}"/></span></div>
+                    <div class="gz-detail-item"><span class="gz-detail-k">Linh kiện</span><span class="gz-detail-v"><c:out value="${r.partName}"/></span></div>
+                    <div class="gz-detail-item"><span class="gz-detail-k">Số lượng</span><span class="gz-detail-v">${r.quantity}</span></div>
+                    <c:if test="${not empty r.serialNumber}">
+                        <div class="gz-detail-item gz-detail-full"><span class="gz-detail-k">Serial</span><span class="gz-detail-v"><c:out value="${r.serialNumber}"/></span></div>
+                    </c:if>
+                    <div class="gz-detail-item"><span class="gz-detail-k">Khách mong muốn</span>
+                        <span class="gz-detail-v">
+                            <c:choose><c:when test="${r.requestedResolution == 'EXCHANGE'}"><span class="text-primary fw-semibold">Đổi hàng mới</span></c:when><c:otherwise><span class="text-success fw-semibold">Hoàn tiền</span></c:otherwise></c:choose>
+                        </span>
+                    </div>
+                    <div class="gz-detail-item"><span class="gz-detail-k">Trạng thái</span>
+                        <span class="gz-detail-v">
+                            <c:choose>
+                                <c:when test="${r.status == 'PENDING'}"><span class="badge bg-warning text-dark">Chờ duyệt</span></c:when>
+                                <c:when test="${r.status == 'APPROVED'}"><span class="badge bg-primary">Đã duyệt - chờ nhận hàng</span></c:when>
+                                <c:when test="${r.status == 'RECEIVED'}"><span class="badge bg-info text-dark">Đã nhận hàng - chờ chọn phương án xử lý</span></c:when>
+                                <c:when test="${r.status == 'REFUNDED'}"><span class="badge bg-success">Đã hoàn tiền</span></c:when>
+                                <c:when test="${r.status == 'EXCHANGED'}"><span class="badge bg-primary">Đã đổi hàng</span></c:when>
+                                <c:when test="${r.status == 'REJECTED'}"><span class="badge bg-danger">Từ chối</span></c:when>
+                                <c:otherwise><span class="badge bg-secondary"><c:out value="${r.status}"/></span></c:otherwise>
+                            </c:choose>
+                        </span>
+                    </div>
+                    <div class="gz-detail-item gz-detail-full"><span class="gz-detail-k">Lý do của khách</span><span class="gz-detail-v"><c:out value="${r.reason}"/></span></div>
+
+                    <c:if test="${r.status == 'REJECTED'}">
+                        <div class="gz-detail-item gz-detail-full"><span class="gz-detail-k">Lý do từ chối</span><span class="gz-detail-v text-danger"><c:out value="${r.rejectionReason}"/></span></div>
+                    </c:if>
+
+                    <c:if test="${not empty r.returnedCondition}">
+                        <div class="gz-detail-sec"><i class="fas fa-box-open me-1"></i>Tình trạng hàng nhận về</div>
+                        <div class="gz-detail-item"><span class="gz-detail-k">Tình trạng</span><span class="gz-detail-v"><c:out value="${r.returnedCondition}"/></span></div>
+                        <div class="gz-detail-item"><span class="gz-detail-k">Ngày nhận hàng</span><span class="gz-detail-v"><fmt:formatDate value="${r.receivedAt}" pattern="dd/MM/yyyy HH:mm"/></span></div>
+                    </c:if>
+
+                    <c:if test="${r.status == 'EXCHANGED'}">
+                        <div class="gz-detail-sec"><i class="fas fa-exchange-alt me-1"></i>Thông tin đổi hàng</div>
+                        <div class="gz-detail-item"><span class="gz-detail-k">Xử lý</span><span class="gz-detail-v text-primary fw-semibold">Đã xuất hàng thay thế cùng mã</span></div>
+                        <div class="gz-detail-item"><span class="gz-detail-k">Ngày đổi</span><span class="gz-detail-v"><fmt:formatDate value="${r.exchangedAt}" pattern="dd/MM/yyyy HH:mm"/></span></div>
+                        <c:if test="${not empty r.exchangeSerialNumber}">
+                            <div class="gz-detail-item gz-detail-full"><span class="gz-detail-k">Serial mới</span><span class="gz-detail-v"><c:out value="${r.exchangeSerialNumber}"/></span></div>
+                        </c:if>
+                    </c:if>
+
+                    <c:if test="${r.status == 'REFUNDED'}">
+                        <div class="gz-detail-sec"><i class="fas fa-money-bill-wave me-1"></i>Thông tin hoàn tiền</div>
+                        <div class="gz-detail-item"><span class="gz-detail-k">Số tiền hoàn</span><span class="gz-detail-v text-success fw-semibold"><fmt:formatNumber value="${r.refundAmount}" pattern="#,##0"/> ₫</span></div>
+                        <div class="gz-detail-item"><span class="gz-detail-k">Phương thức</span>
+                            <span class="gz-detail-v">
+                                <c:choose>
+                                    <c:when test="${r.refundMethod == 'ORIGINAL_PAYMENT'}">Hoàn về phương thức thanh toán gốc</c:when>
+                                    <c:when test="${r.refundMethod == 'BANK_TRANSFER'}">Chuyển khoản ngân hàng</c:when>
+                                    <c:when test="${r.refundMethod == 'CASH'}">Tiền mặt tại cửa hàng</c:when>
+                                    <c:otherwise><c:out value="${r.refundMethod}"/></c:otherwise>
+                                </c:choose>
+                            </span>
+                        </div>
+                        <c:if test="${not empty r.refundTransactionCode}">
+                            <div class="gz-detail-item"><span class="gz-detail-k">Mã giao dịch</span><span class="gz-detail-v"><c:out value="${r.refundTransactionCode}"/></span></div>
+                        </c:if>
+                        <div class="gz-detail-item"><span class="gz-detail-k">Ngày hoàn tiền</span><span class="gz-detail-v"><fmt:formatDate value="${r.refundedAt}" pattern="dd/MM/yyyy HH:mm"/></span></div>
+                    </c:if>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <c:if test="${r.status == 'RECEIVED'}">
+                    <span class="me-auto small text-muted">Chọn phương án xử lý cho yêu cầu này:</span>
+                    <button type="button" class="btn btn-outline-primary" data-gz-switch="#exchangeModal-${r.returnId}"><i class="fas fa-exchange-alt me-1"></i>Đổi hàng</button>
+                    <button type="button" class="btn btn-outline-success" data-gz-switch="#refundModal-${r.returnId}"><i class="fas fa-money-bill-wave me-1"></i>Hoàn tiền</button>
+                </c:if>
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+            </div>
+        </div></div>
+    </div>
+
     <c:if test="${r.status == 'PENDING'}">
     <div class="modal fade" id="rejectModal-${r.returnId}" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog"><div class="modal-content">
@@ -273,5 +339,20 @@ document.querySelectorAll('.refund-amount-mode').forEach(function (select) {
     form.addEventListener("submit",function(e){ if(select.value==="OTHER"&&!custom.value.trim()){e.preventDefault();custom.focus();} });
   });
 })();
+</script>
+<script>
+/* Từ cửa sổ Chi tiết chuyển sang cửa sổ Đổi hàng / Hoàn tiền */
+document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-gz-switch]');
+    if (!btn) return;
+    var cur = btn.closest('.modal');
+    var next = document.querySelector(btn.getAttribute('data-gz-switch'));
+    if (!cur || !next) return;
+    cur.addEventListener('hidden.bs.modal', function once() {
+        cur.removeEventListener('hidden.bs.modal', once);
+        bootstrap.Modal.getOrCreateInstance(next).show();
+    });
+    bootstrap.Modal.getOrCreateInstance(cur).hide();
+});
 </script>
 <jsp:include page="/views/components/footer.jsp" />

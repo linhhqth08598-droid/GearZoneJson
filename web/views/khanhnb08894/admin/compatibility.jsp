@@ -4,8 +4,8 @@
 <jsp:include page="/views/components/admin_header.jsp" />
 <jsp:include page="/views/components/admin_sidebar.jsp" />
 
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-    <h1 class="h2"><i class="fas fa-project-diagram me-2"></i>Quy tắc Tương thích</h1>
+<div class="gz-admin-head d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="gz-admin-title h2"><i class="fas fa-project-diagram me-2"></i>Quy tắc Tương thích</h1>
     <button type="button" class="btn btn-success" id="btnAddRule" data-bs-toggle="modal" data-bs-target="#ruleModal">
         <i class="fas fa-plus me-1"></i> <span id="btnAddRuleText">Thêm điều kiện</span>
     </button>
@@ -52,11 +52,12 @@
                                     <td class="small gz-scope" data-primary="${r.primaryCategoryId}" data-target="${r.targetCategoryId}" data-matrix="<c:out value='${r.matrixJson}'/>"></td>
                                     <c:if test="${group == 'CONFLICT'}">
                                         <td><span class="badge ${r.severity == 'ERROR' ? 'bg-danger' : 'bg-warning text-dark'}">${r.severity == 'ERROR' ? 'Chặn cấu hình' : 'Cảnh báo'}</span></td>
-                                        <td class="small gz-msg"><c:out value="${r.errorMessage}"/></td>
+                                        <td class="small gz-msg"><span class="gz-compat-clamp"><c:out value="${r.errorMessage}"/></span></td>
                                     </c:if>
                                     <td><span class="badge ${r.status == 'ACTIVE' ? 'bg-success' : 'bg-secondary'}">${r.status == 'ACTIVE' ? 'Hoạt động' : 'Đã ẩn'}</span></td>
                                     <td class="text-center">
                                         <div class="d-flex justify-content-center gap-1 flex-wrap">
+                                                                                        <button type="button" class="btn btn-sm btn-outline-secondary btn-view-rule" data-id="${r.ruleId}" data-name="<c:out value='${r.ruleName}'/>" data-type="<c:out value='${r.checkType}'/>" data-group="${r.ruleType}" data-primary="${r.primaryCategoryId}" data-target="${r.targetCategoryId}" data-message="<c:out value='${r.errorMessage}'/>" data-severity="${r.severity}" data-status="${r.status}" data-matrix="<c:out value='${r.matrixJson}'/>"><i class="fas fa-eye"></i> Xem</button>
                                             <button type="button" class="btn btn-sm btn-outline-primary btn-edit-rule"
                                                     data-bs-toggle="modal" data-bs-target="#ruleModal"
                                                     data-id="${r.ruleId}" data-name="<c:out value='${r.ruleName}'/>"
@@ -91,6 +92,30 @@
     </div>
 </div>
 
+<div class="modal fade" id="ruleDetailModal" tabindex="-1" aria-labelledby="ruleDetailTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="ruleDetailTitle"><i class="fas fa-eye text-primary me-2"></i>Chi tiết quy tắc</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <div class="gz-rule-detail-grid">
+                    <div><span>Mã ID</span><strong id="detailRuleId"></strong></div>
+                    <div><span>Loại quy tắc</span><strong id="detailRuleGroup"></strong></div>
+                    <div><span>Mã / loại kiểm tra</span><strong id="detailRuleCheckType"></strong></div>
+                    <div class="gz-rule-detail-full"><span>Tên quy tắc</span><strong id="detailRuleName"></strong></div>
+                    <div><span>Phạm vi áp dụng</span><strong id="detailRuleScope"></strong></div>
+                    <div><span>Mức độ xử lý</span><strong id="detailRuleSeverity"></strong></div>
+                    <div class="gz-rule-detail-full"><span>Điều kiện chi tiết</span><strong id="detailRuleCondition"></strong><pre id="detailRuleMatrix"></pre></div>
+                    <div class="gz-rule-detail-full"><span>Thông báo khi vi phạm</span><strong id="detailRuleMessage"></strong></div>
+                    <div><span>Trạng thái</span><strong id="detailRuleStatus"></strong></div>
+                </div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-primary" data-bs-dismiss="modal">Đóng</button></div>
+        </div>
+    </div>
+</div>
 <div class="modal fade" id="ruleModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
         <div class="modal-content border-0 shadow-lg rounded-4">
@@ -219,11 +244,11 @@ document.addEventListener('DOMContentLoaded', function () {
         else a = label(m.sourceField || '') + (m.sourceMultiplyByQty ? ' × số lượng' : '');
         return a + ' ' + (OPS[m.operator] || m.operator) + ' ' + b;
     }
-    document.querySelectorAll('.gz-condition').forEach(function (td) { td.textContent = describe(parse(td.dataset.matrix)); });
+    document.querySelectorAll('.gz-condition').forEach(function (td) { var span=document.createElement('span'); span.className='gz-compat-clamp'; span.textContent=describe(parse(td.dataset.matrix)); td.replaceChildren(span); });
     document.querySelectorAll('.gz-scope').forEach(function (td) {
         var m = parse(td.dataset.matrix), ids = m.sourceCategoryIds || [];
         if (ids.map(String).indexOf(td.dataset.primary) < 0) ids = [td.dataset.primary];
-        td.textContent = ids.map(function (i) { return categories[i] || i; }).join(', ') + ' ↔ ' + (categories[td.dataset.target] || td.dataset.target);
+        var span=document.createElement('span'); span.className='gz-compat-clamp'; span.textContent=ids.map(function (i) { return categories[i] || i; }).join(', ') + ' ↔ ' + (categories[td.dataset.target] || td.dataset.target); td.replaceChildren(span);
     });
 
     document.querySelectorAll('.gz-field').forEach(function (sel) {
@@ -241,7 +266,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var req = group === 'REQUIREMENT';
         $('compatHint').textContent = req ? 'Linh kiện đạt điều kiện thì được ghép; không đạt thì cấu hình không hợp lệ.'
                 : 'Cấu hình rơi vào điều kiện xung đột thì bị cảnh báo hoặc bị chặn.';
-        $('btnAddRule').className = 'btn ' + (req ? 'btn-success' : 'btn-danger');
+        $('btnAddRule').className = 'btn ' + ('btn-primary');
         $('btnAddRuleText').textContent = req ? 'Thêm điều kiện' : 'Thêm quy tắc xung đột';
     }
     function syncForm() {
@@ -290,6 +315,31 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     $('btnAddRule').addEventListener('click', function () { fill(null); });
     document.querySelectorAll('.btn-edit-rule').forEach(function (b) { b.addEventListener('click', function () { fill(b.dataset); }); });
+    document.querySelectorAll('.btn-view-rule').forEach(function (button) {
+        button.addEventListener('click', function () {
+            var matrix=parse(button.dataset.matrix), row=button.closest('tr');
+            var scope=row.querySelector('.gz-scope');
+            var group=button.dataset.group==='CONFLICT'?'Quy tắc không tương thích':'Điều kiện tương thích';
+            var severity=button.dataset.severity==='ERROR'?'Chặn cấu hình':(button.dataset.severity==='WARNING'?'Cảnh báo':'Không áp dụng');
+            var detail={
+                detailRuleId:'#'+button.dataset.id,
+                detailRuleGroup:group,
+                detailRuleCheckType:button.dataset.type||'',
+                detailRuleName:button.dataset.name||'',
+                detailRuleScope:scope?scope.textContent.trim():'',
+                detailRuleSeverity:severity,
+                detailRuleCondition:describe(matrix,button.dataset.group),
+                detailRuleMatrix:JSON.stringify(matrix,null,2),
+                detailRuleMessage:button.dataset.message||'Không có thông báo riêng.',
+                detailRuleStatus:button.dataset.status==='ACTIVE'?'Hoạt động':'Đã ẩn'
+            };
+            Object.keys(detail).forEach(function(id){
+                var el=document.getElementById(id);
+                if(el)el.textContent=detail[id];
+            });
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('ruleDetailModal')).show();
+        });
+    });
     document.querySelectorAll('[data-compat-tab]').forEach(function (t) { t.addEventListener('click', function () { show(t.dataset.compatTab); }); });
     show('REQUIREMENT');
 });

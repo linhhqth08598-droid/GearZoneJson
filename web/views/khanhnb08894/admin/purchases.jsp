@@ -6,8 +6,8 @@
 <jsp:include page="/views/components/admin_header.jsp" />
 <jsp:include page="/views/components/admin_sidebar.jsp" />
 
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-    <h1 class="h2"><i class="fas fa-dolly me-2"></i>Quản lý Đơn Nhập Hàng (PO)</h1>
+<div class="gz-admin-head d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="gz-admin-title h2"><i class="fas fa-dolly me-2"></i>Quản lý Đơn Nhập Hàng (PO)</h1>
     <div>
         <a href="${pageContext.request.contextPath}/admin/supplier-returns" class="btn btn-outline-danger me-2">
             <i class="fas fa-undo me-1"></i> Quản lý Trả Hàng
@@ -41,7 +41,7 @@
 </div>
 
 <!-- Tìm kiếm & lọc -->
-<form action="${pageContext.request.contextPath}/admin/purchases" method="GET" class="gz-filterbar gz-admin-filterbar mb-3">
+<form action="${pageContext.request.contextPath}/admin/purchases" method="GET" class="gz-flatsearch gz-filterbar gz-admin-filterbar mb-3">
     <div class="gz-filter-field gz-filter-search">
         <label class="form-label small text-muted mb-1">Tìm kiếm</label>
         <input type="text" name="q" value="<c:out value='${q}'/>" class="form-control" placeholder="Mã PO, tên nhà cung cấp...">
