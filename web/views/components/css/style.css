@@ -3881,3 +3881,24 @@ body .gz-build-hero .gz-build-hero-copy h1.gz-page-title{color:#fff!important;fo
 .gz-footer-contact{line-height:1.25;white-space:normal}
 .gz-footer-contact a{color:inherit;text-decoration:none}
 .gz-footer-contact a:hover{color:#ff4757;text-decoration:underline}
+
+
+/* Logo Zalo chính thức tại khu vực liên hệ GearZone. */
+.gz-social-zalo {
+    background-color: #0068ff !important;
+    border-color: #0068ff !important;
+    color: #fff !important;
+}
+.gz-social-zalo img {
+    display: block;
+    width: 17px;
+    height: 17px;
+    object-fit: contain;
+    filter: brightness(0) invert(1);
+}
+.gz-social-zalo:hover,
+.gz-social-zalo:focus-visible {
+    background-color: #0056d6 !important;
+    border-color: #0056d6 !important;
+    box-shadow: 0 0 0 3px rgba(0, 104, 255, .16);
+}
