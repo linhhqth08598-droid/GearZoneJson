@@ -47,6 +47,8 @@ public class AdminAuthFilter implements Filter {
     static {
         AREA.put("/admin/order", "ORDER");
         AREA.put("/admin/orders", "ORDER");
+        AREA.put("/admin/invoices", "ORDER");
+        AREA.put("/admin/recent-orders", "ORDER");
         AREA.put("/admin/returns", "RETURN");
         AREA.put("/admin/reviews", "REVIEW");
         AREA.put("/admin/products", "PRODUCT");

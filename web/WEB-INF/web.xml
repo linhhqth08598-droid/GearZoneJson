@@ -3,6 +3,10 @@
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
          version="6.0" metadata-complete="false">
+    <session-config>
+        <!-- Session in-memory 30 ngày; cookie GZ_REMEMBER phục hồi sau timeout/redeploy. -->
+        <session-timeout>43200</session-timeout>
+    </session-config>
     <servlet>
         <servlet-name>PayOSPaymentServlet</servlet-name>
         <servlet-class>dungntth08581.controller.PayOSPaymentServlet</servlet-class>

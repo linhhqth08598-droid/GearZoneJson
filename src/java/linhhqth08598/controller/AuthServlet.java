@@ -2,6 +2,7 @@ package linhhqth08598.controller;
 
 import fourSome.model.Users;
 import fourSome.util.Validator;
+import fourSome.util.RememberMeToken;
 import linhhqth08598.dao.RolePermissionsDAO;
 import linhhqth08598.dao.UserRolesDAO;
 import linhhqth08598.service.AuthService;
@@ -28,6 +29,10 @@ public class AuthServlet extends HttpServlet {
         }
 
         switch (action) {
+            case "logout":
+                // GET không được phép đăng xuất; chỉ POST từ thao tác chủ động của người dùng mới logout.
+                response.sendRedirect(request.getContextPath() + "/home");
+                break;
             case "login":
                 captureReturnUrlIfNeeded(request);
                 request.getRequestDispatcher("/views/linhhqth08598/auth/login.jsp").forward(request, response);
@@ -80,10 +85,8 @@ public class AuthServlet extends HttpServlet {
                 request.setAttribute("serverTime", System.currentTimeMillis());
                 request.getRequestDispatcher("/views/linhhqth08598/auth/resetPW.jsp").forward(request, response);
                 break;
-            case "logout":
-                request.getSession().invalidate();
-                response.sendRedirect(request.getContextPath() + "/auth?action=login");
-                break;
+            // GET không thực hiện logout; chỉ POST từ nút Đăng xuất mới xóa phiên.
+
             default:
                 response.sendRedirect(request.getContextPath() + "/auth?action=login");
         }
@@ -101,6 +104,14 @@ public class AuthServlet extends HttpServlet {
         }
 
         switch (action) {
+            case "logout":
+                RememberMeToken.clearCookie(request, response);
+                HttpSession logoutSession = request.getSession(false);
+                if (logoutSession != null) {
+                    logoutSession.invalidate();
+                }
+                response.sendRedirect(request.getContextPath() + "/auth?action=login");
+                break;
             case "login":
                 handleLogin(request, response);
                 break;
@@ -148,6 +159,9 @@ public class AuthServlet extends HttpServlet {
             }
             // Đăng nhập thành công
             HttpSession session = request.getSession();
+            // Chống session fixation và giữ nguyên dữ liệu khách đang nằm trong session.
+            request.changeSessionId();
+            session.setMaxInactiveInterval(30 * 24 * 60 * 60);
             dungntth08581.service.CartService cartService = new dungntth08581.service.CartService();
             java.util.Map<Integer, Integer> guestCart = cartService.getGuestCartMap(request, session, false);
             if (!guestCart.isEmpty()) {
@@ -163,6 +177,8 @@ public class AuthServlet extends HttpServlet {
             // (trước đây chỉ được nạp khi vào /admin/*)
             session.setAttribute("userRoles", new UserRolesDAO().getRoleCodesByUserId(user.getUserId()));
             session.setAttribute("userPermissions", new RolePermissionsDAO().getPermissionCodesByUserId(user.getUserId()));
+            // Cookie ký số, HttpOnly; tồn tại qua session timeout và redeploy.
+            RememberMeToken.writeCookie(request, response, user);
 
             String redirectUrl = (String) session.getAttribute("redirectAfterLogin");
             if (redirectUrl != null) {

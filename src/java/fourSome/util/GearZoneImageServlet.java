@@ -60,9 +60,17 @@ public class GearZoneImageServlet extends HttpServlet {
             response.setHeader("X-Content-Type-Options", "nosniff");
             response.setHeader("Cache-Control", "public, max-age=86400, immutable");
             response.setContentLengthLong(bytes.length);
-            response.getOutputStream().write(bytes);
+            try {
+                response.getOutputStream().write(bytes);
+            } catch (IOException writeError) {
+                // A browser closing the tab/request is not a missing or unreadable asset.
+                if (isClientAbort(writeError)) {
+                    return;
+                }
+                throw writeError;
+            }
         } catch (IOException ex) {
-            // Keep the real GitHub/storage exception in Railway/Tomcat logs.
+            // Keep genuine GitHub/storage failures visible in Tomcat logs.
             getServletContext().log("Cannot read GearZone image asset: " + asset, ex);
 
             // sendError() after writing response bytes causes the committed-response
@@ -72,5 +80,14 @@ public class GearZoneImageServlet extends HttpServlet {
                 response.sendError(HttpServletResponse.SC_NOT_FOUND);
             }
         }
+    }
+
+    private static boolean isClientAbort(IOException error) {
+        for (Throwable current = error; current != null; current = current.getCause()) {
+            if (current.getClass().getName().endsWith(".ClientAbortException")) {
+                return true;
+            }
+        }
+        return false;
     }
 }

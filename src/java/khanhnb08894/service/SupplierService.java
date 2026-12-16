@@ -186,5 +186,5 @@ public class SupplierService {
         if(serialCount!=deduct)throw new IllegalStateException("Không đủ Serial trạng thái "+sourceStatus+" để hoàn trả NCC ("+serialCount+"/"+deduct+"). Không thể cập nhật tồn kho.");
         JsonObject tx=new JsonObject();tx.addProperty("part_id",part);tx.addProperty("transaction_type","SUPPLIER_RETURN");tx.addProperty("quantity_change",-deduct);tx.addProperty("quantity_before",before);tx.addProperty("quantity_after",before-deduct);tx.addProperty("reference_type","SUPPLIER_RETURN");tx.addProperty("reference_id",returnId);tx.addProperty("reason","Trả hàng NCC theo phiếu "+s(ret,"return_code")+"; serial cập nhật "+serialCount+"/"+deduct);tx.addProperty("created_at",java.time.Instant.now().toString());tx.addProperty("status","ACTIVE");u.insert("inventory_transactions","transaction_id",tx);
     }
-    private String normalizeDefectType(String x){if(x==null)return "DEFECTIVE";String v=x.trim().toUpperCase(Locale.ROOT);return v.matches("DEFECTIVE|DAMAGED|WRONG_ITEM|MISSING")?v:"DEFECTIVE";}
+    private String normalizeDefectType(String x){if(x==null)return "DEFECTIVE";String v=x.trim().toUpperCase(Locale.ROOT);return v.matches("DEFECTIVE|DAMAGED|WRONG_ITEM|MISSING|OTHER")?v:"DEFECTIVE";}
 }

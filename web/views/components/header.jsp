@@ -143,8 +143,8 @@
                         <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/promotion">Khuyến mãi</a></li>
                     </ul>
                     <ul class="navbar-nav align-items-center">
-                        <%-- Tài khoản quản trị (ADMIN / OWNER / STAFF) mới thấy nút chuyển sang trang quản trị --%>
-                        <c:if test="${not empty sessionScope.loggedUser and not empty sessionScope.userRoles and (sessionScope.userRoles.contains('ADMIN') or sessionScope.userRoles.contains('OWNER') or sessionScope.userRoles.contains('STAFF'))}">
+                        <%-- Tài khoản có vai trò quản trị (ADMIN / OWNER / STAFF / SALES / WAREHOUSE / TECHNICIAN / CONSULTANT / CSKH) mới thấy nút chuyển sang trang quản trị --%>
+                        <c:if test="${not empty sessionScope.loggedUser and not empty sessionScope.userRoles and (sessionScope.userRoles.contains('ADMIN') or sessionScope.userRoles.contains('OWNER') or sessionScope.userRoles.contains('STAFF') or sessionScope.userRoles.contains('SALES') or sessionScope.userRoles.contains('WAREHOUSE') or sessionScope.userRoles.contains('TECHNICIAN') or sessionScope.userRoles.contains('CONSULTANT') or sessionScope.userRoles.contains('CSKH'))}">
                             <li class="nav-item">
                                 <a class="nav-link btn-to-admin" href="${pageContext.request.contextPath}/admin/dashboard" title="Đi tới trang quản trị">
                                     <i class="fas fa-user-shield"></i>Trang quản trị
@@ -196,7 +196,12 @@
                                         <li><a class="dropdown-item" href="${pageContext.request.contextPath}/user/price-alert"><i class="fas fa-bell me-2 text-muted"></i>Theo dõi giá</a></li>
                                         <li><a class="dropdown-item" href="${pageContext.request.contextPath}/user/notifications"><i class="fas fa-envelope me-2 text-muted"></i>Thông báo</a></li>
                                         <li><hr class="dropdown-divider"></li>
-                                        <li><a class="dropdown-item text-danger" href="${pageContext.request.contextPath}/auth?action=logout"><i class="fas fa-sign-out-alt me-2"></i>Đăng xuất</a></li>
+<li>
+    <form action="${pageContext.request.contextPath}/auth" method="post" class="m-0">
+        <input type="hidden" name="action" value="logout">
+        <button type="submit" class="dropdown-item text-danger"><i class="fas fa-sign-out-alt me-2"></i>Đăng xuất</button>
+    </form>
+</li>
                                     </ul>
                                 </li>
                             </c:when>

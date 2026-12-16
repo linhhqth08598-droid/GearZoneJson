@@ -173,9 +173,12 @@
                 </c:when>
                 <c:otherwise>
                     <li class="nav-item">
-                        <a class="nav-link text-danger" href="${sbCtx}/auth?action=logout">
-                            <i class="fas fa-sign-out-alt"></i><span>Đăng xuất</span>
-                        </a>
+                        <form action="${sbCtx}/auth" method="post" class="m-0">
+    <input type="hidden" name="action" value="logout">
+    <button type="submit" class="nav-link text-danger border-0 bg-transparent w-100 text-start">
+        <i class="fas fa-sign-out-alt"></i><span>Đăng xuất</span>
+    </button>
+</form>
                     </li>
                 </c:otherwise>
             </c:choose>

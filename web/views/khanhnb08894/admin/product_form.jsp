@@ -162,11 +162,11 @@
                             <button type="button" class="btn btn-outline-primary" data-quick-add-socket title="Thêm nhanh Socket"><i class="fas fa-plus"></i></button>
                         </div>
                     </div>
-                    <div class="col-md-4"><input type="number" name="cores" placeholder="Số nhân (Cores)" class="form-control"/></div>
-                    <div class="col-md-4"><input type="number" name="threads" placeholder="Số luồng (Threads)" class="form-control"/></div>
+                    <div class="col-md-4"><input type="number" name="cores" min="1" max="128" step="1" placeholder="Số nhân (Cores)" class="form-control"/></div>
+                    <div class="col-md-4"><input type="number" name="threads" min="1" max="256" step="1" placeholder="Số luồng (Threads)" class="form-control"/></div>
                     <div class="col-md-4 mt-2"><input type="text" name="baseClock" placeholder="Xung cơ bản (GHz)" class="form-control"/></div>
                     <div class="col-md-4 mt-2"><input type="text" name="boostClock" placeholder="Xung tối đa (GHz)" class="form-control"/></div>
-                    <div class="col-md-4 mt-2"><input type="number" name="tdp" min="1" max="1000" placeholder="TDP (W)" class="form-control"/></div>
+                    <div class="col-md-4 mt-2"><input type="number" name="tdp" min="1" max="1000" step="1" placeholder="TDP (W)" class="form-control"/></div>
                     <div class="col-md-4 mt-2"><select name="supportedRamType" class="form-select"><option value="">-- Chuẩn RAM CPU hỗ trợ --</option><option value="DDR4">DDR4</option><option value="DDR5">DDR5</option></select></div>
                     <div class="col-md-4 mt-2"><input type="number" name="benchmarkScore" min="1" max="100" placeholder="Điểm hiệu năng (1–100)" class="form-control"/></div>
                 </div>

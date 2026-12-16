@@ -489,11 +489,11 @@ public class AdminProductServlet extends HttpServlet {
                 String coresStr = request.getParameter("cores");
                 if (socketStr != null && !socketStr.trim().isEmpty() && coresStr != null && !coresStr.trim().isEmpty()) {
                     int socketId = Integer.parseInt(socketStr.trim());
-                    int cores = FormInput.parseInt(coresStr, "Số nhân", 1, 128);
-                    int threads = FormInput.parseInt(request.getParameter("threads"), "Số luồng", 1, 256);
+                    int cores = parseIntegerParameter(coresStr, "Số nhân", 1, 128);
+                    int threads = parseIntegerParameter(request.getParameter("threads"), "Số luồng", 1, 256);
                     double baseClock = Double.parseDouble(request.getParameter("baseClock").trim());
                     double boostClock = Double.parseDouble(request.getParameter("boostClock").trim());
-                    int tdp = FormInput.parseInt(request.getParameter("tdp"), "TDP", 1, 1000);
+                    int tdp = parseIntegerParameter(request.getParameter("tdp"), "TDP", 1, 1000);
                     String supportedRamType = request.getParameter("supportedRamType");
                     if (isUpdate) {
                         if (!cpuDAO.update(partId, socketId, cores, threads, baseClock, boostClock, tdp, supportedRamType)) {
@@ -964,6 +964,24 @@ public class AdminProductServlet extends HttpServlet {
     private void requireSpecWrite(boolean saved, String component, int partId) {
         if (!saved) {
             throw new IllegalStateException("Không lưu được thông số kỹ thuật " + component + ". Mọi thay đổi đã được hủy, vui lòng kiểm tra lại các ô thông số.");
+        }
+    }
+    /**
+     * Accept integer values serialized as either 8 or 8.0, but reject fractional values.
+     * Number inputs can be populated from JSON decimals when editing existing products.
+     */
+    private int parseIntegerParameter(String raw, String label, int min, int max) {
+        if (raw == null || raw.trim().isEmpty()) {
+            throw new IllegalArgumentException(label + " ph\u1ea3i l\u00e0 s\u1ed1 nguy\u00ean.");
+        }
+        try {
+            int value = new java.math.BigDecimal(raw.trim()).intValueExact();
+            if (value < min || value > max) {
+                throw new IllegalArgumentException(label + " ph\u1ea3i t\u1eeb " + min + " \u0111\u1ebfn " + max + ".");
+            }
+            return value;
+        } catch (NumberFormatException | ArithmeticException ex) {
+            throw new IllegalArgumentException(label + " ph\u1ea3i l\u00e0 s\u1ed1 nguy\u00ean.", ex);
         }
     }
     private int parseOrDefault(String raw, int defVal) {

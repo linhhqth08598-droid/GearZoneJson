@@ -365,11 +365,11 @@ html.gz-modal-scroll-locked, body.gz-modal-scroll-locked { overflow: hidden !imp
                                     <button type="button" class="btn btn-outline-primary btn-sm" data-quick-add-socket title="Thêm nhanh Socket"><i class="fas fa-plus"></i></button>
                                 </div>
                             </div>
-                            <div class="col-md-4"><input type="number" name="cores" placeholder="Số nhân" class="form-control form-control-sm"/></div>
-                            <div class="col-md-4"><input type="number" name="threads" placeholder="Số luồng" class="form-control form-control-sm"/></div>
+                            <div class="col-md-4"><input type="number" name="cores" min="1" max="128" step="1" placeholder="Số nhân" class="form-control form-control-sm"/></div>
+                            <div class="col-md-4"><input type="number" name="threads" min="1" max="256" step="1" placeholder="Số luồng" class="form-control form-control-sm"/></div>
                             <div class="col-md-4"><input type="text" name="baseClock" placeholder="Xung cơ bản (GHz)" class="form-control form-control-sm"/></div>
                             <div class="col-md-4"><input type="text" name="boostClock" placeholder="Xung tối đa (GHz)" class="form-control form-control-sm"/></div>
-                            <div class="col-md-4"><input type="number" name="tdp" placeholder="TDP (W)" class="form-control form-control-sm"/></div>
+                            <div class="col-md-4"><input type="number" name="tdp" min="1" max="1000" step="1" placeholder="TDP (W)" class="form-control form-control-sm"/></div>
                             <div class="col-md-4"><label class="form-label small mb-1">Loại RAM hỗ trợ <span class="text-danger">*</span></label><select name="supportedRamType" class="form-select form-select-sm" required><option value="">-- Chọn DDR4 / DDR5 --</option><option value="DDR4">DDR4</option><option value="DDR5">DDR5</option></select></div>
                             <div class="col-md-4"><label class="form-label small mb-1">Điểm hiệu năng Benchmark <span class="text-danger">*</span></label><input type="number" name="benchmarkScore" min="1" max="100" step="1" required placeholder="1–100" class="form-control form-control-sm"/></div>
                         </div>

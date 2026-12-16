@@ -1,6 +1,17 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <c:set var="adminLayout" value="true" scope="request" />
+<c:set var="adminHeaderRole" value="ADMIN" />
+<c:choose>
+    <c:when test="${not empty sessionScope.userRoles and sessionScope.userRoles.contains('ADMIN')}"><c:set var="adminHeaderRole" value="ADMIN" /></c:when>
+    <c:when test="${not empty sessionScope.userRoles and sessionScope.userRoles.contains('OWNER')}"><c:set var="adminHeaderRole" value="OWNER" /></c:when>
+    <c:when test="${not empty sessionScope.userRoles and sessionScope.userRoles.contains('STAFF')}"><c:set var="adminHeaderRole" value="STAFF" /></c:when>
+    <c:when test="${not empty sessionScope.userRoles and sessionScope.userRoles.contains('SALES')}"><c:set var="adminHeaderRole" value="SALES" /></c:when>
+    <c:when test="${not empty sessionScope.userRoles and sessionScope.userRoles.contains('WAREHOUSE')}"><c:set var="adminHeaderRole" value="WAREHOUSE" /></c:when>
+    <c:when test="${not empty sessionScope.userRoles and sessionScope.userRoles.contains('TECHNICIAN')}"><c:set var="adminHeaderRole" value="TECHNICIAN" /></c:when>
+    <c:when test="${not empty sessionScope.userRoles and sessionScope.userRoles.contains('CONSULTANT')}"><c:set var="adminHeaderRole" value="CONSULTANT" /></c:when>
+    <c:when test="${not empty sessionScope.userRoles and sessionScope.userRoles.contains('CSKH')}"><c:set var="adminHeaderRole" value="CSKH" /></c:when>
+</c:choose>
 <!DOCTYPE html>
 <html lang="vi">
     <head>
@@ -123,7 +134,7 @@
                     <button type="button" class="sb-toggle" id="sidebarToggle" aria-label="Ẩn/hiện menu" aria-controls="appSidebar" title="Ẩn/hiện menu">
                         <i class="fas fa-bars"></i>
                     </button>
-                    <a class="navbar-brand" href="${pageContext.request.contextPath}/admin/dashboard">GEAR<span>ZONE</span> ADMIN</a>
+                    <a class="navbar-brand" href="${pageContext.request.contextPath}/admin/dashboard">GEAR<span>ZONE</span> ${adminHeaderRole}</a>
                 </div>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#adminNavbar">
                     <span class="navbar-toggler-icon"></span>
@@ -161,7 +172,12 @@
                             <ul class="dropdown-menu dropdown-menu-end" style="background-color: #ffffff; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
                                 <li><a class="dropdown-item" href="${pageContext.request.contextPath}/home"><i class="fas fa-home me-2 text-muted"></i>Về trang chủ</a></li>
                                 <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item text-danger" href="${pageContext.request.contextPath}/auth?action=logout"><i class="fas fa-sign-out-alt me-2"></i>Đăng xuất</a></li>
+<li>
+    <form action="${pageContext.request.contextPath}/auth" method="post" class="m-0">
+        <input type="hidden" name="action" value="logout">
+        <button type="submit" class="dropdown-item text-danger"><i class="fas fa-sign-out-alt me-2"></i>Đăng xuất</button>
+    </form>
+</li>
                             </ul>
                         </li>
                     </ul>

@@ -79,7 +79,25 @@ public final class GitHubConfig {
                 properties.load(input);
             }
         } catch (IOException ex) {
-            throw new IllegalStateException("Unable to load local github.properties.", ex);
+            throw new IllegalStateException("Unable to load classpath github.properties.", ex);
+        }
+
+        // Keep local Tomcat credentials outside the exploded build directory. This
+        // remains available while Ant cleans/recreates build/web during local builds.
+        String catalinaBase = System.getProperty("catalina.base");
+        if (catalinaBase != null && !catalinaBase.isBlank()) {
+            java.nio.file.Path externalConfig = java.nio.file.Paths.get(catalinaBase)
+                    .resolve("conf").resolve("gearzone").resolve("github.properties");
+            String classpathToken = properties.getProperty("github.token");
+            if ((classpathToken == null || classpathToken.isBlank())
+                    && java.nio.file.Files.isRegularFile(externalConfig)) {
+                try (InputStream input = java.nio.file.Files.newInputStream(externalConfig)) {
+                    // Use the stable local config only when the packaged resource is absent.
+                    properties.load(input);
+                } catch (IOException ex) {
+                    throw new IllegalStateException("Unable to load Tomcat conf/gearzone/github.properties.", ex);
+                }
+            }
         }
         return properties;
     }
