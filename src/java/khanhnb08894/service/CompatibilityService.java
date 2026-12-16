@@ -119,6 +119,7 @@ public class CompatibilityService {
         messages.put("vga","Chưa có thông số VGA để xác minh đầy đủ.");
         messages.put("psu","Chưa có thông số PSU để xác minh đầy đủ.");
         messages.put("case","Chưa có thông số Case để xác minh đầy đủ.");
+        messages.put("cooler","Chưa có thông số tản nhiệt để xác minh socket và chiều cao.");
         messages.put("monitor","Chưa có thông số màn hình để xác minh cổng kết nối.");
         for(Item item:items){
             if(item.spec!=null)continue;

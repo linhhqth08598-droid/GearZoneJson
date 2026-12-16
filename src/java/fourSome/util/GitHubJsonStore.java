@@ -61,9 +61,40 @@ public final class GitHubJsonStore {
     /** Drop process-local snapshots after an out-of-process GitHub migration or maintenance task. */
     public static void clearReadCache() { READ_CACHE.clear(); FILE_LOCKS.clear(); }
 
+    // ---- Che do batch theo luong: gom nhieu lan writeArray thanh MOT commit nguyen tu ----
+    private static final ThreadLocal<Map<String, JsonArray>> BATCH = new ThreadLocal<>();
+
+    @FunctionalInterface
+    public interface BatchWork { void run() throws Exception; }
+
+    /**
+     * Chay {@code work} o che do batch: moi writeArray() trong luong hien tai chi ghi vao ban nhap RAM,
+     * moi readArray() doc lai ban nhap do (nen cac DAO nhin thay thay doi cua nhau). Neu work nem
+     * ngoai le thi bo toan bo ban nhap (khong file nao bi ghi); neu thanh cong thi ghi tat ca file
+     * thay doi trong MOT GitHub commit. Giu khoa toan cuc cua JsonUnitOfWork nen khong bi ghi de.
+     * Goi long nhau se dung chung batch ngoai cung.
+     */
+    public static void runBatch(String commitMessage, BatchWork work) throws Exception {
+        if (BATCH.get() != null) { work.run(); return; }
+        try (JsonUnitOfWork guard = JsonUnitOfWork.begin()) {
+            Map<String, JsonArray> pending = new LinkedHashMap<>();
+            BATCH.set(pending);
+            try {
+                work.run();
+            } finally {
+                BATCH.remove();
+            }
+            if (!pending.isEmpty()) {
+                new GitHubJsonStore(GitHubConfig.load()).writeArrays(pending, commitMessage);
+            }
+        }
+    }
+
     /** Read a JSON array. A missing file is treated as an empty array. */
     public JsonArray readArray(String relativePath) throws IOException, InterruptedException {
         String path = normalizePath(relativePath);
+        Map<String, JsonArray> batch = BATCH.get();
+        if (batch != null && batch.containsKey(path)) return batch.get(path).deepCopy();
         String cacheKey = cacheKey(path);
         CacheEntry cached = READ_CACHE.get(cacheKey);
         if (cached != null) return cached.value.deepCopy();
@@ -101,6 +132,8 @@ public final class GitHubJsonStore {
             throws IOException, InterruptedException {
         String path = normalizePath(relativePath);
         Objects.requireNonNull(data, "data");
+        Map<String, JsonArray> batch = BATCH.get();
+        if (batch != null) { batch.put(path, data.deepCopy()); return; }
         Map<String, JsonArray> oneFile = new LinkedHashMap<>();
         oneFile.put(path, data);
         GitHubJsonWriteBehind.enqueue(this, oneFile, safeCommitMessage(commitMessage, path));

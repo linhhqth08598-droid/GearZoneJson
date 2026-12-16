@@ -223,7 +223,7 @@ public class AdminPurchaseDetailServlet extends HttpServlet {
                     modals.append("<input type='hidden' name='poId' value='" + poId + "'>").append('\n');
                     modals.append("<input type='hidden' name='poDetailId' value='" + item.getPoDetailId() + "'>").append('\n');
                     modals.append("<input type='hidden' name='partId' value='" + item.getPartId() + "'>").append('\n');
-                    modals.append("<div class='modal-header'><h5 class='modal-title fw-bold text-primary'><i class='fas fa-barcode me-2'></i>Nhận hàng & nhập Serial (SKU: " + item.getProductCode() + ")</h5>").append('\n');
+                    modals.append("<div class='modal-header'><h5 class='modal-title fw-bold text-primary'><i class='fas fa-barcode me-2'></i>Nhận hàng & nhập Serial (SKU: " + esc(item.getProductCode()) + ")</h5>").append('\n');
                     modals.append("<button type='button' class='btn-close' data-bs-dismiss='modal'></button></div>").append('\n');
                     modals.append("<div class='modal-body p-4'>").append('\n');
                     modals.append("<p class='text-muted small mb-2'>Mỗi dòng 1 mã Serial. Số lượng thực nhận tự tính bằng số Serial duy nhất hợp lệ; Serial trùng bị từ chối (tối đa " + item.getImportQuantity() + ").</p>").append('\n');
@@ -255,7 +255,7 @@ public class AdminPurchaseDetailServlet extends HttpServlet {
                     modals.append("<input type='hidden' name='poId' value='" + poId + "'>").append('\n');
                     modals.append("<input type='hidden' name='partId' value='" + item.getPartId() + "'>").append('\n');
                     modals.append("<div class='modal-header bg-white border-bottom border-danger border-3 py-3'>").append('\n');
-                    modals.append("<h5 class='modal-title fw-bold text-danger'><i class='fas fa-undo me-2'></i>Lập Phiếu Trả Hàng (SKU: " + item.getProductCode() + ")</h5>").append('\n');
+                    modals.append("<h5 class='modal-title fw-bold text-danger'><i class='fas fa-undo me-2'></i>Lập Phiếu Trả Hàng (SKU: " + esc(item.getProductCode()) + ")</h5>").append('\n');
                     modals.append("<button type='button' class='btn-close' data-bs-dismiss='modal'></button></div>").append('\n');
                     modals.append("<div class='modal-body p-4'>").append('\n');
                     int maxReturnQty = Math.max(item.getReceivedQuantity(), 1);

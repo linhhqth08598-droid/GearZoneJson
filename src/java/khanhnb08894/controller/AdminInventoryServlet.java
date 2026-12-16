@@ -121,8 +121,9 @@ public class AdminInventoryServlet extends HttpServlet {
             if (categoryFilter != null && !categoryFilter.equals(part.getCategoryId())) continue;
             if (brandFilter != null && !brandFilter.equals(part.getBrandId())) continue;
             int available = Math.max(0, nvl(item.getStockQuantity()) - nvl(item.getReservedQuantity()) - nvl(item.getDamagedQuantity()));
-            if ("STABLE".equals(stockFilter) && available < 30) continue;
-            if ("LOW".equals(stockFilter) && (available <= 0 || available >= 30)) continue;
+            int threshold = item.getLowStockThreshold() != null && item.getLowStockThreshold() > 0 ? item.getLowStockThreshold() : 5;
+            if ("STABLE".equals(stockFilter) && available < threshold) continue;
+            if ("LOW".equals(stockFilter) && (available <= 0 || available >= threshold)) continue;
             if ("OUT".equals(stockFilter) && available > 0) continue;
             filteredInventory.add(item);
         }

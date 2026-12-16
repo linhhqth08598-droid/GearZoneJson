@@ -433,6 +433,7 @@ public class InventoryService {
                     added.addProperty("part_id", partId);
                     added.addProperty("serial_number", serial);
                     added.addProperty("status", "IN_STOCK");
+                    added.addProperty("imported_at", now());
                     added.addProperty("created_at", now());
                     added.addProperty("updated_at", now());
                     serialRows.add(added);
@@ -504,7 +505,10 @@ public class InventoryService {
                 int reserved = num(i, "reserved_quantity");
                 int damaged = num(i, "damaged_quantity");
                 int avail = Math.max(0, stock - reserved - damaged);
-                if (avail >= 30) continue;
+                int threshold = i.has("low_stock_threshold") && !i.get("low_stock_threshold").isJsonNull()
+                        ? num(i, "low_stock_threshold") : 5;
+                if (threshold <= 0) threshold = 5;
+                if (avail >= threshold) continue;
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("inventoryId", num(i, "inventory_id"));
                 m.put("partId", num(i, "part_id"));
@@ -514,7 +518,7 @@ public class InventoryService {
                 m.put("reservedQuantity", reserved);
                 m.put("damagedQuantity", damaged);
                 m.put("availableStock", avail);
-                m.put("lowStockThreshold", 30);
+                m.put("lowStockThreshold", threshold);
                 m.put("alertType", avail == 0 ? "OUT_OF_STOCK" : "LOW_STOCK");
                 m.put("updatedAt", ts(str(i, "updated_at")));
                 m.put("_raw", stock - reserved - damaged);

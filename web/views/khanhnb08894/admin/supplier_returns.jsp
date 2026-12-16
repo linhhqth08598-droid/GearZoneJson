@@ -31,6 +31,12 @@
     </div>
     <c:remove var="error" scope="session"/>
 </c:if>
+<c:if test="${not empty requestScope.error}">
+    <div class="alert alert-warning alert-dismissible fade show">
+        <i class="fas fa-exclamation-triangle me-1"></i> <c:out value="${requestScope.error}"/>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+</c:if>
 
 <style>
 .supplier-return-filters{display:grid;grid-template-columns:minmax(280px,2fr) repeat(2,minmax(190px,1fr));gap:16px;align-items:end}

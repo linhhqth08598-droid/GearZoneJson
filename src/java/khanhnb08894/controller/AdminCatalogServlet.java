@@ -35,6 +35,9 @@ public class AdminCatalogServlet extends HttpServlet {
         } else if (type.equals("category")) {
             request.setAttribute("categories", catalogService.getAllCategories());
             request.getRequestDispatcher("/views/khanhnb08894/admin/catalog_category.jsp").forward(request, response);
+        } else {
+            // type lạ: về trang Brand mặc định thay vì trả trang trắng
+            response.sendRedirect(request.getContextPath() + "/admin/catalog?type=brand");
         }
     }
 

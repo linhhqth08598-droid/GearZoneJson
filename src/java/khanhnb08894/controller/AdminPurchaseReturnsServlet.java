@@ -37,14 +37,31 @@ public class AdminPurchaseReturnsServlet extends HttpServlet {
         String status = request.getParameter("status");
         if (status == null || !status.matches("PENDING|SENT|COMPLETED|REJECTED")) status = "";
         String defectType = request.getParameter("defectType");
-        if (defectType == null || !defectType.matches("DEFECTIVE|DAMAGED|WRONG_ITEM|OTHER")) defectType = "";
+        if (defectType == null || !defectType.matches("DEFECTIVE|DAMAGED|WRONG_ITEM|MISSING|OTHER")) defectType = "";
         String dateFrom = request.getParameter("dateFrom");
         String dateTo = request.getParameter("dateTo");
-        if (dateFrom != null && !dateFrom.isBlank()) java.time.LocalDate.parse(dateFrom);
-        if (dateTo != null && !dateTo.isBlank()) java.time.LocalDate.parse(dateTo);
-        if (dateFrom != null && !dateFrom.isBlank() && dateTo != null && !dateTo.isBlank()
-                && java.time.LocalDate.parse(dateFrom).isAfter(java.time.LocalDate.parse(dateTo))) {
-            throw new ServletException("Ngày bắt đầu không được sau ngày kết thúc.");
+        String dateError = null;
+        java.time.LocalDate fromDate = null;
+        java.time.LocalDate toDate = null;
+        try {
+            if (dateFrom != null && !dateFrom.isBlank()) fromDate = java.time.LocalDate.parse(dateFrom.trim());
+        } catch (java.time.format.DateTimeParseException ex) {
+            dateError = "Ngày bắt đầu không đúng định dạng (yyyy-MM-dd).";
+            dateFrom = "";
+        }
+        try {
+            if (dateTo != null && !dateTo.isBlank()) toDate = java.time.LocalDate.parse(dateTo.trim());
+        } catch (java.time.format.DateTimeParseException ex) {
+            dateError = "Ngày kết thúc không đúng định dạng (yyyy-MM-dd).";
+            dateTo = "";
+        }
+        if (dateError == null && fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            dateError = "Ngày bắt đầu không được sau ngày kết thúc.";
+            dateFrom = "";
+            dateTo = "";
+        }
+        if (dateError != null) {
+            request.setAttribute("error", dateError);
         }
 
         java.util.List<fourSome.model.SupplierReturns> filteredReturns = supplierService.searchSupplierReturns(

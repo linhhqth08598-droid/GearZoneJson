@@ -249,6 +249,26 @@ public class PartsDAO {
         return setStatus(partId, "HIDDEN");
     }
 
+    /** Xóa hẳn dòng parts vừa tạo; chỉ dùng để hoàn tác khi lưu thông số kỹ thuật thất bại. */
+    public boolean deleteById(int partId) {
+        try {
+            JsonArray rows = readTable("parts");
+            for (int i = 0; i < rows.size(); i++) {
+                JsonElement element = rows.get(i);
+                if (element.isJsonObject() && idOf(element.getAsJsonObject()) == partId) {
+                    rows.remove(i);
+                    writeTable("parts", rows, "Rollback part " + partId);
+                    return true;
+                }
+            }
+            return false;
+        } catch (Exception ex) {
+            lastError = safeMessage(ex);
+            System.err.println("[PartsDAO.deleteById] " + lastError);
+            return false;
+        }
+    }
+
     public boolean setStatus(int partId, String status) {
         try {
             JsonArray rows = readTable("parts");
@@ -282,6 +302,7 @@ public class PartsDAO {
                     JsonObject updated = old.deepCopy();
                     put(updated, "category_id", part.getCategoryId());
                     put(updated, "brand_id", part.getBrandId());
+                    put(updated, "series_id", part.getSeriesId());
                     put(updated, "product_code", part.getProductCode());
                     put(updated, "part_name", part.getPartName());
                     put(updated, "base_price", part.getBasePrice());

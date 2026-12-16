@@ -12,20 +12,17 @@ import jakarta.servlet.http.Part;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.Arrays;
-import java.util.Base64;
 import java.util.List;
 
 /**
- * Endpoint upload ảnh/video sản phẩm (part_media) cho Module A (UC 34-35).
+ * Endpoint upload ảnh sản phẩm và lưu link video (part_media) cho Module A (UC 34-35).
  */
-@MultipartConfig(fileSizeThreshold = 1024 * 1024 * 2, maxFileSize = 1024 * 1024 * 50, maxRequestSize = 1024 * 1024 * 60)
+@MultipartConfig(fileSizeThreshold = 1024 * 1024 * 2, maxFileSize = 1024 * 1024 * 10, maxRequestSize = 1024 * 1024 * 12)
 @WebServlet(name = "UploadApiServlet", urlPatterns = {"/api/upload"})
 public class UploadApiServlet extends HttpServlet {
 
     private static final List<String> IMAGE_TYPES = Arrays.asList("image/jpeg", "image/png", "image/webp", "image/gif");
-    private static final List<String> VIDEO_TYPES = Arrays.asList("video/mp4", "video/webm", "video/quicktime");
     private static final long MAX_IMAGE_BYTES = 10L * 1024 * 1024;
-    private static final long MAX_VIDEO_BYTES = 50L * 1024 * 1024;
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
@@ -45,6 +42,16 @@ public class UploadApiServlet extends HttpServlet {
         if (user == null) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             writeJson(response, false, "Vui lòng đăng nhập để tải media sản phẩm.", null, null);
+            return;
+        }
+
+        // Chỉ ADMIN/OWNER hoặc nhân viên có quyền quản lý sản phẩm mới được tải media
+        java.util.List<String> roles = new linhhqth08598.dao.UserRolesDAO().getRoleCodesByUserId(user.getUserId());
+        java.util.Set<String> permissions = new linhhqth08598.dao.RolePermissionsDAO().getPermissionCodesByUserId(user.getUserId());
+        boolean fullAccess = roles.contains("ADMIN") || roles.contains("OWNER");
+        if (!fullAccess && !permissions.contains("PRODUCT_MANAGE")) {
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            writeJson(response, false, "Bạn không có quyền tải media sản phẩm.", null, null);
             return;
         }
 
@@ -70,35 +77,20 @@ public class UploadApiServlet extends HttpServlet {
             String mediaUrl = null;
 
             if (filePart != null && filePart.getSize() > 0) {
-                String ct = filePart.getContentType() == null ? "" : filePart.getContentType().toLowerCase();
-                if (IMAGE_TYPES.contains(ct)) {
-                    if (filePart.getSize() > MAX_IMAGE_BYTES) {
-                        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-                        writeJson(response, false, "Ảnh vượt quá giới hạn 10MB.", null, null);
-                        return;
-                    }
-                    mediaType = "IMAGE";
-                    byte[] bytes = filePart.getInputStream().readAllBytes();
-                    mediaUrl = fourSome.util.ImageStorageService.upload("product", bytes, ct);
-                } else if (VIDEO_TYPES.contains(ct)) {
-                    if (filePart.getSize() > MAX_VIDEO_BYTES) {
-                        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-                        writeJson(response, false, "Video vượt quá giới hạn 50MB.", null, null);
-                        return;
-                    }
-                    mediaType = "VIDEO";
-                    String videoUrlParam = request.getParameter("mediaUrl");
-                    if (videoUrlParam != null && !videoUrlParam.trim().isEmpty()) {
-                        mediaUrl = videoUrlParam.trim();
-                    } else {
-                        byte[] bytes = filePart.getInputStream().readAllBytes();
-                        mediaUrl = "data:" + ct + ";base64," + Base64.getEncoder().encodeToString(bytes);
-                    }
-                } else {
+                String ct = filePart.getContentType() == null ? "" : filePart.getContentType().toLowerCase(java.util.Locale.ROOT);
+                if (!IMAGE_TYPES.contains(ct)) {
                     response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-                    writeJson(response, false, "Định dạng file không hỗ trợ (chỉ nhận ảnh jpg/png/webp/gif hoặc video mp4/webm/mov).", null, null);
+                    writeJson(response, false, "Chỉ nhận file ảnh jpg/png/webp/gif. Video chỉ nhận đường dẫn (link), không hỗ trợ tải file lên.", null, null);
                     return;
                 }
+                if (filePart.getSize() > MAX_IMAGE_BYTES) {
+                    response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                    writeJson(response, false, "Ảnh vượt quá giới hạn 10MB.", null, null);
+                    return;
+                }
+                mediaType = "IMAGE";
+                byte[] bytes = filePart.getInputStream().readAllBytes();
+                mediaUrl = fourSome.util.ImageStorageService.upload("product", bytes, ct);
             } else {
                 String urlParam = request.getParameter("mediaUrl");
                 if (urlParam == null || urlParam.trim().isEmpty()) {
@@ -106,7 +98,7 @@ public class UploadApiServlet extends HttpServlet {
                 }
                 if (urlParam == null || urlParam.trim().isEmpty()) {
                     response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-                    writeJson(response, false, "Vui lòng chọn file hoặc nhập đường dẫn media.", null, null);
+                    writeJson(response, false, "Vui lòng chọn file ảnh hoặc nhập đường dẫn media.", null, null);
                     return;
                 }
                 String requestedType = request.getParameter("mediaType");
@@ -114,6 +106,12 @@ public class UploadApiServlet extends HttpServlet {
                     mediaType = "VIDEO";
                 }
                 mediaUrl = urlParam.trim();
+                String lowerUrl = mediaUrl.toLowerCase(java.util.Locale.ROOT);
+                if (mediaUrl.length() > 2000 || !(lowerUrl.startsWith("https://") || lowerUrl.startsWith("http://") || lowerUrl.startsWith("/gearzone/"))) {
+                    response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                    writeJson(response, false, "Đường dẫn media phải bắt đầu bằng http://, https:// hoặc /gearzone/ và tối đa 2000 ký tự.", null, null);
+                    return;
+                }
             }
 
             int mediaId = insertMedia(partId, mediaType, mediaUrl, primary);

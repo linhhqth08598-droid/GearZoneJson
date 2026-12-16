@@ -14,10 +14,6 @@ public class MediaServlet extends HttpServlet {
         return Paths.get(System.getProperty("user.home"), "gearzone-uploads", "parts");
     }
 
-    public static Path videoUploadDir() {
-        return Paths.get("D:\\GitHub\\GearZone", "uploads", "videos");
-    }
-
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse res) throws ServletException, IOException {
         String name = req.getPathInfo();
@@ -25,24 +21,14 @@ public class MediaServlet extends HttpServlet {
         String fileName = name.substring(1);
         Path f = uploadDir().resolve(fileName).normalize();
         if (!f.startsWith(uploadDir()) || !Files.isRegularFile(f)) {
-            Path vf = videoUploadDir().resolve(fileName).normalize();
-            if (vf.startsWith(videoUploadDir()) && Files.isRegularFile(vf)) {
-                f = vf;
-            } else {
-                res.sendError(404);
-                return;
-            }
+            res.sendError(404);
+            return;
         }
         String n = f.getFileName().toString().toLowerCase();
         String contentType;
         if (n.endsWith(".png")) contentType = "image/png";
         else if (n.endsWith(".webp")) contentType = "image/webp";
         else if (n.endsWith(".gif")) contentType = "image/gif";
-        else if (n.endsWith(".mp4") || n.endsWith(".m4v")) contentType = "video/mp4";
-        else if (n.endsWith(".webm")) contentType = "video/webm";
-        else if (n.endsWith(".mov")) contentType = "video/quicktime";
-        else if (n.endsWith(".avi")) contentType = "video/x-msvideo";
-        else if (n.endsWith(".mkv")) contentType = "video/x-matroska";
         else contentType = "image/jpeg";
         res.setContentType(contentType);
         res.setHeader("Cache-Control", "public, max-age=86400");

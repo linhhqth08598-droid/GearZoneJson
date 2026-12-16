@@ -19,7 +19,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-@MultipartConfig(fileSizeThreshold = 2 * 1024 * 1024, maxFileSize = 100L * 1024 * 1024, maxRequestSize = 120L * 1024 * 1024)
+@MultipartConfig(fileSizeThreshold = 2 * 1024 * 1024, maxFileSize = 10L * 1024 * 1024, maxRequestSize = 12L * 1024 * 1024)
 @WebServlet(name = "AdminProductServlet", urlPatterns = {"/admin/products", "/admin/product-form"})
 public class AdminProductServlet extends HttpServlet {
 
@@ -284,12 +284,18 @@ public class AdminProductServlet extends HttpServlet {
                     if (categoryId == 1) part.setGamingPerformanceScore(FormInput.parseInt(request.getParameter("benchmarkScore"), "Điểm hiệu năng", 1, 100));
                     part.setDescription(request.getParameter("description"));
 
-                    // Ghi parts.json trước, sau đó ghi bảng thông số JSON tương ứng.
-                    int partId = partsDAO.insertAndReturnId(part);
-                    if(partId<=0)throw new IllegalStateException("Không lưu được thông tin chung của linh kiện.");
-                    if(!"ACTIVE".equals(status)&&!partsDAO.setStatus(partId,status))throw new IllegalStateException("Không lưu được trạng thái linh kiện.");
-                    syncSpecByCategory(request,partId,categoryId,false);
-
+                    // Ghi parts.json + spec_* trong MỘT batch: lỗi ở bất kỳ bước nào thì không file nào bị ghi.
+                    final Parts newPart = part;
+                    final int[] newPartId = {0};
+                    fourSome.util.GitHubJsonStore.runBatch("Create product " + productCode, () -> {
+                        int id = partsDAO.insertAndReturnId(newPart);
+                        if (id <= 0) throw new IllegalStateException("Không lưu được thông tin chung của linh kiện.");
+                        if (!"ACTIVE".equals(status) && !partsDAO.setStatus(id, status))
+                            throw new IllegalStateException("Không lưu được trạng thái linh kiện.");
+                        syncSpecByCategory(request, id, categoryId, false);
+                        newPartId[0] = id;
+                    });
+                    final int partId = newPartId[0];
                     // Ảnh / video: sản phẩm đã lưu xong, nếu lỗi chỉ cảnh báo
                     StringBuilder warn = new StringBuilder();
                     try {
@@ -384,10 +390,14 @@ public class AdminProductServlet extends HttpServlet {
                     if (categoryId == 1) part.setGamingPerformanceScore(FormInput.parseInt(request.getParameter("benchmarkScore"), "Điểm hiệu năng", 1, 100));
                     part.setDescription(description);
 
-                    if(!partsDAO.update(part))throw new IllegalStateException("Không cập nhật được thông tin chung của linh kiện.");
-                    if(statusParam!=null&&statusParam.matches("ACTIVE|HIDDEN|DISCONTINUED")&&!partsDAO.setStatus(partId,statusParam))
-                        throw new IllegalStateException("Không cập nhật được trạng thái linh kiện.");
-                    syncSpecByCategory(request,partId,categoryId,true);
+                    // Cập nhật parts.json + spec_* trong MỘT batch: lỗi thì không file nào bị ghi (không cần hoàn tác thủ công).
+                    final Parts updatedPart = part;
+                    fourSome.util.GitHubJsonStore.runBatch("Update product " + productCode, () -> {
+                        if (!partsDAO.update(updatedPart)) throw new IllegalStateException("Không cập nhật được thông tin chung của linh kiện.");
+                        if (statusParam != null && statusParam.matches("ACTIVE|HIDDEN|DISCONTINUED") && !partsDAO.setStatus(partId, statusParam))
+                            throw new IllegalStateException("Không cập nhật được trạng thái linh kiện.");
+                        syncSpecByCategory(request, partId, categoryId, true);
+                    });
 
                     StringBuilder warn = new StringBuilder();
                     try {

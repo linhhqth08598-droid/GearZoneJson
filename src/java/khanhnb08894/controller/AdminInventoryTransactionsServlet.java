@@ -60,6 +60,12 @@ public class AdminInventoryTransactionsServlet extends HttpServlet {
         if ("LOST".equals(type)) {
             return "<span class='badge bg-secondary'>Thất thoát</span>";
         }
+        if ("SERIAL_MARK_DAMAGED".equals(type)) {
+            return "<span class='badge bg-danger bg-opacity-75'>Đánh dấu Serial hỏng</span>";
+        }
+        if ("SERIAL_RESTORE".equals(type)) {
+            return "<span class='badge bg-success bg-opacity-75'>Khôi phục Serial</span>";
+        }
         return "<span class='badge bg-secondary'>Khác</span>";
     }
 
@@ -218,6 +224,8 @@ public class AdminInventoryTransactionsServlet extends HttpServlet {
         typeOptions.put("ADJUSTMENT", "Kiểm kê");
         typeOptions.put("DAMAGED", "Hàng hỏng");
         typeOptions.put("LOST", "Thất thoát");
+        typeOptions.put("SERIAL_MARK_DAMAGED", "Đánh dấu Serial hỏng");
+        typeOptions.put("SERIAL_RESTORE", "Khôi phục Serial");
 
         Map<String, String> refTypeOptions = new LinkedHashMap<>();
         refTypeOptions.put("PO", "Đơn nhập hàng");

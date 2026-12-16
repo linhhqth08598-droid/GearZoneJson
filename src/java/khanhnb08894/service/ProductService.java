@@ -183,7 +183,7 @@ public class ProductService {
 
     private static JsonObject row(Map<String,Map<Integer,JsonObject>> m,String table,int id){return m.getOrDefault(table,java.util.Collections.emptyMap()).get(id);}
     private static String socketName(JsonObject spec,Map<Integer,JsonObject> sockets){return spec==null?null:text(sockets.get(integer(spec,"socket_id")),"socket_name");}
-    private static boolean csvContains(String csv,String wanted){if(csv==null)return false;String w=wanted.toLowerCase(Locale.ROOT).replace(" ","");for(String s:csv.toLowerCase(Locale.ROOT).split(","))if(s.trim().replace(" ","").equals(w))return true;return false;}
+    private static boolean csvContains(String csv,String wanted){if(csv==null)return false;String w=wanted.toLowerCase(Locale.ROOT).replace(" ","");for(String s:csv.toLowerCase(Locale.ROOT).split("[,/;|]"))if(s.trim().replace(" ","").equals(w))return true;return false;}
     private static boolean contains(String value,String term){return value!=null&&term!=null&&value.toLowerCase(Locale.ROOT).contains(term);}
     private static String lower(String s){return s==null?"":s.trim().toLowerCase(Locale.ROOT);}
     private static boolean has(String s){return s!=null&&!s.trim().isEmpty();}
