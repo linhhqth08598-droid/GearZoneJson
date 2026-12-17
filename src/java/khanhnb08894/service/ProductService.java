@@ -49,6 +49,7 @@ public class ProductService {
         try {
             List<Parts> candidates = partsDAO.getAllWithImages();
             Map<Integer, JsonObject> brands = index("brands", "brand_id");
+            Map<Integer, JsonObject> categories = index("categories", "category_id");
             Map<Integer, JsonObject> reviews = aggregateReviews();
             Map<Integer, Integer> stock = aggregateStock();
             Map<String, Map<Integer, JsonObject>> specs = new HashMap<>();
@@ -87,7 +88,9 @@ public class ProductService {
                 JsonObject storage = row(specs, "spec_storage", id);
                 JsonObject psu = row(specs, "spec_psu", id);
                 JsonObject pcCase = row(specs, "spec_case", id);
-                JsonObject cooler = row(specs, "spec_cooler", id);
+                JsonObject category = categories.get(p.getCategoryId());
+                String categoryCode = category == null ? "" : text(category, "category_code");
+                JsonObject cooler = "COOLER".equalsIgnoreCase(categoryCode) ? row(specs, "spec_cooler", id) : null;
 
                 String cpuSocket = socketName(cpu, sockets);
                 String mainSocket = socketName(main, sockets);

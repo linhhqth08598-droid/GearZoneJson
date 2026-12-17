@@ -133,6 +133,7 @@ public class StoreOrderServlet extends HttpServlet {
                 JsonObject method = JsonTableAccess.find(JsonTableAccess.rows("shipping_methods"), "shipping_method_id", methodId);
                 if (method == null || !"ACTIVE".equalsIgnoreCase(str(method, "status"))) throw new IllegalArgumentException("Đơn vị vận chuyển không hoạt động.");
                 payload.addProperty("fee", quote.fee.doubleValue());
+                payload.addProperty("totalWeightKg", quote.getTotalWeightKg());
                 payload.addProperty("days", method.has("estimated_days") && !method.get("estimated_days").isJsonNull() ? method.get("estimated_days").getAsInt() : 3);
             } catch (Exception ex) {
                 resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);

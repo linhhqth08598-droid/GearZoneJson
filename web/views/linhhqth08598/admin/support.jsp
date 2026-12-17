@@ -173,7 +173,7 @@
                            value="<c:out value='${siteContactInfo.youtubeUrl}'/>">
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label fw-semibold">Link Zalo CSKH</label>
+                    <label class="form-label fw-semibold">Link Telegram CSKH</label>
                     <input type="text" name="chatUrl" class="form-control" maxlength="500"
                            value="<c:out value='${siteContactInfo.chatUrl}'/>">
                 </div>

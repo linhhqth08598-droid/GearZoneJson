@@ -26,7 +26,7 @@
             <div class="col-md-2"><label class="form-label small mb-1">Mã *</label><input name="code" id="sCode" class="form-control text-uppercase" maxlength="30" required placeholder="GHN_STD"></div>
             <div class="col-md-3"><label class="form-label small mb-1">Tên *</label><input name="name" id="sName" class="form-control" maxlength="100" required></div>
             <div class="col-md-2"><label class="form-label small mb-1">Đơn vị vận chuyển</label><input name="carrier" id="sCarrier" class="form-control" maxlength="30"></div>
-            <div class="col-md-2"><label class="form-label small mb-1">Phí (₫) *</label><input name="fee" id="sFee" type="text" data-money class="form-control" required placeholder="VD: 30000"></div>
+            <div class="col-md-2"><label class="form-label small mb-1">C&#432;&#7899;c c&#417; b&#7843;n (2 kg &#273;&#7847;u) *</label><input name="fee" id="sFee" type="text" data-money class="form-control" required placeholder="VD: 30000 (2 kg)"></div>
             <div class="col-md-1"><label class="form-label small mb-1">Số ngày</label><input name="days" id="sDays" type="number" min="0" max="60" class="form-control"></div>
             <div class="col-md-2 d-flex align-items-end gap-1">
                 <button class="btn btn-primary" type="submit">Lưu</button>
@@ -47,7 +47,7 @@
                     <td><c:if test="${m.days != null}">${m.days} ngày</c:if></td>
                     <td><span class="badge ${m.status == 'ACTIVE' ? 'bg-success' : 'bg-secondary'}">${m.status == 'ACTIVE' ? 'Đang bật' : 'Đã tắt'}</span></td>
                     <c:if test="${canManageShipping}"><td><div class="d-flex gap-1">
-                        <button type="button" class="btn btn-sm btn-outline-primary btn-edit-ship" data-id="${m.id}" data-code="${m.code}" data-name="${fn:escapeXml(m.name)}" data-carrier="${m.carrier}" data-fee="${m.fee}" data-days="${m.days}">Sửa</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary btn-edit-ship" data-id="${m.id}" data-code="${m.code}" data-name="${fn:escapeXml(m.name)}" data-carrier="${m.carrier}" data-fee="${m.fee.longValue()}" data-days="${m.days}">Sửa</button>
                         <form action="${pageContext.request.contextPath}/admin/shipping" method="POST" class="m-0"><input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="${m.id}">
                             <button class="btn btn-sm ${m.status == 'ACTIVE' ? 'btn-outline-danger' : 'btn-outline-success'}" type="submit">${m.status == 'ACTIVE' ? 'Tắt' : 'Bật'}</button></form>
                     </div></td></c:if>

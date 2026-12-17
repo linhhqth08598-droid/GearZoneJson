@@ -18,9 +18,9 @@ import java.util.*;
 public class VoucherService {
     public static class VoucherRow {
         public int id, couponId;
-        public String code, name, status, source, issuedAt, expiresAt;
+        public String code, campaignCode, name, status, source, issuedAt, expiresAt;
         public int getId(){return id;} public int getCouponId(){return couponId;}
-        public String getCode(){return code;} public String getName(){return name;}
+        public String getCode(){return code;} public String getCampaignCode(){return campaignCode;} public String getName(){return name;}
         public String getStatus(){return status;} public String getSource(){return source;}
         public String getIssuedAt(){return issuedAt;} public String getExpiresAt(){return expiresAt;}
     }
@@ -61,7 +61,7 @@ public class VoucherService {
             for(JsonElement e:JsonTableAccess.rows("user_vouchers")){JsonObject v=e.getAsJsonObject();if(num(v,"user_id")==userId&&"CLAIM".equals(str(v,"source_type")))mine.merge(num(v,"coupon_id"),1,Integer::sum);}
             for(JsonElement e:JsonTableAccess.rows("coupons")){
                 JsonObject c=e.getAsJsonObject();
-                if(!"ACTIVE".equals(str(c,"status"))||!c.has("claim_enabled")||!c.get("claim_enabled").getAsBoolean()||(c.has("reward_only")&&c.get("reward_only").getAsBoolean()))continue;
+                if(!"ACTIVE".equals(str(c,"status"))||!c.has("claim_enabled")||!c.get("claim_enabled").getAsBoolean()||(c.has("reward_only")&&c.get("reward_only").getAsBoolean())||(c.has("secret_code")&&!c.get("secret_code").isJsonNull()&&c.get("secret_code").getAsBoolean()))continue;
                 int cap=num(c,"claim_limit"),claimed=num(c,"claimed_count");
                 if(cap>0&&claimed>=cap)continue;
                 LocalDate today=LocalDate.now(),start=date(str(c,"start_date")),end=date(str(c,"end_date"));
@@ -75,6 +75,15 @@ public class VoucherService {
         return out;
     }
 
+    private static String formatIssuedAt(String raw){
+        if(blank(raw))return "";
+        java.time.format.DateTimeFormatter fmt=java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+        try{return LocalDateTime.parse(raw).format(fmt);}
+        catch(Exception ignored){try{return java.time.OffsetDateTime.parse(raw).toLocalDateTime().format(fmt);}
+        catch(Exception ignoredOffset){try{return java.time.Instant.parse(raw).atZone(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).toLocalDateTime().format(fmt);}
+        catch(Exception ignoredInstant){try{return LocalDate.parse(raw.substring(0,10)).atStartOfDay().format(fmt);}catch(Exception ex){return raw;}}}}
+    }
+
     public List<VoucherRow> listMine(int userId){
         List<VoucherRow> out=new ArrayList<>();if(userId<=0)return out;
         try{
@@ -84,11 +93,21 @@ public class VoucherService {
                 JsonObject v=e.getAsJsonObject();if(num(v,"user_id")!=userId)continue;
                 JsonObject c=coupons.get(num(v,"coupon_id"));VoucherRow r=new VoucherRow();
                 r.id=num(v,"user_voucher_id");r.couponId=num(v,"coupon_id");r.code=str(v,"voucher_code");
-                r.name=c==null?"Voucher":str(c,"coupon_name");r.issuedAt=str(v,"issued_at");r.expiresAt=str(v,"expires_at");r.status=str(v,"status");LocalDate expiry=date(r.expiresAt);if("AVAILABLE".equals(r.status)&&expiry!=null&&expiry.isBefore(LocalDate.now()))r.status="EXPIRED";r.source=str(v,"source_type");out.add(r);
+                r.name=c==null?"Voucher":str(c,"coupon_name");r.campaignCode=c==null?"":str(c,"code");
+                r.issuedAt=formatIssuedAt(str(v,"issued_at"));r.expiresAt=str(v,"expires_at");r.status=str(v,"status");
+                LocalDate expiry=date(r.expiresAt);if("AVAILABLE".equals(r.status)&&expiry!=null&&expiry.isBefore(LocalDate.now()))r.status="EXPIRED";
+                String sourceType=str(v,"source_type");r.source="CLAIM".equals(sourceType)?"Nh\u1eadn qua Link / Banner":("REWARD".equals(sourceType)?"Th\u01b0\u1edfng mua h\u00e0ng":"Voucher c\u00e1 nh\u00e2n");out.add(r);
             }
             out.sort((a,b)->String.valueOf(b.issuedAt).compareTo(String.valueOf(a.issuedAt)));
         }catch(Exception e){e.printStackTrace();}
         return out;
+    }
+
+    public String claimByToken(int userId,String token){
+        if(blank(token))return "Đường dẫn nhận voucher không hợp lệ.";
+        try{for(JsonElement e:JsonTableAccess.rows("coupons")){JsonObject c=e.getAsJsonObject();if(token.equalsIgnoreCase(str(c,"claim_token")))return claim(userId,str(c,"code"));}}
+        catch(Exception e){e.printStackTrace();}
+        return "Link nhận Voucher không tồn tại hoặc đã bị thu hồi.";
     }
 
     /** Returns null when claimed successfully; otherwise a customer-readable error. */

@@ -144,12 +144,21 @@ public class HomeServlet extends HttpServlet {
         List<dungntth08581.service.PromotionService.CouponRow> coupons = new ArrayList<>();
         java.sql.Date today = new java.sql.Date(System.currentTimeMillis());
         for (dungntth08581.service.PromotionService.CouponRow c : promoSv.listCoupons()) {
-            if (!"ACTIVE".equals(c.getStatus()) || c.isClaimEnabled() || c.isRewardOnly()) continue;
+            if (!"ACTIVE".equals(c.getStatus()) || c.isClaimEnabled() || c.isRewardOnly() || c.isSecretCode()) continue;
             if (c.getStartDate() != null && c.getStartDate().after(today)) continue;
             if (c.getEndDate() != null && c.getEndDate().before(today)) continue;
             if (c.getUsageLimit() > 0 && c.getUsedCount() >= c.getUsageLimit()) continue;
             coupons.add(c);
         }
+        List<dungntth08581.service.PromotionService.CouponRow> homeBanners=new ArrayList<>();
+        for(dungntth08581.service.PromotionService.CouponRow c:promoSv.listCoupons()){
+            if(!"ACTIVE".equals(c.getStatus())||!c.isClaimEnabled()||!c.isShowHomeBanner()||c.isRewardOnly()||c.isSecretCode()||c.getBannerImageUrl()==null||c.getBannerImageUrl().isBlank()||c.getClaimToken()==null)continue;
+            if(c.getStartDate()!=null&&c.getStartDate().after(today))continue;
+            if(c.getEndDate()!=null&&c.getEndDate().before(today))continue;
+            if(c.getClaimLimit()>0&&c.getClaimedCount()>=c.getClaimLimit())continue;
+            homeBanners.add(c);
+        }
+        request.setAttribute("homeBanners",homeBanners);
         request.setAttribute("homeCouponCards", coupons);
         request.setAttribute("homeCoupons", coupons.size() > 6 ? coupons.subList(0, 6) : coupons);
 

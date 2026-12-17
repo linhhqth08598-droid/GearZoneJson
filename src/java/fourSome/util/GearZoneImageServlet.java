@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
 public class GearZoneImageServlet extends HttpServlet {
 
     private static final Pattern ALLOWED_ASSET = Pattern.compile(
-        "^/upload/(avatar|brand|product|review|assembly)/[0-9a-f]{64}\\.(jpg|png|webp|gif)$",
+        "^/upload/(avatar|brand|product|review|assembly|promotion)/[0-9a-f]{64}\\.(jpg|png|webp|gif)$",
         Pattern.CASE_INSENSITIVE
     );
 

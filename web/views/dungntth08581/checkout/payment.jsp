@@ -96,6 +96,7 @@
                                 </label>
                         </c:forEach>
                         <c:if test="${empty shippingMethods}"><p class="text-muted mb-0">Miễn phí vận chuyển.</p></c:if>
+                        <small class="gz-shipping-fee-note d-block mt-1">Giao h&#224;ng: C&#432;&#7899;c c&#417; b&#7843;n bao g&#7891;m 2 kg &#273;&#7847;u; ph&#7847;n v&#432;&#7907;t c&#226;n t&#237;nh theo kg v&#224; h&#224;ng c&#7891;ng k&#7873;nh c&#243; ph&#7909; ph&#237;. Nh&#7853;n t&#7841;i c&#7917;a h&#224;ng lu&#244;n 0&#273;.</small>
                         </div></div>
 
                     <div class="card border-0 shadow-sm rounded-4"><div class="card-body p-3">

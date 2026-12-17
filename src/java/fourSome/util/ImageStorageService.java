@@ -23,7 +23,7 @@ public final class ImageStorageService {
  public static String upload(String category,byte[] bytes,String contentType)throws IOException{
   if(bytes==null||bytes.length==0)throw new IOException("Empty image file.");
   String group=category==null?"":category.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]","");
-  if(!java.util.Set.of("avatar","brand","product","review","assembly").contains(group))throw new IOException("Unsupported image category.");
+  if(!java.util.Set.of("avatar","brand","product","review","assembly","promotion").contains(group))throw new IOException("Unsupported image category.");
   String mime=contentType==null?"":contentType.toLowerCase(Locale.ROOT).split(";")[0].trim();
   String ext=switch(mime){case "image/jpeg"->"jpg";case "image/png"->"png";case "image/webp"->"webp";case "image/gif"->"gif";default->throw new IOException("Unsupported image MIME type.");};
   String hash;try{byte[] digest=MessageDigest.getInstance("SHA-256").digest(bytes);StringBuilder hex=new StringBuilder();for(byte b:digest)hex.append(String.format("%02x",b));hash=hex.toString();}catch(Exception ex){throw new IOException("Cannot hash image.",ex);}

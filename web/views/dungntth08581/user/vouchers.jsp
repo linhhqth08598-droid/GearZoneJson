@@ -5,11 +5,12 @@
 <jsp:include page="/views/components/sidebar.jsp" />
 <div class="container gz-page-frame py-4">
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <div><h3 class="fw-bold mb-1">Kho Voucher</h3><div class="text-muted small">Nhận voucher chiến dịch và quản lý các ưu đãi đã được cấp vào tài khoản.</div></div>
+    <div><h3 class="fw-bold mb-1">Kho Voucher</h3><div class="text-muted small">Quản lý Voucher đã được cấp vào tài khoản. Voucher chiến dịch chỉ nhận qua Link riêng hoặc mã QR.</div></div>
     <a class="btn btn-outline-secondary" href="${pageContext.request.contextPath}/home">Tiếp tục mua sắm</a>
   </div>
   <c:if test="${not empty sessionScope.message}"><div class="alert alert-success"><c:out value="${sessionScope.message}"/></div><c:remove var="message" scope="session"/></c:if>
   <c:if test="${not empty sessionScope.error}"><div class="alert alert-danger"><c:out value="${sessionScope.error}"/></div><c:remove var="error" scope="session"/></c:if>
+  <c:if test="${not empty campaigns}">
   <section class="mb-4">
     <h5 class="fw-bold mb-3">Voucher có thể nhận</h5>
     <div class="row g-3">
@@ -25,6 +26,7 @@
       <c:if test="${empty campaigns}"><div class="col-12"><div class="text-center text-muted border rounded-4 p-4">Hiện chưa có chiến dịch voucher nào đang mở nhận.</div></div></c:if>
     </div>
   </section>
+  </c:if>
   <section>
     <h5 class="fw-bold mb-3">Voucher của tôi</h5>
     <div class="table-responsive bg-white rounded-4 shadow-sm"><table class="table align-middle mb-0">
@@ -32,7 +34,7 @@
       <tbody>
         <c:forEach var="v" items="${myVouchers}"><tr>
           <td><strong><c:out value="${v.name}"/></strong></td>
-          <td><code><c:out value="${v.code}"/></code> <button type="button" class="btn btn-sm btn-outline-secondary" onclick="navigator.clipboard.writeText(this.previousElementSibling.textContent)">Sao chép</button></td>
+          <td><div class="small text-muted mb-1">M&#227; g&#7889;c: <code><c:out value="${v.campaignCode}"/></code></div><code><c:out value="${v.code}"/></code> <button type="button" class="btn btn-sm btn-outline-secondary" onclick="navigator.clipboard.writeText(this.previousElementSibling.textContent)">Sao chép</button></td>
           <td><c:out value="${v.source}"/></td><td><c:out value="${v.issuedAt}"/></td>
           <td><c:choose><c:when test="${v.status == 'AVAILABLE'}"><span class="badge bg-success">Chưa sử dụng</span></c:when><c:when test="${v.status == 'USED'}"><span class="badge bg-secondary">Đã sử dụng</span></c:when><c:otherwise><span class="badge bg-warning text-dark"><c:out value="${v.status}"/></span></c:otherwise></c:choose></td>
         </tr></c:forEach>

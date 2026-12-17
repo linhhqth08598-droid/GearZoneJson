@@ -9,12 +9,22 @@
 .carousel-item img{height:280px;object-fit:cover}.carousel-caption{background:rgba(0,0,0,.5);padding:10px 18px;border-radius:10px;bottom:1.5rem}
 .carousel-caption h2{font-size:1.35rem;margin-bottom:4px}.carousel-caption p{font-size:.88rem;margin-bottom:0}
 </style>
-<div class="gz-home-hero gz-standard-hero gz-page-banner"><div id="heroCarousel" class="carousel slide" data-bs-ride="carousel">
- <div class="carousel-indicators"><button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="0" class="active"></button><button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="1"></button><button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="2"></button></div>
+<div class="gz-home-hero gz-standard-hero gz-page-banner"><div id="heroCarousel" class="carousel slide" data-bs-ride="carousel" data-bs-interval="5000" data-bs-pause="hover" data-bs-keyboard="true">
+ <div class="carousel-indicators">
+  <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="0" class="active" aria-label="Slide 1"></button>
+  <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="1" aria-label="Slide 2"></button>
+  <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="2" aria-label="Slide 3"></button>
+  <c:set var="homeBannerIndex" value="3"/>
+  <c:forEach var="banner" items="${homeBanners}">
+   <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="${homeBannerIndex}" aria-label="Banner chi&#7871;n d&#7883;ch ${homeBannerIndex + 1}"></button>
+   <c:set var="homeBannerIndex" value="${homeBannerIndex + 1}"/>
+  </c:forEach>
+ </div>
  <div class="carousel-inner">
   <div class="carousel-item active"><img src="https://images.unsplash.com/photo-1587202372775-e229f172b9d7?q=80&w=2070&auto=format&fit=crop" class="d-block w-100" alt="GearZone PC"><div class="carousel-caption d-none d-md-block"><h2 class="fw-bold">Chào mừng đến với GearZone</h2><p>Chuyên cung cấp linh kiện PC và phụ kiện Gaming chính hãng.</p></div></div>
   <div class="carousel-item"><img src="https://images.unsplash.com/photo-1593640408182-31c70c8268f5?q=80&w=2042&auto=format&fit=crop" class="d-block w-100" alt="Build PC"><div class="carousel-caption d-none d-md-block"><h2 class="fw-bold">Build PC theo yêu cầu</h2><p>Đội ngũ kỹ thuật viên giàu kinh nghiệm.</p></div></div>
   <div class="carousel-item"><img src="https://images.unsplash.com/photo-1547082299-de196ea013d6?q=80&w=2070&auto=format&fit=crop" class="d-block w-100" alt="Khuyến mãi"><div class="carousel-caption d-none d-md-block"><h2 class="fw-bold">Khuyến mãi hấp dẫn</h2><p>Nhiều ưu đãi đang chờ bạn.</p></div></div>
+  <c:forEach var="banner" items="${homeBanners}"><div class="carousel-item"><a href="${pageContext.request.contextPath}/claim-voucher?code=${banner.claimToken}" class="d-block"><img src="<c:out value='${banner.bannerImageUrl}'/>" class="d-block w-100" alt="<c:out value='${banner.bannerTitle}'/>"><div class="carousel-caption d-none d-md-block"><h2 class="fw-bold"><c:out value="${banner.bannerTitle}"/></h2><p><c:out value="${banner.bannerDescription}"/></p></div></a></div></c:forEach>
  </div>
  <button class="carousel-control-prev" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev"><span class="carousel-control-prev-icon"></span></button><button class="carousel-control-next" type="button" data-bs-target="#heroCarousel" data-bs-slide="next"><span class="carousel-control-next-icon"></span></button>
 </div></div>

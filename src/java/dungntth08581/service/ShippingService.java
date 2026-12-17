@@ -15,22 +15,23 @@ import java.util.Map;
 /** Phí vận chuyển theo trọng lượng quy đổi và quản lý phương thức vận chuyển bằng JSON/RAM cache. */
 public class ShippingService {
     public static class AdminShippingMethod {
-        private int id; private String code,name,carrier,status; private double fee; private Integer days;
+        private int id; private String code,name,carrier,status; private BigDecimal fee=BigDecimal.ZERO; private Integer days;
         public int getId(){return id;} public String getCode(){return code;} public String getName(){return name;}
-        public String getCarrier(){return carrier;} public double getFee(){return fee;} public Integer getDays(){return days;}
+        public String getCarrier(){return carrier;} public BigDecimal getFee(){return fee;} public Integer getDays(){return days;}
         public String getStatus(){return status;}
     }
     public static class LineInfo {
         public int partId,quantity,weightGram; public long volumetricGram,chargeableGram;
-        public String name,dims; public boolean bulky;
+        public String name,dims,categoryCode; public boolean bulky,pcPackage,smallAccessory;
         public int getPartId(){return partId;} public int getQuantity(){return quantity;} public String getName(){return name;}
         public boolean isBulky(){return bulky;}
-        public String getText(){String s="Khối lượng thực: "+kg((long)weightGram*quantity)+" | Kích thước hộp: "+dims+" → Quy đổi: "+kg(volumetricGram*quantity);if(quantity>1)s+=" | Tính cước: "+kg(chargeableGram);return s+(bulky?" (Hàng cồng kềnh/dễ vỡ)":"");}
+        public String getText(){boolean accessory="ACCESSORY".equalsIgnoreCase(categoryCode==null?"":categoryCode.trim());String s="Kh?i l??ng th?c: "+kg((long)weightGram*quantity)+" | K?ch th??c h?p: "+dims+" ? Quy ??i: "+(accessory?"0,05 kg/m?n (theo danh m?c ACCESSORY)":(smallAccessory?"Gom theo l? ph? ki?n nh?":kg(volumetricGram*quantity)));return s+(bulky?" (H?ng c?ng k?nh/d? v?)":"");}
     }
     public static class Quote {
         public long totalRealGram,totalChargeableGram; public boolean bulky; public BigDecimal fee=BigDecimal.ZERO;
         public long getTotalRealGram(){return totalRealGram;} public long getTotalChargeableGram(){return totalChargeableGram;}
         public boolean isBulky(){return bulky;} public BigDecimal getFee(){return fee;} public String getChargeableText(){return kg(totalChargeableGram);}
+        public double getTotalWeightKg(){return totalChargeableGram/1000.0;}
     }
     static String kg(long gram){double k=gram/1000.0;return (k==Math.floor(k)?String.format(Locale.ROOT,"%.0f",k):String.format(Locale.ROOT,"%.1f",k).replace('.',','))+" kg";}
     private static String num(double d){return d==Math.floor(d)?String.valueOf((long)d):String.valueOf(d).replace('.',',');}
@@ -41,7 +42,7 @@ public class ShippingService {
 
     public List<AdminShippingMethod> listAll(){
         List<AdminShippingMethod> out=new ArrayList<>();
-        try{for(JsonElement e:rows("shipping_methods")){if(!e.isJsonObject())continue;JsonObject o=e.getAsJsonObject();AdminShippingMethod m=new AdminShippingMethod();m.id=integer(o,"shipping_method_id");m.code=str(o,"method_code");m.name=str(o,"method_name");m.carrier=str(o,"carrier_code");m.fee=number(o,"base_fee");m.days=o.has("estimated_days")&&!o.get("estimated_days").isJsonNull()?integer(o,"estimated_days"):null;m.status=str(o,"status");out.add(m);}out.sort((a,b)->Integer.compare(b.id,a.id));}catch(Exception e){System.err.println("[ShippingService.listAll] "+e.getMessage());}
+        try{for(JsonElement e:rows("shipping_methods")){if(!e.isJsonObject())continue;JsonObject o=e.getAsJsonObject();AdminShippingMethod m=new AdminShippingMethod();m.id=integer(o,"shipping_method_id");m.code=str(o,"method_code");m.name=str(o,"method_name");m.carrier=str(o,"carrier_code");m.fee=decimal(o,"base_fee");m.days=o.has("estimated_days")&&!o.get("estimated_days").isJsonNull()?integer(o,"estimated_days"):null;m.status=str(o,"status");out.add(m);}out.sort((a,b)->Integer.compare(b.id,a.id));}catch(Exception e){System.err.println("[ShippingService.listAll] "+e.getMessage());}
         return out;
     }
     public boolean toggle(int id){
@@ -64,19 +65,113 @@ public class ShippingService {
             JsonTableAccess.save("shipping_methods",a,id>0?"Update shipping method":"Create shipping method");return null;
         }catch(Exception e){System.err.println("[ShippingService.save] "+e.getMessage());return "Không lưu được phương thức vận chuyển, vui lòng thử lại!";}
     }
+    private static String normalizeShippingText(String value){
+        if(value==null)return "";
+        return java.text.Normalizer.normalize(value,java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+","").toUpperCase(Locale.ROOT);
+    }
+    private static boolean isSmallAccessory(String identity,String categoryCode,int weightGram){
+        String id=normalizeShippingText(identity);
+        String cat=normalizeShippingText(categoryCode);
+        // ACCESSORY la ma danh muc chinh thuc: moi mat hang mac dinh 50g/mon,
+        // khong phu thuoc ten san pham hay trong luong nhap tay.
+        if ("ACCESSORY".equals(cat)) return true;
+        boolean accessoryCategory=cat.matches(".*(CABLE|SCREW|FASTENER|THERMAL|PHU.?KIEN).*");
+        boolean tinyName=id.matches(".*(OC VIT|SCREW|BOLT|NUT|DAY CAP|CAP TYPE|CABLE|KEO TAN NHIET|THERMAL PASTE|TIE|RUT DAY|ADAPTER NHO|PHU KIEN NHO).*");
+        return (tinyName && (weightGram<=150 || weightGram<=0)) || (accessoryCategory && weightGram<=150);
+    }
+    private static int defaultWeightGram(String categoryCode){
+        String c=categoryCode==null?"":categoryCode.toUpperCase(Locale.ROOT);
+        switch(c){
+            case "CPU": return 500;
+            case "MAINBOARD": case "MOTHERBOARD": return 1200;
+            case "RAM": return 100;
+            case "VGA": case "GPU": return 1500;
+            case "SSD": return 100;
+            case "HDD": return 600;
+            case "PSU": return 1800;
+            case "CASE": return 6000;
+            case "COOLER": return 800;
+            case "MONITOR": case "DISPLAY": return 5000;
+            case "PERIPHERAL": case "GEAR": return 700;
+            default: return 500;
+        }
+    }
+    private static long totalChargeableGram(List<LineInfo> infos){
+        long grams=0,smallQty=0;
+        if(infos==null)return 0;
+        for(LineInfo li:infos){
+            if("ACCESSORY".equalsIgnoreCase(li.categoryCode==null?"":li.categoryCode.trim())){
+                // Danh muc ACCESSORY co dinh 50g/m?n; khong de kich thuoc/weight nhap tay lam doi cong thuc.
+                grams+=50L*li.quantity;
+                continue;
+            }
+            if(li.smallAccessory){smallQty+=li.quantity;continue;}
+            grams+=Math.max(li.weightGram,(int)Math.min(Integer.MAX_VALUE,li.volumetricGram))*li.quantity;
+        }
+        // Phu kien sieu nho khac gom theo lo 20 mon/500g.
+        if(smallQty>0)grams+=((smallQty+19)/20)*500L;
+        return grams;
+    }
     public List<LineInfo> lineInfos(List<int[]> lines){
         List<LineInfo> out=new ArrayList<>();if(lines==null)return out;
-        try{JsonArray parts=rows("parts");for(int[] line:lines){if(line==null||line.length<2||line[1]<=0)continue;JsonObject p=null;for(JsonElement e:parts)if(e.isJsonObject()&&integer(e.getAsJsonObject(),"part_id")==line[0]){p=e.getAsJsonObject();break;}if(p==null)continue;
-            LineInfo li=new LineInfo();li.partId=line[0];li.quantity=line[1];li.name=str(p,"part_name");li.weightGram=Math.max(0,integer(p,"weight_gram"));double len=number(p,"length_cm"),wid=number(p,"width_cm"),hei=number(p,"height_cm");li.volumetricGram=(long)Math.ceil(len*wid*hei/5.0);li.chargeableGram=Math.max(li.weightGram,li.volumetricGram)*li.quantity;li.dims=num(len)+"×"+num(wid)+"×"+num(hei)+" cm";li.bulky=p.has("is_bulky_fragile")&&!p.get("is_bulky_fragile").isJsonNull()&&p.get("is_bulky_fragile").getAsBoolean();out.add(li);}}
-        catch(Exception e){System.err.println("[ShippingService.lineInfos] "+e.getMessage());}return out;
+        try{
+            JsonArray parts=rows("parts"),categories=rows("categories");
+            Map<Integer,String> categoryCodes=new LinkedHashMap<>();
+            for(JsonElement ce:categories)if(ce.isJsonObject()){JsonObject c=ce.getAsJsonObject();categoryCodes.put(integer(c,"category_id"),str(c,"category_code"));}
+            for(int[] line:lines){
+                if(line==null||line.length<2||line[1]<=0)continue;
+                JsonObject p=null;for(JsonElement e:parts)if(e.isJsonObject()&&integer(e.getAsJsonObject(),"part_id")==line[0]){p=e.getAsJsonObject();break;}
+                if(p==null)continue;
+                LineInfo li=new LineInfo();li.partId=line[0];li.quantity=line[1];li.name=str(p,"part_name");
+                li.categoryCode=categoryCodes.get(integer(p,"category_id"));
+                int enteredWeight=Math.max(0,integer(p,"weight_gram"));
+                String productCode=str(p,"product_code"),partName=str(p,"part_name");
+                String identity=((productCode==null?"":productCode)+" "+(partName==null?"":partName)).toUpperCase(Locale.ROOT);
+                li.smallAccessory=isSmallAccessory(identity,li.categoryCode,enteredWeight);
+                li.weightGram="ACCESSORY".equalsIgnoreCase(li.categoryCode==null?"":li.categoryCode.trim())?50:(enteredWeight>0?enteredWeight:(li.smallAccessory?25:defaultWeightGram(li.categoryCode)));
+                double len=number(p,"length_cm"),wid=number(p,"width_cm"),hei=number(p,"height_cm");
+                li.volumetricGram=(len>0&&wid>0&&hei>0)?(long)Math.ceil(len*wid*hei/5.0):0;
+                li.chargeableGram=Math.max(li.weightGram,(int)Math.min(Integer.MAX_VALUE,li.volumetricGram))*li.quantity;
+                li.dims=num(len)+" x "+num(wid)+" x "+num(hei)+" cm";
+                li.bulky=p.has("is_bulky_fragile")&&!p.get("is_bulky_fragile").isJsonNull()&&p.get("is_bulky_fragile").getAsBoolean();
+                String cat=li.categoryCode==null?"":li.categoryCode.toUpperCase(Locale.ROOT);
+                String normalizedIdentity=normalizeShippingText(identity);
+                li.pcPackage=normalizedIdentity.matches(".*(\\bPC[-_ ]|BO PC|PC NGUYEN THUNG|DESKTOP SET).*")||cat.equals("PC_BUILD")||cat.equals("DESKTOP");
+                li.bulky=!"ACCESSORY".equals(cat)&&(li.bulky||cat.equals("CASE")||cat.equals("MONITOR")||li.pcPackage);
+                out.add(li);
+            }
+        }catch(Exception e){System.err.println("[ShippingService.lineInfos] "+e.getMessage());}
+        return out;
+    }
+    private static boolean isPickup(JsonObject method){String code=str(method,"method_code");return "PICKUP".equalsIgnoreCase(code)||"STORE_PICKUP".equalsIgnoreCase(code)||"STORE".equalsIgnoreCase(code);}
+    private static boolean isExpress(JsonObject method){
+        String value=normalizeShippingText((str(method,"method_code")==null?"":str(method,"method_code"))+" "
+                +(str(method,"carrier_code")==null?"":str(method,"carrier_code"))+" "
+                +(str(method,"method_name")==null?"":str(method,"method_name")));
+        return value.matches(".*(GRAB|AHAMOVE|XANH\\s*SM|EXPRESS|SAME.?DAY|FAST|HOA.?TOC|SIEU.?TOC).*");
+    }
+    private static BigDecimal calculateConfiguredFee(JsonObject method,List<int[]> lines){
+        if(isPickup(method))return BigDecimal.ZERO;
+        List<LineInfo> infos=new ShippingService().lineInfos(lines);
+        long grams=totalChargeableGram(infos),bulkyUnits=0;
+        for(LineInfo li:infos)if(li.bulky)bulkyUnits+=li.quantity;
+        boolean express=isExpress(method);
+        BigDecimal fee=decimal(method,"base_fee").max(BigDecimal.ZERO);
+        long extraKg=grams>2000?(grams-2000+999)/1000:0;
+        fee=fee.add(BigDecimal.valueOf(express?15000L:5000L).multiply(BigDecimal.valueOf(extraKg)));
+        if(bulkyUnits>0)fee=fee.add(BigDecimal.valueOf(express?100000L:50000L).multiply(BigDecimal.valueOf(bulkyUnits)));
+        return fee.setScale(0,RoundingMode.HALF_UP);
     }
     public Quote quote(List<int[]> lines,int methodId){
-        Quote q=new Quote();for(LineInfo li:lineInfos(lines)){q.totalRealGram+=(long)li.weightGram*li.quantity;q.totalChargeableGram+=li.chargeableGram;q.bulky|=li.bulky;}
-        try{for(JsonElement e:rows("shipping_methods")){if(!e.isJsonObject())continue;JsonObject o=e.getAsJsonObject();if(integer(o,"shipping_method_id")==methodId&&"ACTIVE".equalsIgnoreCase(str(o,"status"))){q.fee=computeFee(decimal(o,"base_fee"),integer(o,"base_weight_gram"),decimal(o,"extra_fee_per_500g"),decimal(o,"bulky_surcharge"),q.totalChargeableGram,q.bulky);break;}}}catch(Exception e){System.err.println("[ShippingService.quote] "+e.getMessage());}return q;
+        Quote q=new Quote();List<LineInfo> infos=lineInfos(lines);
+        for(LineInfo li:infos){q.totalRealGram+=(long)li.weightGram*li.quantity;q.bulky|=li.bulky;}
+        q.totalChargeableGram=totalChargeableGram(infos);
+        try{for(JsonElement e:rows("shipping_methods")){if(!e.isJsonObject())continue;JsonObject o=e.getAsJsonObject();if(integer(o,"shipping_method_id")==methodId&&"ACTIVE".equalsIgnoreCase(str(o,"status"))){q.fee=calculateConfiguredFee(o,lines);break;}}}catch(Exception e){System.err.println("[ShippingService.quote] "+e.getMessage());}return q;
     }
     private static BigDecimal decimal(JsonObject o,String k){try{return o.has(k)&&!o.get(k).isJsonNull()?o.get(k).getAsBigDecimal():BigDecimal.ZERO;}catch(Exception e){return BigDecimal.ZERO;}}
     static BigDecimal computeFee(BigDecimal base,int baseWeight,BigDecimal extraPer500,BigDecimal bulkySurcharge,long grams,boolean bulky){if(base==null||base.signum()<=0)return BigDecimal.ZERO;BigDecimal fee=base;if(grams>baseWeight&&extraPer500!=null){long units=(long)Math.ceil((grams-baseWeight)/500.0);fee=fee.add(extraPer500.multiply(BigDecimal.valueOf(units)));}if(bulky&&bulkySurcharge!=null)fee=fee.add(bulkySurcharge);return fee.setScale(0,RoundingMode.HALF_UP);}
-    public Map<Integer,BigDecimal> feesForAllMethods(List<int[]> lines){Map<Integer,BigDecimal> map=new LinkedHashMap<>();long grams=0;boolean bulky=false;for(LineInfo li:lineInfos(lines)){grams+=li.chargeableGram;bulky|=li.bulky;}try{for(JsonElement e:rows("shipping_methods")){if(!e.isJsonObject())continue;JsonObject o=e.getAsJsonObject();if("ACTIVE".equalsIgnoreCase(str(o,"status")))map.put(integer(o,"shipping_method_id"),computeFee(decimal(o,"base_fee"),integer(o,"base_weight_gram"),decimal(o,"extra_fee_per_500g"),decimal(o,"bulky_surcharge"),grams,bulky));}}catch(Exception e){System.err.println("[ShippingService.feesForAllMethods] "+e.getMessage());}return map;}
+    public Map<Integer,BigDecimal> feesForAllMethods(List<int[]> lines){Map<Integer,BigDecimal> map=new LinkedHashMap<>();try{for(JsonElement e:rows("shipping_methods")){if(!e.isJsonObject())continue;JsonObject o=e.getAsJsonObject();if("ACTIVE".equalsIgnoreCase(str(o,"status")))map.put(integer(o,"shipping_method_id"),calculateConfiguredFee(o,lines));}}catch(Exception e){System.err.println("[ShippingService.feesForAllMethods] "+e.getMessage());}return map;}
     public List<LineInfo> describe(List<int[]> lines){return lineInfos(lines);}
     public Quote quoteAuto(List<int[]> lines,int methodId){return quote(lines,methodId);}
 }

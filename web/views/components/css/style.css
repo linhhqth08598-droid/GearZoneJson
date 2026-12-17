@@ -4461,3 +4461,98 @@ body .admin-content .gz-reward-rules-table .gz-action-row .btn{
 .gz-store-order-page #clearStoreCouponInput{border:1px solid #cbd5e1!important;background:#fff!important;color:#475569!important}
 .gz-store-order-page #clearStoreCouponInput:hover{border-color:#94a3b8!important;background:#f8fafc!important;color:#334155!important}
 .gz-store-order-page .gz-store-qty .form-control{display:inline-flex;align-items:center}
+
+/* GearZone promotion modal: vertically align voucher issue control and keep it compact. */
+.gz-coupon-claim-check{align-items:center!important;min-height:30px}.gz-coupon-claim-check .form-check-input{margin-top:0;flex:0 0 auto}.gz-coupon-claim-check .form-check-label{line-height:1.35}
+
+/* GearZone promotion modal: compact, vertically centered 18px checkbox controls. */
+.gz-promotion-page #couponForm .form-check{display:flex;align-items:center;gap:8px;min-height:24px;margin:0}
+.gz-promotion-page #couponForm .form-check-input[type="checkbox"]{width:18px;height:18px;min-width:18px;flex:0 0 18px;margin:0;float:none}
+.gz-promotion-page #couponForm .form-check-label{margin:0;line-height:1.35}
+.gz-promotion-page #couponForm .gz-coupon-claim-check{align-items:center}
+
+/* GearZone promotion coupon modal: aligned Bootstrap grid and compact controls. */
+.gz-promotion-page #couponForm>.row{margin-bottom:2px}
+.gz-promotion-page #couponForm .form-label{margin-bottom:4px;font-size:12px;font-weight:600}
+.gz-promotion-page #couponForm .form-control,.gz-promotion-page #couponForm .form-select{min-height:36px;padding:.35rem .55rem;font-size:13px}
+.gz-promotion-page #couponForm .form-text{font-size:11px;line-height:1.35}
+.gz-promotion-page #couponForm .gz-coupon-claim-check{min-height:36px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc}
+.gz-promotion-page #couponForm .gz-coupon-claim-check .form-check-input{margin-top:0;flex:0 0 auto}
+.gz-promotion-page #couponForm .gz-coupon-banner-panel{height:100%;padding:12px;border:1px solid #e2e8f0;border-radius:8px;background:#fff}
+
+/* GearZone broadcast history one-line summary and detail modal */
+.gz-promotion-page .gz-broadcast-table td .gz-broadcast-content-ellipsis {display:block;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.gz-promotion-page .gz-broadcast-detail-modal {border:0;border-radius:12px;overflow:hidden;}
+.gz-promotion-page .gz-broadcast-detail-modal .modal-header {border-bottom:1px solid #e2e8f0;background:#fff;}
+.gz-promotion-page .gz-broadcast-detail-summary {display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:16px;padding:14px 16px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;}
+.gz-promotion-page .gz-broadcast-detail-label {margin-bottom:5px;color:#64748b;font-size:11px;font-weight:700;letter-spacing:.04em;}
+.gz-promotion-page .gz-broadcast-detail-title {color:#0f172a;font-size:15px;font-weight:700;}
+.gz-promotion-page .gz-broadcast-detail-content-section,.gz-promotion-page .gz-broadcast-detail-recipients {margin-top:16px;}
+.gz-promotion-page .gz-broadcast-detail-content {padding:14px 16px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;color:#334155;font-size:13.5px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;}
+.gz-promotion-page .gz-broadcast-detail-recipients .table {min-width:680px;margin-bottom:0;}
+.gz-promotion-page .gz-broadcast-detail-recipients th {color:#475569;font-size:11px;white-space:nowrap;}
+.gz-promotion-page .gz-broadcast-detail-recipients td {font-size:13px;}
+@media(max-width:767.98px){.gz-promotion-page .gz-broadcast-detail-summary{grid-template-columns:1fr;gap:10px;}.gz-promotion-page .gz-broadcast-table td .gz-broadcast-content-ellipsis{max-width:220px;}}
+/* =========================================================
+   GearZone standalone HTTP error pages — 2026-12-17
+   ========================================================= */
+.gz-error-body{min-height:100vh;margin:0;background:radial-gradient(ellipse at 50% 5%,rgba(255,71,87,.10),transparent 38%),radial-gradient(ellipse at 92% 88%,rgba(37,99,235,.08),transparent 32%),linear-gradient(rgba(148,163,184,.075) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.075) 1px,transparent 1px),#f8fafc;background-size:auto,auto,32px 32px,32px 32px,auto;color:#0f172a;font-family:Inter,Arial,Helvetica,sans-serif}
+.gz-error-shell{width:min(100% - 32px,760px);min-height:100vh;margin:0 auto;padding:36px 0 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.gz-error-card{position:relative;isolation:isolate;width:100%;overflow:hidden;padding:28px 36px 24px;border:1px solid #e2e8f0;border-top:3px solid #ff4757;border-radius:16px;background:rgba(255,255,255,.96);box-shadow:0 18px 55px rgba(15,23,42,.09),0 3px 10px rgba(15,23,42,.035);text-align:center}
+.gz-error-card:before{position:absolute;z-index:-1;top:-150px;right:-100px;width:330px;height:330px;border-radius:50%;background:radial-gradient(circle,rgba(255,71,87,.10),transparent 68%);content:"";pointer-events:none}
+.gz-error-brand{display:inline-flex;align-items:center;gap:9px;color:#0f172a;text-decoration:none;font-size:21px;font-weight:900;letter-spacing:.6px}
+.gz-error-brand:hover{color:#0f172a}.gz-error-brand strong{color:#ff4757}
+.gz-error-brand small{align-self:center;margin-left:5px;padding-left:12px;border-left:1px solid #e2e8f0;color:#64748b;font-size:9px;font-weight:700;letter-spacing:1.1px}
+.gz-error-brand-mark{display:grid;width:35px;height:35px;place-items:center;border:1px solid #fecdd3;border-radius:9px;background:#fff1f2;color:#e11d48;font-size:17px}
+.gz-error-visual{position:relative;display:grid;width:210px;height:150px;margin:18px auto 4px;place-items:center}
+.gz-error-visual svg{position:relative;z-index:1;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 8px 12px rgba(15,23,42,.08))}
+.gz-error-orbit{position:absolute;border:1px dashed rgba(148,163,184,.42);border-radius:50%;pointer-events:none}
+.gz-error-orbit-one{inset:7px 19px;transform:rotate(-18deg)}.gz-error-orbit-two{inset:19px 2px;transform:rotate(24deg)}
+.gz-error-code{margin:0;background:linear-gradient(105deg,#ff4757 8%,#e11d48 54%,#7c3aed 100%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-size:clamp(64px,12vw,94px);font-weight:900;letter-spacing:-5px;line-height:1.02}
+.gz-error-visual-403~.gz-error-code{background-image:linear-gradient(105deg,#2563eb,#3b82f6,#7c3aed)}
+.gz-error-visual-500~.gz-error-code{background-image:linear-gradient(105deg,#f97316,#ea580c,#e11d48)}
+.gz-error-visual-503~.gz-error-code{background-image:linear-gradient(105deg,#2563eb,#3b82f6,#ff4757)}
+.gz-error-eyebrow{display:flex;align-items:center;justify-content:center;gap:9px;margin:7px 0 9px;color:#64748b;font-size:10px;font-weight:800;letter-spacing:2px}
+.gz-error-eyebrow span{width:18px;height:1px;background:#cbd5e1}
+.gz-error-card h1{margin:0;color:#0f172a;font-size:clamp(21px,4vw,27px);font-weight:800;letter-spacing:-.5px;line-height:1.25}
+.gz-error-description{max-width:520px;margin:11px auto 0;color:#64748b;font-size:14px;line-height:1.7}
+.gz-error-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:9px;margin-top:23px}
+.gz-error-button{display:inline-flex;min-height:36px;align-items:center;justify-content:center;gap:8px;padding:0 15px;border:1px solid transparent;border-radius:7px;font-size:13px;font-weight:700;text-decoration:none;transition:background .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease;cursor:pointer}
+.gz-error-button:focus-visible{outline:3px solid rgba(37,99,235,.25);outline-offset:2px}
+.gz-error-button-primary{background:#ff4757;border-color:#ff4757;color:#fff;box-shadow:0 4px 10px rgba(255,71,87,.18)}
+.gz-error-button-primary:hover{background:#e11d48;border-color:#e11d48;color:#fff}
+.gz-error-button-secondary,.gz-error-button-back{background:#fff;border-color:#e2e8f0;color:#475569}
+.gz-error-button-secondary:hover,.gz-error-button-back:hover{border-color:#cbd5e1;background:#f8fafc;color:#0f172a}
+.gz-error-footnote{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:24px;padding-top:16px;border-top:1px solid #f1f5f9;color:#94a3b8;font-size:11px}
+.gz-error-footnote span:first-child{color:#64748b;font-weight:800;letter-spacing:1px}
+.gz-error-footnote-dot{width:3px;height:3px;border-radius:50%;background:#cbd5e1}
+.gz-error-bottom{display:flex;align-items:center;gap:7px;color:#94a3b8;font-size:11px}.gz-error-bottom i{color:#16a34a}
+@media(max-width:575.98px){.gz-error-shell{width:min(100% - 24px,760px);padding:18px 0}.gz-error-card{padding:23px 17px 20px;border-radius:12px}.gz-error-brand{font-size:19px}.gz-error-brand small{font-size:8px;letter-spacing:.7px;padding-left:8px}.gz-error-visual{width:184px;height:132px;margin-top:14px}.gz-error-code{letter-spacing:-3px}.gz-error-actions{flex-direction:column;align-items:stretch}.gz-error-button{width:100%}.gz-error-description{font-size:13px}.gz-error-footnote{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.gz-error-button{transition:none}}
+/* Real GearZone logo on shared error pages. */
+.gz-error-brand{gap:9px}
+.gz-error-brand-logo{display:block;width:35px;height:35px;flex:0 0 35px;object-fit:contain;margin:0}
+.gz-error-brand>span{color:#0f172a;font-weight:900;letter-spacing:.6px}
+.gz-error-brand small{margin-left:5px}
+@media(max-width:575.98px){.gz-error-brand-logo{width:30px;height:30px;flex-basis:30px}}
+
+/* Admin promotion usage detail */
+.gz-usage-page{display:block;min-width:0}
+.gz-usage-heading{font-size:20px;font-weight:700;color:#0f172a}
+.gz-usage-heading .fas{color:#2563eb}
+.gz-usage-label{font-size:11px;font-weight:700;letter-spacing:.35px;color:#64748b;margin-bottom:4px}
+.gz-usage-value{font-size:14px;font-weight:600;color:#0f172a;overflow-wrap:anywhere}
+.gz-usage-table{min-width:850px;width:100%}
+.gz-usage-table th{font-size:11px;letter-spacing:.3px;color:#64748b;white-space:nowrap}
+.gz-usage-table td{font-size:13px;vertical-align:middle}
+.gz-usage-page .card{border-radius:8px!important}
+
+/* Shipping quote explanation shared by customer checkout and admin store orders. */
+.gz-shipping-fee-note{color:#64748b;font-size:12px;line-height:1.45;font-weight:500}
+
+
+/* GearZone accessory specifications: optional custom-category fields */
+#accessorySpecs { background: #f8fafc; border-color: #e2e8f0 !important; border-radius: 8px; }
+#accessorySpecs .form-label { font-size: 12px; font-weight: 600; color: #64748b; }
+#accessorySpecs .form-control { min-height: 30px; font-size: 13px; border-radius: 6px; }
+#accessorySpecs .card-title { font-size: 15px; font-weight: 700; color: #0f172a !important; }

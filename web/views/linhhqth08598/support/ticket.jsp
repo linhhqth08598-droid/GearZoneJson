@@ -73,7 +73,7 @@
                         <div class="d-flex gap-2">
                             <a href="<c:out value='${siteContactInfo.facebookUrl}'/>" class="btn btn-primary btn-sm rounded-circle p-0" style="width: 32px;" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
                             <a href="<c:out value='${siteContactInfo.youtubeUrl}'/>" class="btn btn-danger btn-sm rounded-circle p-0" style="width: 32px;" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
-                            <a href="<c:out value='${siteContactInfo.chatUrl}'/>" class="btn btn-info btn-sm rounded-circle p-0 text-white" style="width: 32px;" aria-label="Zalo chăm sóc khách hàng" title="Zalo CSKH"><i class="fas fa-comment-dots"></i></a>
+                            <a href="<c:out value='${siteContactInfo.chatUrl}'/>" class="btn btn-info btn-sm rounded-circle p-0 text-white" style="width: 32px;" aria-label="Telegram chăm sóc khách hàng" title="Telegram CSKH"><i class="fas fa-comment-dots"></i></a>
                         </div>
                     </div>
                 </div>

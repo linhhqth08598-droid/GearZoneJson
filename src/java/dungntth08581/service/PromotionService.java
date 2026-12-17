@@ -88,8 +88,8 @@ public class PromotionService {
 
     public static class CouponRow {
         public int id, usageLimit, perUserLimit, usedCount, claimLimit, claimedCount, perUserClaimLimit; public Integer categoryId, brandId, seriesId;
-        public String discountScope; public boolean claimEnabled, rewardOnly, enabled, deletable;
-        public String code, name, type, status, categoryName, brandName, seriesName;
+        public String discountScope; public boolean claimEnabled, rewardOnly, enabled, deletable, secretCode;
+        public String code, name, type, status, categoryName, brandName, seriesName, claimToken, bannerTitle, bannerDescription, bannerImageUrl; public boolean showHomeBanner;
         public double value, minOrder, maxOrder, maxDiscount; public Date startDate, endDate;
         public int getId() { return id; } public String getCode() { return code; } public String getName() { return name; }
         public String getType() { return type; } public String getStatus() { return status; } public double getValue() { return value; }
@@ -99,29 +99,29 @@ public class PromotionService {
         public Integer getCategoryId() { return categoryId; } public Integer getBrandId() { return brandId; }
         public Integer getSeriesId() { return seriesId; }
         public String getDiscountScope() { return discountScope; } public boolean isClaimEnabled() { return claimEnabled; } public boolean isRewardOnly() { return rewardOnly; } public boolean isEnabled(){return enabled;}
-        public int getClaimLimit() { return claimLimit; } public int getClaimedCount() { return claimedCount; } public int getPerUserClaimLimit() { return perUserClaimLimit; } public boolean isDeletable(){return deletable;}
-        public String getSeriesName() { return seriesName; }
+        public int getClaimLimit() { return claimLimit; } public int getClaimedCount() { return claimedCount; } public int getPerUserClaimLimit() { return perUserClaimLimit; } public boolean isDeletable(){return deletable;} public boolean isSecretCode(){return secretCode;}
+        public String getSeriesName() { return seriesName; } public String getClaimToken(){return claimToken;} public String getBannerTitle(){return bannerTitle;} public String getBannerDescription(){return bannerDescription;} public String getBannerImageUrl(){return bannerImageUrl;} public boolean isShowHomeBanner(){return showHomeBanner;}
         public String getCategoryName() { return categoryName; } public String getBrandName() { return brandName; }
     }
 
     public static class PromoRow {
-        public int id; public boolean enabled; public String name, type, discountType, status, targetName, discountScope, targetKind; public Integer targetId; public double value, minOrder, maxOrder; public Date startDate, endDate;
+        public int id, usageLimit, perUserLimit, usedCount; public boolean enabled; public String name, type, discountType, status, targetName, discountScope, targetKind; public Integer targetId; public double value, minOrder, maxOrder, maxDiscount; public Date startDate, endDate;
         public int getId() { return id; } public String getName() { return name; } public String getType() { return type; }
         public String getDiscountType() { return discountType; } public String getStatus() { return status; } public boolean isEnabled(){return enabled;} public String getTargetName() { return targetName; } public String getDiscountScope() { return discountScope; } public String getTargetKind(){return targetKind;} public Integer getTargetId(){return targetId;}
-        public double getValue() { return value; } public double getMinOrder() { return minOrder; } public double getMaxOrder() { return maxOrder; }
+        public int getUsageLimit(){return usageLimit;} public int getPerUserLimit(){return perUserLimit;} public int getUsedCount(){return usedCount;} public double getValue() { return value; } public double getMinOrder() { return minOrder; } public double getMaxOrder() { return maxOrder; } public double getMaxDiscount(){return maxDiscount;}
         public Date getStartDate() { return startDate; } public Date getEndDate() { return endDate; }
     }
 
     public static class ComboRow {
-        public int id, minParts; public boolean enabled; public String name, type, status, discountScope, requiredCategoryIds; public double percent; public Date startDate, endDate;
+        public int id, minParts, usageLimit, perUserLimit, usedCount; public Integer sameProductPartId; public boolean enabled; public String name, type, status, discountScope, requiredCategoryIds; public double percent; public Date startDate, endDate;
         public int getId() { return id; } public String getName() { return name; } public String getType() { return type; }
         public String getStatus() { return status; } public boolean isEnabled(){return enabled;} public double getPercent() { return percent; } public int getMinParts() { return minParts; }
-        public Date getStartDate() { return startDate; } public Date getEndDate() { return endDate; } public String getDiscountScope() { return discountScope; } public String getRequiredCategoryIds(){return requiredCategoryIds;}
+        public Date getStartDate() { return startDate; } public Date getEndDate() { return endDate; } public int getUsageLimit(){return usageLimit;} public int getPerUserLimit(){return perUserLimit;} public int getUsedCount(){return usedCount;} public String getDiscountScope() { return discountScope; } public String getRequiredCategoryIds(){return requiredCategoryIds;} public Integer getSameProductPartId(){return sameProductPartId;}
     }
 
     public static class UsageRow {
-        public String orderCode, customerName, orderStatus; public double discount; public Timestamp usedAt;
-        public String getOrderCode() { return orderCode; } public String getCustomerName() { return customerName; }
+        public String orderCode, customerName, customerEmail, orderStatus; public int userId; public double discount; public Timestamp usedAt;
+        public String getOrderCode() { return orderCode; } public String getCustomerName() { return customerName; } public String getCustomerEmail(){return customerEmail;} public int getUserId(){return userId;}
         public double getDiscount() { return discount; } public Timestamp getUsedAt() { return usedAt; } public String getOrderStatus() { return orderStatus; }
     }
 
@@ -160,7 +160,7 @@ public class PromotionService {
     }
     public static class AvailableCoupon {
         public int id;
-        public String code, name, type, conditionNote, reason;
+        public String code, name, type, conditionNote, reason, sourceType, issuedAt, discountScope;
         public double value, minOrder, maxDiscount, estimatedDiscount;
         public boolean eligible, recommended;
         public Date endDate;
@@ -170,7 +170,7 @@ public class PromotionService {
         public String getName() { return name; }
         public String getType() { return type; }
         public String getConditionNote() { return conditionNote; }
-        public String getReason() { return reason; }
+        public String getReason() { return reason; } public String getSourceType(){return sourceType;} public String getIssuedAt(){return issuedAt;} public String getDiscountScope(){return discountScope;}
         public double getValue() { return value; }
         public double getMinOrder() { return minOrder; }
         public double getMaxDiscount() { return maxDiscount; }
@@ -224,10 +224,26 @@ public class PromotionService {
     private static void putInt(JsonObject o, String k, Integer v) {
         if (v == null) o.add(k, JsonNull.INSTANCE); else o.addProperty(k, v);
     }
-    private static boolean running(JsonObject p) {
-        LocalDate today = LocalDate.now(), s = day(p, "start_date"), e = day(p, "end_date");
-        return (s == null || !s.isAfter(today)) && (e == null || !e.isBefore(today));
+    /** Active means persisted ACTIVE status and any explicit active flag is true. */
+    private static boolean isActive(JsonObject row) {
+        if (row == null || !ACTIVE.equalsIgnoreCase(str(row, "status"))) return false;
+        for (String key : new String[]{"is_active", "isActive", "active", "enabled"}) {
+            if (row.has(key) && !row.get(key).isJsonNull()) {
+                try { if (!row.get(key).getAsBoolean()) return false; } catch (Exception ignored) { return false; }
+            }
+        }
+        return true;
     }
+    /** Date-only end values are inclusive through 23:59:59; timestamp values retain their time. */
+    private static boolean running(JsonObject p) {
+        LocalDateTime start=time(str(p,"start_date")), end=time(str(p,"end_date"));
+        if(start==null||end==null)return false;
+        LocalDateTime now=LocalDateTime.now();
+        if(now.isBefore(start))return false;
+        if(end.toLocalTime().equals(java.time.LocalTime.MIDNIGHT))return now.isBefore(end.plusDays(1));
+        return !now.isAfter(end);
+    }
+    private static boolean activeNow(JsonObject row){return isActive(row)&&running(row);}
     private static Map<Integer, JsonObject> byId(JsonArray rows, String idCol) {
         Map<Integer, JsonObject> m = new HashMap<>();
         for (JsonElement e : rows) { JsonObject o = e.getAsJsonObject(); Integer id = intOrNull(o, idCol); if (id != null) m.putIfAbsent(id, o); }
@@ -343,13 +359,17 @@ public class PromotionService {
         BigDecimal bestPromoShipping = BigDecimal.ZERO;
         for (JsonElement e : src.get("promotions")) {
             JsonObject p = e.getAsJsonObject();
-            if (!ACTIVE.equals(str(p, "status")) || !running(p)) continue;
+            if (!activeNow(p)) continue;
+            int promoLimitId=intOr0(p,"promotion_id"),promoLimit=intOr0(p,"usage_limit"),promoPer=intOr0(p,"per_user_limit");
+            if(promoLimit>0&&countPromotionUses(src,promoLimitId,0)>=promoLimit)continue;
+            if(userId>0&&promoPer>0&&countPromotionUses(src,promoLimitId,userId)>=promoPer)continue;
             promos.add(new Object[]{intOr0(p, "promotion_id"), intOrNull(p, "target_part_id"), intOrNull(p, "target_category_id"),
-                    intOrNull(p, "target_brand_id"), str(p, "discount_type"), decOr0(p, "discount_value"), decOr0(p, "min_order_value"), str(p, "promotion_name"), str(p, "discount_scope"), str(p, "target_kind"), decOr0(p, "max_order_value")});
+                    intOrNull(p, "target_brand_id"), str(p, "discount_type"), decOr0(p, "discount_value"), decOr0(p, "min_order_value"), str(p, "promotion_name"), str(p, "discount_scope"), str(p, "target_kind"), decOr0(p, "max_order_value"), decOr0(p, "max_discount_amount")});
         }
         BigDecimal biggest = BigDecimal.ZERO;
         java.util.Map<String, BigDecimal> promoByName = new java.util.LinkedHashMap<>();
         java.util.Map<Integer, BigDecimal> promoFixedUsed = new java.util.HashMap<>();
+        java.util.Map<Integer, BigDecimal> promoDiscountUsed = new java.util.HashMap<>();
         if (applyPromotions) for (Item it : items) {
             BigDecimal best = BigDecimal.ZERO; Integer bestId = null; String bestName = null;
             for (Object[] p : promos) {
@@ -357,11 +377,20 @@ public class PromotionService {
                 boolean match = "ALL".equals((String)p[9]) || (tp != null && tp == it.partId) || (tc != null && tc.equals(it.categoryId)) || (tb != null && tb.equals(it.brandId));
                 if (!match || r.subtotal.compareTo((BigDecimal) p[6]) < 0 || ((BigDecimal) p[10]).signum() > 0 && r.subtotal.compareTo((BigDecimal) p[10]) > 0) continue;
                 String scope = blank((String) p[8]) ? "GOODS" : (String) p[8];
-                if (!"SHIPPING".equals(scope)) { BigDecimal promoValue=(BigDecimal)p[5]; if (FIXED.equals((String)p[4])) promoValue=promoValue.subtract(promoFixedUsed.getOrDefault((Integer)p[0],BigDecimal.ZERO)).max(BigDecimal.ZERO); BigDecimal d = discountOf((String) p[4], promoValue, it.total(), null); if (d.compareTo(best) > 0) { best = d; bestId = (Integer) p[0]; bestName = (String) p[7]; } }
-                if (!"GOODS".equals(scope) && shippingFee != null && shippingFee.signum() > 0) { BigDecimal ship = money(discountOf((String) p[4], (BigDecimal) p[5], shippingFee, null)); if (ship.compareTo(bestPromoShipping) > 0) bestPromoShipping = ship; }
+                if (!"SHIPPING".equals(scope)) {
+                    Integer promoId=(Integer)p[0]; BigDecimal promoValue=(BigDecimal)p[5];
+                    if(FIXED.equals((String)p[4]))promoValue=promoValue.subtract(promoFixedUsed.getOrDefault(promoId,BigDecimal.ZERO)).max(BigDecimal.ZERO);
+                    BigDecimal cap=(BigDecimal)p[11]; BigDecimal capRemaining=cap.signum()>0?cap.subtract(promoDiscountUsed.getOrDefault(promoId,BigDecimal.ZERO)).max(BigDecimal.ZERO):null;
+                    BigDecimal d=discountOf((String)p[4],promoValue,it.total(),capRemaining);
+                    if(d.compareTo(best)>0){best=d;bestId=promoId;bestName=(String)p[7];}
+                }
+                if (!"GOODS".equals(scope) && shippingFee != null && shippingFee.signum() > 0) { BigDecimal shipCap=(BigDecimal)p[11]; BigDecimal ship=money(discountOf((String)p[4],(BigDecimal)p[5],shippingFee,shipCap.signum()>0?shipCap:null)); if(ship.compareTo(bestPromoShipping)>0)bestPromoShipping=ship; }
             }
             r.promoDiscount = r.promoDiscount.add(best);
-            if (bestName != null) { promoByName.merge(bestName, best, BigDecimal::add); for (Object[] p : promos) if (bestId != null && bestId.equals(p[0]) && FIXED.equals((String)p[4])) promoFixedUsed.merge(bestId,best,BigDecimal::add); }
+            if(bestName!=null){
+                promoByName.merge(bestName,best,BigDecimal::add);
+                if(bestId!=null){promoDiscountUsed.merge(bestId,best,BigDecimal::add);for(Object[] p:promos)if(bestId.equals(p[0])&&FIXED.equals((String)p[4]))promoFixedUsed.merge(bestId,best,BigDecimal::add);}
+            }
             if (best.compareTo(biggest) > 0) { biggest = best; r.promotionId = bestId; }   // orders.promotion_id chỉ lưu 1 khuyến mãi: lấy cái giảm nhiều nhất
         }
         r.promoDiscount = money(r.promoDiscount);
@@ -376,14 +405,27 @@ public class PromotionService {
         BigDecimal comboBase = r.subtotal.subtract(r.promoDiscount).max(BigDecimal.ZERO);
         if (applyCombos) for (JsonElement e : src.get("combo_promotions")) {
             JsonObject c = e.getAsJsonObject();
-            if (!ACTIVE.equals(str(c, "status")) || !running(c)) continue;
+            if (!activeNow(c)) continue;int comboLimit=intOr0(c,"usage_limit"),comboPer=intOr0(c,"per_user_limit"),comboLimitId=intOr0(c,"combo_id");if(comboLimit>0&&countComboUses(src,comboLimitId,0)>=comboLimit)continue;if(userId>0&&comboPer>0&&countComboUses(src,comboLimitId,userId)>=comboPer)continue;
             String ctype = str(c, "combo_type");
-            if (items.size() < intOr0(c, "min_parts_count")) continue;
+            int minimumParts=intOr0(c,"min_parts_count");
             if (COMBO_FULL_PC.equals(ctype) && !fullBuild) continue;
+            BigDecimal sameProductBase=BigDecimal.ZERO;
+            if ("SAME_PRODUCT".equals(ctype)) {
+                Integer selectedPart=intOrNull(c,"same_product_part_id");
+                Map<Integer,Integer> qtyByPart=new HashMap<>();
+                Map<Integer,BigDecimal> baseByPart=new HashMap<>();
+                for(Item line:items) if(selectedPart==null||selectedPart==line.partId){
+                    qtyByPart.merge(line.partId,line.qty,Integer::sum);
+                    baseByPart.merge(line.partId,line.total(),BigDecimal::add);
+                }
+                for(Map.Entry<Integer,Integer> entry:qtyByPart.entrySet())
+                    if(entry.getValue()>=minimumParts)sameProductBase=sameProductBase.add(baseByPart.getOrDefault(entry.getKey(),BigDecimal.ZERO));
+                if(sameProductBase.signum()<=0)continue;
+            } else if (items.stream().mapToInt(line->line.qty).sum() < minimumParts) continue;
             String requiredCats = str(c, "required_category_ids");
-            if (!blank(requiredCats)) { boolean categoriesMatch=true; for(String partId:requiredCats.split(",")){try{if(!cartCategoryIds.contains(Integer.parseInt(partId.trim()))){categoriesMatch=false;break;}}catch(NumberFormatException ex){categoriesMatch=false;break;}} if(!categoriesMatch)continue; }     // trọn bộ PC: cần đủ CPU, Mainboard, RAM, nguồn
+            if (!"SAME_PRODUCT".equals(ctype) && !blank(requiredCats)) { boolean categoriesMatch=true; for(String partId:requiredCats.split(",")){try{if(!cartCategoryIds.contains(Integer.parseInt(partId.trim()))){categoriesMatch=false;break;}}catch(NumberFormatException ex){categoriesMatch=false;break;}} if(!categoriesMatch)continue; }     // trọn bộ PC: cần đủ CPU, Mainboard, RAM, nguồn
             String scope = blank(str(c, "discount_scope")) ? "GOODS" : str(c, "discount_scope");
-            BigDecimal d = "SHIPPING".equals(scope) ? BigDecimal.ZERO : money(comboBase.multiply(decOr0(c, "discount_percentage")).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP));
+            BigDecimal applicableComboBase="SAME_PRODUCT".equals(ctype)?sameProductBase.subtract(r.promoDiscount).max(BigDecimal.ZERO):comboBase; BigDecimal d = "SHIPPING".equals(scope) ? BigDecimal.ZERO : money(applicableComboBase.multiply(decOr0(c, "discount_percentage")).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP));
             BigDecimal comboShipBase = shippingFee == null ? BigDecimal.ZERO : shippingFee.subtract(r.shippingDiscount).max(BigDecimal.ZERO);
             BigDecimal shipD = !"GOODS".equals(scope) && comboShipBase.signum() > 0 ? money(comboShipBase.multiply(decOr0(c, "discount_percentage")).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)).min(comboShipBase) : BigDecimal.ZERO;
             if (d.add(shipD).compareTo(r.comboDiscount.add(r.comboShippingDiscount)) > 0) { r.comboDiscount = d; r.comboShippingDiscount = shipD; r.comboId = intOr0(c, "combo_id"); r.comboName = str(c, "combo_name"); }
@@ -440,7 +482,17 @@ public class PromotionService {
         }
         int id = intOr0(c, "coupon_id"); String type = str(c, "discount_type");
         boolean claimEnabled = c.has("claim_enabled") && !c.get("claim_enabled").isJsonNull() && c.get("claim_enabled").getAsBoolean();
-        if (claimEnabled && (ownedVoucher == null || intOr0(ownedVoucher,"user_id") != userId || !"AVAILABLE".equals(str(ownedVoucher,"status")))) return "Voucher n\u00e0y c\u1ea7n \u0111\u01b0\u1ee3c nh\u1eadn v\u00e0o t\u00e0i kho\u1ea3n tr\u01b0\u1edbc khi s\u1eed d\u1ee5ng.";
+        // A campaign code is valid only when this account owns an AVAILABLE claim voucher.
+        if (claimEnabled && ownedVoucher == null && userId > 0) {
+            for (JsonElement ve : src.get("user_vouchers")) {
+                JsonObject candidate = ve.getAsJsonObject();
+                if (intOr0(candidate, "coupon_id") == id && intOr0(candidate, "user_id") == userId
+                        && "AVAILABLE".equals(str(candidate, "status")) && "CLAIM".equals(str(candidate, "source_type"))) { ownedVoucher = candidate; break; }
+            }
+        }
+        if (claimEnabled && (ownedVoucher == null || intOr0(ownedVoucher,"user_id") != userId
+                || !"AVAILABLE".equals(str(ownedVoucher,"status"))))
+            return "Voucher chi\u1ebfn d\u1ecbch c\u1ea7n \u0111\u01b0\u1ee3c nh\u1eadn v\u00e0o t\u00e0i kho\u1ea3n v\u00e0 c\u00f2n kh\u1ea3 d\u1ee5ng tr\u01b0\u1edbc khi s\u1eed d\u1ee5ng.";
         if (ownedVoucher != null && (intOr0(ownedVoucher,"user_id") != userId || !"AVAILABLE".equals(str(ownedVoucher,"status")))) return "Voucher kh\u00f4ng thu\u1ed9c t\u00e0i kho\u1ea3n ho\u1eb7c \u0111\u00e3 \u0111\u01b0\u1ee3c s\u1eed d\u1ee5ng.";
         if (ownedVoucher != null) r.voucherId = intOr0(ownedVoucher,"user_voucher_id");
         String scope = FREE_SHIP.equals(type) ? "SHIPPING" : (blank(str(c,"discount_scope")) ? "GOODS" : str(c,"discount_scope"));
@@ -449,30 +501,25 @@ public class PromotionService {
         int limit = intOr0(c, "usage_limit"), perUser = intOr0(c, "per_user_limit"), used = intOr0(c, "used_count");
         Integer catId = intOrNull(c, "applicable_category_id"), brandId = intOrNull(c, "applicable_brand_id"),
                 seriesId = intOrNull(c, "applicable_series_id");
-        if (!ACTIVE.equals(str(c, "status"))) return "Mã giảm giá đã ngừng áp dụng!";
+        if (!isActive(c)) return "Mã giảm giá đã ngừng áp dụng!";
         if ("SHIPPING".equals(scope) && (fee == null || fee.signum() <= 0)) return "Ưu đãi phí vận chuyển không áp dụng cho đơn nhận tại cửa hàng.";
         long now = System.currentTimeMillis();
-        if (start != null && start.getTime() > now) return "Mã giảm giá chưa đến thời gian áp dụng!";
-        if (end != null && end.getTime() + 86400000L <= now) return "Mã giảm giá đã hết hạn!";
+        if (!running(c)) return "M\u00e3 gi\u1ea3m gi\u00e1 ch\u01b0a \u0111\u1ebfn th\u1eddi gian \u00e1p d\u1ee5ng ho\u1eb7c \u0111\u00e3 h\u1ebft h\u1ea1n!";
         if (limit > 0 && used >= limit) return "Mã giảm giá đã hết lượt sử dụng!";
         if (perUser > 0 && countUserUses(src, userId, id) >= perUser) return "Bạn đã dùng hết số lần cho phép của mã này!";
         if (r.subtotal.compareTo(min) < 0) return "Đơn hàng tối thiểu " + money(min).toPlainString() + " ₫ mới dùng được mã này!";
         if (maxOrder.signum() > 0 && r.subtotal.compareTo(maxOrder) > 0) return "Mã chỉ áp dụng cho đơn hàng không vượt quá " + money(maxOrder).toPlainString() + " ₫!";
 
         // phần tiền hàng đủ điều kiện (giới hạn theo danh mục/thương hiệu) - UC 241-242
-        BigDecimal eligible = BigDecimal.ZERO;
-        for (Item it : items) {
-            boolean ok = (catId == null || catId.equals(it.categoryId))
-                    && (brandId == null || brandId.equals(it.brandId))
-                    && (seriesId == null || seriesId.equals(it.seriesId));
-            if (ok) eligible = eligible.add(it.total());
-        }
+        BigDecimal eligible=BigDecimal.ZERO;int eligibleQty=0;
+        for(Item it:items){boolean ok=(catId==null||catId.equals(it.categoryId))&&(brandId==null||brandId.equals(it.brandId))&&(seriesId==null||seriesId.equals(it.seriesId));if(ok){eligible=eligible.add(it.total());eligibleQty+=Math.max(0,it.qty);}}
         if (eligible.signum() == 0 && (catId != null || brandId != null || seriesId != null)) return "Mã này chỉ áp dụng cho một số danh mục/thương hiệu/dòng sản phẩm mà giỏ hàng của bạn chưa có.";
 
-        BigDecimal remainingCap = cap;
+        int capUnits=perUser<=0?eligibleQty:Math.min(eligibleQty,perUser);BigDecimal orderCap=cap.signum()>0?cap.multiply(BigDecimal.valueOf(Math.max(1,capUnits))):BigDecimal.ZERO;
+        BigDecimal remainingCap=orderCap;
         if (!"SHIPPING".equals(scope)) { BigDecimal base = eligible.subtract(r.promoDiscount).subtract(r.comboDiscount).max(BigDecimal.ZERO); r.couponDiscount = money(discountOf(type, value, base, remainingCap)); if (remainingCap.signum() > 0) remainingCap = remainingCap.subtract(r.couponDiscount).max(BigDecimal.ZERO); }
         if (!"GOODS".equals(scope) && !(cap.signum() > 0 && !"SHIPPING".equals(scope) && remainingCap.signum() <= 0)) { BigDecimal shipBase = fee == null ? BigDecimal.ZERO : fee.subtract(r.shippingDiscount).max(BigDecimal.ZERO); BigDecimal shipValue = FREE_SHIP.equals(type) ? shipBase : value; BigDecimal shipCap = cap.signum() > 0 ? remainingCap : BigDecimal.ZERO; r.shippingDiscount = r.shippingDiscount.add(money(discountOf(FREE_SHIP.equals(type) ? FIXED : type, shipValue, shipBase, shipCap))); }
-        r.couponId = id; r.couponCode = code.toUpperCase();
+        r.couponId = id; r.couponCode = ownedVoucher != null ? str(ownedVoucher, "voucher_code") : code.toUpperCase();
         return null;
     }
 
@@ -493,6 +540,9 @@ public class PromotionService {
         return n;
     }
 
+    private int countPromotionUses(Tables src,int promotionId,int userId)throws Exception{int n=0;for(JsonElement e:src.get("orders")){JsonObject o=e.getAsJsonObject();if(intOr0(o,"promotion_id")==promotionId&&(userId<=0||intOr0(o,"user_id")==userId)&&!"CANCELLED".equals(str(o,"order_status")))n++;}return n;}
+    private int countComboUses(Tables src,int comboId,int userId)throws Exception{int n=0;for(JsonElement e:src.get("orders")){JsonObject o=e.getAsJsonObject();if(intOr0(o,"combo_id")==comboId&&(userId<=0||intOr0(o,"user_id")==userId)&&!"CANCELLED".equals(str(o,"order_status")))n++;}return n;}
+
     /** Giữ 1 lượt dùng mã trong đơn vị công việc đặt hàng (chống 2 người cùng dùng lượt cuối). false = hết lượt. */
     public boolean reserveCouponUse(JsonUnitOfWork uow, int couponId) throws Exception {
         JsonObject c = uow.find("coupons", "coupon_id", couponId);
@@ -505,20 +555,14 @@ public class PromotionService {
 
     /** Hoàn lượt dùng mã khi hủy đơn (gọi trước khi đổi trạng thái đơn). */
     public void releaseCouponUse(JsonUnitOfWork uow, int orderId) throws Exception {
-        JsonObject o = uow.find("orders", "order_id", orderId);
-        Integer cid = o == null ? null : intOrNull(o, "coupon_id");
-        if (cid == null) return;
-        JsonObject c = uow.find("coupons", "coupon_id", cid);
-        if (c == null) return;
-        int used = intOr0(c, "used_count");
-        c.addProperty("used_count", used > 0 ? used - 1 : 0);
-        for (JsonElement ve : uow.table("user_vouchers")) { JsonObject v=ve.getAsJsonObject(); if (intOr0(v,"order_id")==orderId && "USED".equals(str(v,"status"))) { v.addProperty("status","AVAILABLE"); v.remove("order_id"); v.remove("used_at"); } }
+        JsonObject o=uow.find("orders","order_id",orderId);if(o==null||(o.has("coupon_use_released")&&!o.get("coupon_use_released").isJsonNull()&&o.get("coupon_use_released").getAsBoolean()))return;Integer cid=intOrNull(o,"coupon_id");if(cid!=null){JsonObject c=uow.find("coupons","coupon_id",cid);if(c!=null){int used=intOr0(c,"used_count");c.addProperty("used_count",used>0?used-1:0);}}for(JsonElement ve:uow.table("user_vouchers")){JsonObject v=ve.getAsJsonObject();if(intOr0(v,"order_id")==orderId&&"USED".equals(str(v,"status"))){v.addProperty("status","AVAILABLE");v.remove("order_id");v.remove("used_at");}}o.addProperty("coupon_use_released",true);
     }
 
     /**
      * Liệt kê voucher đang hoạt động kèm tính mức giảm ước tính trên giỏ hàng hiện tại
      * và đánh dấu voucher mang lại lợi ích cao nhất (recommended).
      */
+    private static String formatVoucherIssuedAt(String raw){if(blank(raw))return "";try{return java.time.LocalDateTime.parse(raw).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));}catch(Exception ignored){try{return java.time.LocalDate.parse(raw).atStartOfDay().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));}catch(Exception ex){return raw;}}}
     public List<AvailableCoupon> listAvailableCoupons(List<Item> items, BigDecimal shippingFee, int userId) {
         return listAvailableCoupons(items, shippingFee, userId, true, true);
     }
@@ -539,11 +583,9 @@ public class PromotionService {
             Map<Integer, JsonObject> brands = byId(CACHE.get("brands"), "brand_id");
 
             List<JsonObject> coupons = new ArrayList<>();
-            for (JsonElement e : CACHE.get("coupons")) {
-                JsonObject c = e.getAsJsonObject();
-                if (ACTIVE.equals(str(c, "status")) && !(c.has("claim_enabled") && !c.get("claim_enabled").isJsonNull() && c.get("claim_enabled").getAsBoolean())) coupons.add(c);
-            }
-            coupons.sort((a, b) -> Integer.compare(intOr0(b, "coupon_id"), intOr0(a, "coupon_id")));
+            for(JsonElement e:CACHE.get("coupons")){JsonObject c=e.getAsJsonObject();boolean claim=c.has("claim_enabled")&&!c.get("claim_enabled").isJsonNull()&&c.get("claim_enabled").getAsBoolean();boolean reward=c.has("reward_only")&&!c.get("reward_only").isJsonNull()&&c.get("reward_only").getAsBoolean();boolean secret=c.has("secret_code")&&!c.get("secret_code").isJsonNull()&&c.get("secret_code").getAsBoolean();if(ACTIVE.equals(str(c,"status"))&&!claim&&!reward&&!secret)coupons.add(c);}
+            if(userId>0)for(JsonElement ve:CACHE.get("user_vouchers")){if(!ve.isJsonObject())continue;JsonObject v=ve.getAsJsonObject();if(intOr0(v,"user_id")!=userId||!"AVAILABLE".equals(str(v,"status")))continue;Date expiry=sqlDate(v,"expires_at");if(expiry!=null&&expiry.before(Date.valueOf(LocalDate.now())))continue;JsonObject source=JsonTableAccess.find(CACHE.get("coupons"),"coupon_id",intOr0(v,"coupon_id"));if(source==null||!ACTIVE.equals(str(source,"status")))continue;JsonObject personal=source.deepCopy();personal.addProperty("code",str(v,"voucher_code"));personal.addProperty("_personal_voucher",true);personal.addProperty("_voucher_id",intOr0(v,"user_voucher_id"));personal.addProperty("_source_type",str(v,"source_type"));personal.addProperty("_issued_at",str(v,"issued_at"));coupons.add(personal);}
+            coupons.sort((a,b)->Integer.compare(intOr0(b,"coupon_id"),intOr0(a,"coupon_id")));
 
             long now = System.currentTimeMillis();
             int bestIndex = -1;
@@ -562,8 +604,7 @@ public class PromotionService {
                 BigDecimal maxOrder = decOr0(c, "max_order_value");
                 BigDecimal cap = decOr0(c, "max_discount_amount");
                 ac.minOrder = minOrder.doubleValue();
-                ac.maxDiscount = cap.doubleValue();
-                ac.endDate = sqlDate(c, "end_date");
+                boolean personal=c.has("_personal_voucher")&&!c.get("_personal_voucher").isJsonNull()&&c.get("_personal_voucher").getAsBoolean();ac.sourceType=personal?str(c,"_source_type"):"";ac.issuedAt=personal?formatVoucherIssuedAt(str(c,"_issued_at")):"";ac.discountScope=scope;ac.endDate=sqlDate(c,"end_date");
 
                 Date start = sqlDate(c, "start_date");
                 Date end = sqlDate(c, "end_date");
@@ -587,7 +628,7 @@ public class PromotionService {
                 if (catName != null && !catName.trim().isEmpty()) conds.add("DM: " + catName.trim());
                 if (brandName != null && !brandName.trim().isEmpty()) conds.add("Hãng: " + brandName.trim());
                 if (cap.signum() > 0) conds.add("Giảm tối đa " + money(cap).toPlainString() + " ₫");
-                ac.conditionNote = conds.isEmpty() ? "Áp dụng mọi đơn" : String.join(" • ", conds);
+                conds.add("GOODS".equals(scope)?"Tiền sản phẩm":("SHIPPING".equals(scope)?"Phí vận chuyển":"Tiền sản phẩm & vận chuyển"));if(personal){String srcLabel="CLAIM".equals(ac.sourceType)?"Nhận qua Link / Banner":("REWARD".equals(ac.sourceType)?"Voucher thưởng":"Voucher cá nhân");conds.add(srcLabel);if(!blank(ac.issuedAt))conds.add("Nhận lúc "+ac.issuedAt);}ac.conditionNote=conds.isEmpty()?"Áp dụng mọi đơn":String.join(" • ",conds);
 
                 String err = null;
                 if (start != null && start.getTime() > now) {
@@ -606,18 +647,12 @@ public class PromotionService {
                     err = "Chỉ áp dụng cho đơn không vượt quá " + money(maxOrder).toPlainString() + " ₫";
                 }
 
-                BigDecimal eligibleAmt = BigDecimal.ZERO;
-                if (err == null) {
-                    for (Item it : safeItems) {
-                        boolean ok = (catId == null || catId.equals(it.categoryId)) && (brandId == null || brandId.equals(it.brandId)) && (seriesId == null || seriesId.equals(it.seriesId));
-                        if (ok) eligibleAmt = eligibleAmt.add(it.total());
-                    }
-                    if (eligibleAmt.signum() == 0) err = "Không có sản phẩm phù hợp danh mục/hãng";
-                }
+                BigDecimal eligibleAmt=BigDecimal.ZERO;int eligibleQty=0;
+                if(err==null)for(Item it:safeItems){boolean ok=(catId==null||catId.equals(it.categoryId))&&(brandId==null||brandId.equals(it.brandId))&&(seriesId==null||seriesId.equals(it.seriesId));if(ok){eligibleAmt=eligibleAmt.add(it.total());eligibleQty+=Math.max(0,it.qty);}}
+                if(err==null&&eligibleAmt.signum()==0)err="Không có sản phẩm phù hợp danh mục/hãng";
 
                 if (err == null) {
-                    BigDecimal benefit = BigDecimal.ZERO;
-                    BigDecimal remainingCap = cap;
+                    BigDecimal benefit=BigDecimal.ZERO;int capUnits=perUser<=0?eligibleQty:Math.min(eligibleQty,perUser);BigDecimal orderCap=cap.signum()>0?cap.multiply(BigDecimal.valueOf(Math.max(1,capUnits))):BigDecimal.ZERO;ac.maxDiscount=orderCap.doubleValue();BigDecimal remainingCap=orderCap;
                     if (!"SHIPPING".equals(scope)) { BigDecimal base = eligibleAmt.subtract(baseGoodsDiscount).max(BigDecimal.ZERO); BigDecimal goodsD = money(discountOf(ac.type, couponValue, base, remainingCap)); benefit = benefit.add(goodsD); if (remainingCap.signum() > 0) remainingCap = remainingCap.subtract(goodsD).max(BigDecimal.ZERO); }
                     if (!"GOODS".equals(scope) && !(cap.signum() > 0 && !"SHIPPING".equals(scope) && remainingCap.signum() <= 0)) { BigDecimal shipBase = safeFee; BigDecimal shipValue = FREE_SHIP.equals(ac.type) ? shipBase : couponValue; BigDecimal shipCap = cap.signum() > 0 ? remainingCap : BigDecimal.ZERO; benefit = benefit.add(money(discountOf(FREE_SHIP.equals(ac.type) ? FIXED : ac.type, shipValue, shipBase, shipCap))); }
                     ac.eligible = benefit.signum() > 0;
@@ -633,7 +668,7 @@ public class PromotionService {
                     ac.estimatedDiscount = 0;
                     ac.reason = err;
                 }
-                result.add(ac);
+                if(ac.eligible)result.add(ac);
             }
             if (bestIndex >= 0 && bestBenefit.signum() > 0) result.get(bestIndex).recommended = true;
         } catch (Exception e) {
@@ -663,14 +698,15 @@ public class PromotionService {
                 c.categoryId = intOrNull(o, "applicable_category_id"); c.brandId = intOrNull(o, "applicable_brand_id");
                 c.seriesId = intOrNull(o, "applicable_series_id");
                 c.discountScope = blank(str(o, "discount_scope")) ? (FREE_SHIP.equals(c.type) ? "SHIPPING" : "GOODS") : str(o, "discount_scope");
-                c.claimEnabled = o.has("claim_enabled") && !o.get("claim_enabled").isJsonNull() && o.get("claim_enabled").getAsBoolean(); c.rewardOnly = o.has("reward_only") && !o.get("reward_only").isJsonNull() && o.get("reward_only").getAsBoolean();
+                c.claimEnabled = o.has("claim_enabled") && !o.get("claim_enabled").isJsonNull() && o.get("claim_enabled").getAsBoolean(); c.rewardOnly = o.has("reward_only") && !o.get("reward_only").isJsonNull() && o.get("reward_only").getAsBoolean(); c.secretCode=o.has("secret_code")&&!o.get("secret_code").isJsonNull()&&o.get("secret_code").getAsBoolean();
                 c.claimLimit = intOr0(o, "claim_limit"); c.claimedCount = intOr0(o, "claimed_count"); c.perUserClaimLimit = intOr0(o, "per_user_claim_limit");
+                c.claimToken=str(o,"claim_token"); c.bannerTitle=str(o,"banner_title"); c.bannerDescription=str(o,"banner_description"); c.bannerImageUrl=str(o,"banner_image_url"); c.showHomeBanner=o.has("show_home_banner")&&!o.get("show_home_banner").isJsonNull()&&o.get("show_home_banner").getAsBoolean();
                 c.deletable = c.usedCount == 0 && c.claimedCount == 0 && !c.rewardOnly;
                 for (JsonElement x : CACHE.get("user_vouchers")) if (intOr0(x.getAsJsonObject(), "coupon_id") == c.id) c.deletable = false;
                 for (JsonElement x : CACHE.get("voucher_reward_rules")) if (intOr0(x.getAsJsonObject(), "coupon_id") == c.id) c.deletable = false;
                 for (JsonElement x : CACHE.get("orders")) if (intOr0(x.getAsJsonObject(), "coupon_id") == c.id) c.deletable = false;
-                c.enabled = ACTIVE.equals(str(o, "status")); c.status = str(o, "status");
-                if (c.enabled) { Date today = Date.valueOf(java.time.LocalDate.now()); if (c.endDate != null && c.endDate.before(today)) c.status = "EXPIRED"; else if (c.startDate != null && c.startDate.after(today)) c.status = "UPCOMING"; }
+                c.enabled=isActive(o);c.status=str(o,"status");
+                if(c.enabled&&!running(o)){LocalDateTime now=LocalDateTime.now(),start=time(str(o,"start_date"));c.status=start!=null&&now.isBefore(start)?"UPCOMING":"EXPIRED";}
                 JsonObject ca = c.categoryId == null ? null : cats.get(c.categoryId);
                 JsonObject br = c.brandId == null ? null : brands.get(c.brandId);
                 c.categoryName = ca == null ? null : str(ca, "category_name");
@@ -694,7 +730,9 @@ public class PromotionService {
 
     public String saveCoupon(int id, String code, String name, String type, String valueS, String minS, String startS, String endS, String limitS, String perUserS, String maxS, String catS, String brandS, String seriesS, String scopeS, boolean claimEnabled, String claimLimitS, String perUserClaimS) { return saveCoupon(id,code,name,type,valueS,minS,"0",startS,endS,limitS,perUserS,maxS,catS,brandS,seriesS,scopeS,claimEnabled,claimLimitS,perUserClaimS); }
 
-    public String saveCoupon(int id, String code, String name, String type, String valueS, String minS, String maxOrderS, String startS, String endS, String limitS, String perUserS, String maxS, String catS, String brandS, String seriesS, String scopeS, boolean claimEnabled, String claimLimitS, String perUserClaimS) {
+    public String saveCoupon(int id, String code, String name, String type, String valueS, String minS, String maxOrderS, String startS, String endS, String limitS, String perUserS, String maxS, String catS, String brandS, String seriesS, String scopeS, boolean claimEnabled, String claimLimitS, String perUserClaimS) { return saveCoupon(id,code,name,type,valueS,minS,maxOrderS,startS,endS,limitS,perUserS,maxS,catS,brandS,seriesS,scopeS,claimEnabled,claimLimitS,perUserClaimS,false); }
+
+    public String saveCoupon(int id, String code, String name, String type, String valueS, String minS, String maxOrderS, String startS, String endS, String limitS, String perUserS, String maxS, String catS, String brandS, String seriesS, String scopeS, boolean claimEnabled, String claimLimitS, String perUserClaimS, boolean secretCode) {
         try {
             name = name == null ? "" : name.trim();
             if (name.isEmpty() || name.length() > 150) return "Tên mã không được để trống (tối đa 150 ký tự)!";
@@ -710,13 +748,12 @@ public class PromotionService {
             BigDecimal max = blank(maxS) ? BigDecimal.ZERO : new BigDecimal(maxS.trim());
             int limit = blank(limitS) ? 0 : Integer.parseInt(limitS.trim()), perUser = blank(perUserS) ? 0 : Integer.parseInt(perUserS.trim()); int claimLimit = blank(claimLimitS) ? 0 : Integer.parseInt(claimLimitS.trim()), perUserClaim = blank(perUserClaimS) ? 0 : Integer.parseInt(perUserClaimS.trim());
             if (min.signum() < 0 || max.signum() < 0 || limit < 0 || perUser < 0 || claimLimit < 0 || perUserClaim < 0) return "Các giá trị không được âm!";
-            if (limit <= 0 || perUser <= 0) return "Tổng lượt và lượt/khách phải lớn hơn 0; không dùng 0 để tạo mã không giới hạn.";
-            if (PERCENT.equals(type) && max.signum() <= 0) return "Mã giảm theo phần trăm bắt buộc phải có mức giảm tối đa lớn hơn 0.";
-            if (claimEnabled && (claimLimit <= 0 || perUserClaim <= 0)) return "Voucher phát hành phải có giới hạn lượt nhận và lượt nhận mỗi khách lớn hơn 0.";
+
+
             if (blank(startS) || blank(endS)) return "Vui lòng nhập ngày bắt đầu và ngày kết thúc.";
             Date start = Date.valueOf(startS.trim()), end = Date.valueOf(endS.trim());
             Date today = Date.valueOf(java.time.LocalDate.now());
-            if (start.before(today)) return "Ngày bắt đầu không được ở trong quá khứ.";
+            if (id == 0 && start.before(today)) return "Ngày bắt đầu không được ở trong quá khứ.";
             if (end.before(start)) return "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu!";
             Integer cat = blank(catS) ? null : Integer.valueOf(catS.trim()), brand = blank(brandS) ? null : Integer.valueOf(brandS.trim()),
                     series = blank(seriesS) ? null : Integer.valueOf(seriesS.trim());
@@ -752,7 +789,7 @@ public class PromotionService {
                 row.addProperty("per_user_limit", perUser);
                 if (id == 0) row.addProperty("used_count", 0);
                 row.addProperty("max_discount_amount", max);
-                row.addProperty("discount_scope", scope); row.addProperty("claim_enabled", claimEnabled); row.addProperty("claim_limit", claimLimit); row.addProperty("per_user_claim_limit", perUserClaim); if (id == 0) row.addProperty("claimed_count", 0);
+                row.addProperty("discount_scope", scope); row.addProperty("claim_enabled", claimEnabled); row.addProperty("secret_code", secretCode); if(claimEnabled){row.addProperty("usage_limit",claimLimit);row.addProperty("per_user_limit",perUserClaim);if(blank(str(row,"claim_token")))row.addProperty("claim_token",UUID.randomUUID().toString().replace("-",""));} row.addProperty("claim_limit", claimLimit); row.addProperty("per_user_claim_limit", perUserClaim); if (id == 0) row.addProperty("claimed_count", 0);
                 putInt(row, "applicable_category_id", cat);
                 putInt(row, "applicable_brand_id", brand);
                 putInt(row, "applicable_series_id", series);
@@ -766,6 +803,16 @@ public class PromotionService {
         } catch (java.time.DateTimeException | NullPointerException | IllegalArgumentException e) {
             return "Dữ liệu nhập không hợp lệ (số hoặc ngày sai định dạng)!";
         } catch (Exception e) { e.printStackTrace(); return "Không lưu được mã giảm giá (kiểm tra danh mục/thương hiệu có tồn tại)!"; }
+    }
+
+    public int findCouponIdByCode(String code){try{JsonObject c=couponByCode(CACHE.get("coupons"),code);return c==null?0:intOr0(c,"coupon_id");}catch(Exception e){return 0;}}
+    public String updateVoucherBanner(int couponId,String title,String description,boolean showHome,String imageUrl){
+        try(JsonUnitOfWork uow=JsonUnitOfWork.begin()){JsonObject c=uow.find("coupons","coupon_id",couponId);if(c==null)return "Không tìm thấy Voucher để cấu hình Banner.";
+            c.addProperty("banner_title",title==null?"":title.trim());c.addProperty("banner_description",description==null?"":description.trim());c.addProperty("show_home_banner",showHome);
+            if(!blank(imageUrl))c.addProperty("banner_image_url",imageUrl.trim());
+            if(blank(str(c,"claim_token")))c.addProperty("claim_token",UUID.randomUUID().toString().replace("-",""));
+            uow.commit("Update voucher campaign banner "+couponId);return null;
+        }catch(Exception e){e.printStackTrace();return "Không lưu được cấu hình Banner nhận Voucher.";}
     }
 
     /** Bật/tắt mã (không xóa cứng để giữ lịch sử đơn). */
@@ -784,33 +831,22 @@ public class PromotionService {
 
     public boolean toggleCoupon(int id) { return toggle("coupons", "coupon_id", id); }
 
-    /** UC 248: lịch sử các đơn đã dùng mã. */
-    public List<UsageRow> couponUsage(int couponId) {
-        List<UsageRow> list = new ArrayList<>();
-        try {
-            Map<Integer, JsonObject> users = byId(CACHE.get("users"), "user_id");
-            List<JsonObject> orders = new ArrayList<>();
-            for (JsonElement e : CACHE.get("orders")) {
-                JsonObject o = e.getAsJsonObject();
-                Integer cid = intOrNull(o, "coupon_id");
-                if (cid != null && cid == couponId) orders.add(o);
-            }
-            orders.sort((a, b) -> String.valueOf(str(b, "created_at")).compareTo(String.valueOf(str(a, "created_at"))));
-            for (JsonObject o : orders) {
-                UsageRow u = new UsageRow();
-                u.orderCode = str(o, "order_code");
-                JsonObject usr = users.get(intOr0(o, "user_id"));
-                u.customerName = usr == null ? null : str(usr, "full_name");
-                u.discount = decOr0(o, "discount_amount").doubleValue();
-                u.usedAt = sqlTs(o, "created_at");
-                u.orderStatus = str(o, "order_status");
-                list.add(u);
-            }
-        } catch (Exception e) { e.printStackTrace(); }
-        return list;
+    /** Shared usage history for coupon, voucher, promotion and combo orders. */
+    public List<UsageRow> couponUsage(int id){return usageForOrders("coupon_id",id);}
+    public List<UsageRow> voucherUsage(int id){return usageForOrders("coupon_id",id);}
+    public List<UsageRow> promotionUsage(int id){return usageForOrders("promotion_id",id);}
+    public List<UsageRow> comboUsage(int id){return usageForOrders("combo_id",id);}
+    private List<UsageRow> usageForOrders(String idColumn,int id){
+        List<UsageRow> list=new ArrayList<>();
+        try{
+            Map<Integer,JsonObject> users=byId(CACHE.get("users"),"user_id");List<JsonObject> orders=new ArrayList<>();
+            for(JsonElement e:CACHE.get("orders")){if(!e.isJsonObject())continue;JsonObject o=e.getAsJsonObject();if(intOr0(o,idColumn)==id&&!"CANCELLED".equals(str(o,"order_status")))orders.add(o);}
+            orders.sort((x,y)->String.valueOf(str(y,"created_at")).compareTo(String.valueOf(str(x,"created_at"))));
+            for(JsonObject o:orders){UsageRow u=new UsageRow();u.orderCode=str(o,"order_code");u.userId=intOr0(o,"user_id");JsonObject user=users.get(u.userId);u.customerName=user==null?str(o,"recipient_name"):str(user,"full_name");u.customerEmail=user==null?null:str(user,"email");u.discount=decOr0(o,"discount_amount").doubleValue();u.usedAt=sqlTs(o,"created_at");u.orderStatus=str(o,"order_status");list.add(u);}
+        }catch(Exception e){e.printStackTrace();}return list;
     }
 
-    private boolean toggle(String table, String idCol, int id) {
+private boolean toggle(String table, String idCol, int id) {
         try (JsonUnitOfWork uow = JsonUnitOfWork.begin()) {
             JsonObject row = uow.find(table, idCol, id);
             if (row == null) return false;
@@ -832,7 +868,7 @@ public class PromotionService {
             Map<Integer, JsonObject> brands = byId(CACHE.get("brands"), "brand_id");
             for (JsonElement e : CACHE.get("promotions")) {
                 JsonObject o = e.getAsJsonObject();
-                if (onlyRunning && !(ACTIVE.equals(str(o, "status")) && running(o))) continue;
+                if (onlyRunning && !activeNow(o)) continue;
                 PromoRow p = new PromoRow();
                 Integer tp = intOrNull(o, "target_part_id"), tc = intOrNull(o, "target_category_id"), tb = intOrNull(o, "target_brand_id");
                 JsonObject pr = tp == null ? null : parts.get(tp), cr = tc == null ? null : cats.get(tc), br = tb == null ? null : brands.get(tb);
@@ -842,9 +878,9 @@ public class PromotionService {
                 p.id = intOr0(o, "promotion_id"); p.name = str(o, "promotion_name");
                 String targetKind = blank(str(o,"target_kind")) ? (partName != null ? "PART" : catName != null ? "CATEGORY" : "BRAND") : str(o,"target_kind"); p.targetKind=targetKind; p.targetId=tp!=null?tp:tc!=null?tc:tb; p.type = "ALL".equals(targetKind) ? "To\u00e0n \u0111\u01a1n" : partName != null ? "Linh ki\u1ec7n" : catName != null ? "Danh m\u1ee5c" : "Th\u01b0\u01a1ng hi\u1ec7u";
                 p.discountType = str(o, "discount_type");
-                p.value = decOr0(o, "discount_value").doubleValue(); p.minOrder = decOr0(o, "min_order_value").doubleValue(); p.maxOrder = decOr0(o, "max_order_value").doubleValue();
-                p.startDate = sqlDate(o, "start_date"); p.endDate = sqlDate(o, "end_date");
-                p.enabled = ACTIVE.equals(str(o, "status")); p.status = str(o, "status"); if (p.enabled) { Date today = Date.valueOf(java.time.LocalDate.now()); if (p.endDate != null && p.endDate.before(today)) p.status = "EXPIRED"; else if (p.startDate != null && p.startDate.after(today)) p.status = "UPCOMING"; } p.discountScope = blank(str(o,"discount_scope")) ? "GOODS" : str(o,"discount_scope");
+                p.value = decOr0(o, "discount_value").doubleValue(); p.minOrder = decOr0(o, "min_order_value").doubleValue(); p.maxOrder = decOr0(o, "max_order_value").doubleValue(); p.maxDiscount=decOr0(o,"max_discount_amount").doubleValue();
+                p.startDate = sqlDate(o, "start_date"); p.endDate = sqlDate(o, "end_date"); p.usageLimit=intOr0(o,"usage_limit");p.perUserLimit=intOr0(o,"per_user_limit");p.usedCount=countPromotionUses(CACHE::get,p.id,0);
+                p.enabled=isActive(o);p.status=str(o,"status");if(p.enabled&&!running(o)){LocalDateTime now=LocalDateTime.now(),start=time(str(o,"start_date"));p.status=start!=null&&now.isBefore(start)?"UPCOMING":"EXPIRED";}p.discountScope = blank(str(o,"discount_scope")) ? "GOODS" : str(o,"discount_scope");
                 p.targetName = "ALL".equals(targetKind) ? "M\u1ecdi s\u1ea3n ph\u1ea9m / to\u00e0n \u0111\u01a1n h\u00e0ng" : partName != null ? partName : catName != null ? catName : brandName;
                 list.add(p);
             }
@@ -865,7 +901,7 @@ public class PromotionService {
             for (JsonElement e : CACHE.get("promotions")) {
                 if (!e.isJsonObject()) continue;
                 JsonObject p = e.getAsJsonObject();
-                if (ACTIVE.equals(str(p, "status")) && running(p)) runningPromotions.add(p);
+                if (activeNow(p)) runningPromotions.add(p);
             }
             Map<Integer,String> ownedVoucherCodes = new HashMap<>();
             if (userId > 0) for (JsonElement ve : JsonTableAccess.rows("user_vouchers")) {
@@ -881,7 +917,7 @@ public class PromotionService {
                 if (!ACTIVE.equals(str(c, "status"))) continue;
                 boolean claimEnabled=c.has("claim_enabled")&&!c.get("claim_enabled").isJsonNull()&&c.get("claim_enabled").getAsBoolean();
                 boolean rewardOnly=c.has("reward_only")&&!c.get("reward_only").isJsonNull()&&c.get("reward_only").getAsBoolean();
-                if ((claimEnabled || rewardOnly) && !ownedVoucherCodes.containsKey(intOr0(c,"coupon_id"))) continue;
+                if ((claimEnabled || rewardOnly || (c.has("secret_code")&&!c.get("secret_code").isJsonNull()&&c.get("secret_code").getAsBoolean())) && !ownedVoucherCodes.containsKey(intOr0(c,"coupon_id"))) continue;
                 Date start = sqlDate(c, "start_date"), end = sqlDate(c, "end_date");
                 if (start != null && start.getTime() > now) continue;
                 if (end != null && end.getTime() + 86400000L <= now) continue;
@@ -973,7 +1009,12 @@ public class PromotionService {
 
     public String savePromotion(int promotionId,String name, String targetKind, String targetIdS, String type, String valueS, String minS, String startS, String endS, int adminId, String scopeS) { return savePromotion(promotionId,name,targetKind,targetIdS,type,valueS,minS,"0",startS,endS,adminId,scopeS); }
 
-    public String savePromotion(int promotionId,String name, String targetKind, String targetIdS, String type, String valueS, String minS, String maxOrderS, String startS, String endS, int adminId, String scopeS) {
+    public String savePromotion(int promotionId,String name, String targetKind, String targetIdS, String type, String valueS, String minS, String maxOrderS, String startS, String endS, int adminId, String scopeS) { return savePromotion(promotionId,name,targetKind,targetIdS,type,valueS,minS,maxOrderS,startS,endS,adminId,scopeS,"0","0"); }
+
+    public String savePromotion(int promotionId,String name, String targetKind, String targetIdS, String type, String valueS, String minS, String maxOrderS, String startS, String endS, int adminId, String scopeS,String usageLimitS,String perUserLimitS) {
+        return savePromotion(promotionId,name,targetKind,targetIdS,type,valueS,minS,maxOrderS,startS,endS,adminId,scopeS,usageLimitS,perUserLimitS,"0");
+    }
+    public String savePromotion(int promotionId,String name, String targetKind, String targetIdS, String type, String valueS, String minS, String maxOrderS, String startS, String endS, int adminId, String scopeS,String usageLimitS,String perUserLimitS,String maxDiscountS) {
         try {
             name = name == null ? "" : name.trim();
             if (name.isEmpty() || name.length() > 150) return "Tên khuyến mãi không được để trống (tối đa 150 ký tự)!";
@@ -984,9 +1025,9 @@ public class PromotionService {
             if (value.signum() <= 0) return "Giá trị giảm phải lớn hơn 0!";
             if (PERCENT.equals(type) && value.compareTo(BigDecimal.valueOf(100)) > 0) return "Giảm theo % không được vượt quá 100!";
             BigDecimal min = blank(minS) ? BigDecimal.ZERO : new BigDecimal(minS.trim());
-            BigDecimal maxOrder = blank(maxOrderS) ? BigDecimal.ZERO : new BigDecimal(maxOrderS.trim());
+            BigDecimal maxOrder = blank(maxOrderS) ? BigDecimal.ZERO : new BigDecimal(maxOrderS.trim()); BigDecimal maxDiscount=blank(maxDiscountS)?BigDecimal.ZERO:new BigDecimal(maxDiscountS.trim()); int usageLimit=blank(usageLimitS)?0:Integer.parseInt(usageLimitS.trim()),perUserLimit=blank(perUserLimitS)?0:Integer.parseInt(perUserLimitS.trim());if(usageLimit<0||perUserLimit<0)return "Giới hạn lượt dùng không được âm!";
             if(min.signum()<0)return "Đơn tối thiểu không được là số âm!";
-            if(maxOrder.signum()<0)return "Đơn tối đa không được là số âm!";
+            if(maxOrder.signum()<0||maxDiscount.signum()<0)return "\u0110\u01a1n t\u1ed1i \u0111a v\u00e0 gi\u1ea3m t\u1ed1i \u0111a kh\u00f4ng \u0111\u01b0\u1ee3c l\u00e0 s\u1ed1 \u00e2m!";
             String kind = targetKind == null ? "" : targetKind.trim().toUpperCase(Locale.ROOT);
             if(!"ALL".equals(kind)&&blank(targetIdS))return "Vui lòng chọn danh mục, thương hiệu hoặc linh kiện áp dụng!";
             Integer target = "ALL".equals(kind) ? null : Integer.valueOf(targetIdS.trim());
@@ -1001,7 +1042,7 @@ public class PromotionService {
             }
             if (blank(startS) || blank(endS)) return "Vui lòng nhập ngày bắt đầu và ngày kết thúc.";
             Date start = Date.valueOf(startS.trim()), end = Date.valueOf(endS.trim());
-            if (start.before(Date.valueOf(java.time.LocalDate.now()))) return "Ngày bắt đầu không được ở trong quá khứ.";
+            if (promotionId==0 && start.before(Date.valueOf(java.time.LocalDate.now()))) return "Ngày bắt đầu không được ở trong quá khứ.";
             if (end.before(start)) return "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu!";
             try (JsonUnitOfWork uow = JsonUnitOfWork.begin()) {
                 if (target != null && uow.find(table, idCol, target) == null) {
@@ -1014,10 +1055,12 @@ public class PromotionService {
                 row.addProperty("promotion_type", PROMO_DISCOUNT); row.addProperty("target_kind", kind);
                 row.addProperty("discount_type", type);
                 row.addProperty("discount_value", value);
-                row.addProperty("discount_value", value);
                 row.addProperty("discount_scope", scope);
                 row.addProperty("min_order_value", min);
                 row.addProperty("max_order_value", maxOrder);
+                row.addProperty("max_discount_amount", maxDiscount);
+                row.addProperty("usage_limit", usageLimit);
+                row.addProperty("per_user_limit", perUserLimit);
                 putInt(row, "target_part_id", "target_part_id".equals(col) ? target : null);
                 putInt(row, "target_category_id", "target_category_id".equals(col) ? target : null);
                 putInt(row, "target_brand_id", "target_brand_id".equals(col) ? target : null);
@@ -1046,9 +1089,9 @@ public class PromotionService {
                 JsonObject o = e.getAsJsonObject();
                 ComboRow c = new ComboRow();
                 c.id = intOr0(o, "combo_id"); c.name = str(o, "combo_name"); c.percent = decOr0(o, "discount_percentage").doubleValue();
-                c.minParts = intOr0(o, "min_parts_count"); c.type = str(o, "combo_type"); c.requiredCategoryIds=str(o,"required_category_ids"); c.enabled = ACTIVE.equals(str(o, "status")); c.status = str(o, "status"); c.discountScope = blank(str(o,"discount_scope")) ? "GOODS" : str(o,"discount_scope");
+                c.minParts = intOr0(o, "min_parts_count"); c.usageLimit=intOr0(o,"usage_limit");c.perUserLimit=intOr0(o,"per_user_limit");c.usedCount=countComboUses(CACHE::get,c.id,0); c.type = str(o, "combo_type"); c.requiredCategoryIds=str(o,"required_category_ids"); c.sameProductPartId=intOrNull(o,"same_product_part_id"); c.enabled = isActive(o); c.status = str(o, "status"); c.discountScope = blank(str(o,"discount_scope")) ? "GOODS" : str(o,"discount_scope");
                 c.startDate = sqlDate(o, "start_date"); c.endDate = sqlDate(o, "end_date");
-                if (c.enabled) { Date today = Date.valueOf(java.time.LocalDate.now()); if (c.endDate != null && c.endDate.before(today)) c.status = "EXPIRED"; else if (c.startDate != null && c.startDate.after(today)) c.status = "UPCOMING"; }
+                if(c.enabled&&!running(o)){LocalDateTime now=LocalDateTime.now(),start=time(str(o,"start_date"));c.status=start!=null&&now.isBefore(start)?"UPCOMING":"EXPIRED";}
                 list.add(c);
             }
             list.sort((a, b) -> Integer.compare(b.id, a.id));
@@ -1062,15 +1105,19 @@ public class PromotionService {
 
     public String saveCombo(String name, String type, String percentS, String minPartsS, String startS, String endS, String scopeS, String requiredCategoryIdsS) { return saveCombo(0,name,type,percentS,minPartsS,startS,endS,scopeS,requiredCategoryIdsS); }
 
-    public String saveCombo(int comboId,String name, String type, String percentS, String minPartsS, String startS, String endS, String scopeS, String requiredCategoryIdsS) {
+    public String saveCombo(int comboId,String name, String type, String percentS, String minPartsS, String startS, String endS, String scopeS, String requiredCategoryIdsS) { return saveCombo(comboId,name,type,percentS,minPartsS,startS,endS,scopeS,requiredCategoryIdsS,null); }
+
+    public String saveCombo(int comboId,String name, String type, String percentS, String minPartsS, String startS, String endS, String scopeS, String requiredCategoryIdsS, String sameProductPartIdS) { return saveCombo(comboId,name,type,percentS,minPartsS,startS,endS,scopeS,requiredCategoryIdsS,sameProductPartIdS,"0","0"); }
+
+    public String saveCombo(int comboId,String name, String type, String percentS, String minPartsS, String startS, String endS, String scopeS, String requiredCategoryIdsS, String sameProductPartIdS,String usageLimitS,String perUserLimitS) {
         try {
             name = name == null ? "" : name.trim();
             if (name.isEmpty() || name.length() > 150) return "Tên combo không được để trống (tối đa 150 ký tự)!";
-            if (!COMBO_FULL_PC.equals(type) && !COMBO_PARTS.equals(type)) return "Loại combo không hợp lệ!";
+            if (!COMBO_FULL_PC.equals(type) && !COMBO_PARTS.equals(type) && !"SAME_PRODUCT".equals(type)) return "Loại combo không hợp lệ!";
             String scope = blank(scopeS) ? "GOODS" : scopeS.trim().toUpperCase(Locale.ROOT); if (!java.util.Arrays.asList("GOODS","SHIPPING","BOTH").contains(scope)) return "Phạm vi ưu đãi không hợp lệ!";
             BigDecimal pct = new BigDecimal(percentS.trim());
             if (pct.signum() <= 0 || pct.compareTo(BigDecimal.valueOf(100)) > 0) return "Phần trăm giảm phải từ 0 đến 100!";
-            int minParts = Integer.parseInt(minPartsS.trim());
+            int minParts = Integer.parseInt(minPartsS.trim());int usageLimit=blank(usageLimitS)?0:Integer.parseInt(usageLimitS.trim()),perUserLimit=blank(perUserLimitS)?0:Integer.parseInt(perUserLimitS.trim());if(usageLimit<0||perUserLimit<0)return "Giới hạn lượt dùng không được âm!";
             if (minParts < 2) return "Combo cần tối thiểu 2 linh kiện!";
             if (blank(startS) || blank(endS)) return "Vui lòng nhập ngày bắt đầu và ngày kết thúc.";
             Date start = Date.valueOf(startS.trim()), end = Date.valueOf(endS.trim());
@@ -1085,7 +1132,9 @@ public class PromotionService {
                 }
             }
             if (COMBO_FULL_PC.equals(type) && requiredCategories.isEmpty()) requiredCategories.addAll(java.util.Arrays.asList(1,2,3,4,5,7,8));
-            int minimumRequired = Math.max(2, requiredCategories.size());
+            Integer sameProductPart=blank(sameProductPartIdS)?null:Integer.valueOf(sameProductPartIdS.trim());
+            if("SAME_PRODUCT".equals(type)&&sameProductPart!=null&&sameProductPart<=0)return "Linh kiện áp dụng không hợp lệ!";
+            int minimumRequired = Math.max(2, "SAME_PRODUCT".equals(type)?0:requiredCategories.size());
             if (minParts < minimumRequired) return "Số linh kiện tối thiểu không được nhỏ hơn số danh mục bắt buộc đã chọn (" + minimumRequired + ")!";
             try (JsonUnitOfWork uow = JsonUnitOfWork.begin()) {
                 for(Integer categoryId:requiredCategories) if(uow.find("categories","category_id",categoryId)==null)return "Danh m\u1ee5c b\u1eaft bu\u1ed9c c\u1ee7a combo kh\u00f4ng t\u1ed3n t\u1ea1i!";
@@ -1094,9 +1143,9 @@ public class PromotionService {
                 else {row=new JsonObject();row.addProperty("status",ACTIVE);}
                 row.addProperty("combo_name", name);
                 row.addProperty("discount_percentage", pct); row.addProperty("discount_scope", scope);
-                row.addProperty("min_parts_count", minParts);
+                row.addProperty("min_parts_count", minParts);row.addProperty("usage_limit",usageLimit);row.addProperty("per_user_limit",perUserLimit);
                 row.addProperty("combo_type", type);
-                row.addProperty("required_category_ids", requiredCategories.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(",")));
+                row.addProperty("required_category_ids", requiredCategories.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(","))); putInt(row,"same_product_part_id",sameProductPart);
                 row.addProperty("start_date", dateStr(start));
                 row.addProperty("end_date", dateStr(end));
                 if(comboId==0)uow.insert("combo_promotions", "combo_id", row);
@@ -1116,6 +1165,39 @@ public class PromotionService {
     // =====================================================================
 
     /** Chỉ trả về các tài khoản QA customer đã được đánh dấu rõ trong email; không đưa nhân viên vào danh sách. */
+    private static boolean isQaTestAccount(JsonObject user){
+        String name=str(user,"full_name"),email=str(user,"email");
+        String n=name==null?"":name.toLowerCase(Locale.ROOT),e=email==null?"":email.toLowerCase(Locale.ROOT);
+        return n.contains("qa customer")||n.contains("gearzone qa")||e.contains("qa.customer")||e.contains("gearzoneqa")||e.contains("qa.smtp");
+    }
+
+    /** Danh s?ch kh?ch h?ng th?t ACTIVE theo role CUSTOMER. */
+    public List<Map<String,Object>> listCustomerRecipients(){
+        List<Map<String,Object>> result=new ArrayList<>();
+        try{
+            Map<Integer,JsonObject> roles=byId(CACHE.get("roles"),"role_id");Set<Integer> ids=new HashSet<>();
+            for(JsonElement e:CACHE.get("user_roles")){JsonObject ur=e.getAsJsonObject();JsonObject role=roles.get(intOr0(ur,"role_id"));if(role!=null&&"CUSTOMER".equalsIgnoreCase(str(role,"role_code")))ids.add(intOr0(ur,"user_id"));}
+            for(JsonElement e:CACHE.get("users")){JsonObject u=e.getAsJsonObject();int id=intOr0(u,"user_id");if(!ids.contains(id)||!ACTIVE.equals(str(u,"status"))||isQaTestAccount(u))continue;Map<String,Object> row=new HashMap<>();row.put("userId",id);row.put("fullName",str(u,"full_name"));row.put("email",str(u,"email"));result.add(row);}
+            result.sort((a,b)->String.valueOf(a.get("fullName")).compareToIgnoreCase(String.valueOf(b.get("fullName"))));
+        }catch(Exception e){e.printStackTrace();}return result;
+    }
+    private boolean isCustomerUser(int userId)throws Exception{
+        JsonObject target=null;for(JsonElement ue:CACHE.get("users")){JsonObject u=ue.getAsJsonObject();if(intOr0(u,"user_id")==userId){target=u;break;}}
+        if(target==null||isQaTestAccount(target))return false;
+        Map<Integer,JsonObject> roles=byId(CACHE.get("roles"),"role_id");
+        for(JsonElement e:CACHE.get("user_roles")){JsonObject ur=e.getAsJsonObject();if(intOr0(ur,"user_id")!=userId)continue;JsonObject role=roles.get(intOr0(ur,"role_id"));if(role!=null&&"CUSTOMER".equalsIgnoreCase(str(role,"role_code")))return true;}
+        return false;
+    }
+    public int broadcastToCustomerUser(String title,String content,int userId,String campaignRef){
+        if(blank(title)||blank(content))return -1;if(title.length()>150)title=title.substring(0,150);
+        String linked=campaignBroadcastContent(campaignRef,content);if(linked==null)return -2;
+        try{JsonObject target=null;for(JsonElement e:CACHE.get("users")){JsonObject u=e.getAsJsonObject();if(intOr0(u,"user_id")==userId){target=u;break;}}
+            if(target==null||!ACTIVE.equals(str(target,"status"))||!isCustomerUser(userId))return -2;
+            String t=title.trim(),body=linked.trim();if(!new NotificationService().notifyPromotion(userId,t,body,UUID.randomUUID().toString()))return 0;
+            sendPromoEmailAsync(str(target,"email"),str(target,"full_name"),t,body);return 1;
+        }catch(Exception e){e.printStackTrace();return 0;}
+    }
+
     public List<Map<String,Object>> listQaRecipients() {
         List<Map<String,Object>> result = new ArrayList<>();
         try {
@@ -1171,8 +1253,9 @@ public class PromotionService {
             }
             for (JsonElement e : CACHE.get("users")) {
                 JsonObject u = e.getAsJsonObject();
-                if (!ACTIVE.equals(str(u, "status")) || staff.contains(intOr0(u, "user_id"))) continue;
-                targets.add(new String[]{String.valueOf(intOr0(u, "user_id")), str(u, "email"), str(u, "full_name")});
+                int targetId=intOr0(u,"user_id");
+                if(!ACTIVE.equals(str(u,"status"))||staff.contains(targetId)||!isCustomerUser(targetId)||isQaTestAccount(u))continue;
+                targets.add(new String[]{String.valueOf(targetId),str(u,"email"),str(u,"full_name")});
             }
         } catch (Exception e) { e.printStackTrace(); return 0; }
         int sent = 0;
@@ -1187,6 +1270,46 @@ public class PromotionService {
             }
         }
         return sent;
+    }
+
+    /** Resolve the selected active coupon/promotion again on POST and attach it to the notification. */
+    private String campaignBroadcastContent(String campaignRef, String content) {
+        if (blank(campaignRef) || blank(content)) return null;
+        String[] parts = campaignRef.trim().split(":", 2);
+        if (parts.length != 2) return null;
+        int id;
+        try { id = Integer.parseInt(parts[1]); } catch (NumberFormatException ex) { return null; }
+        if ("COUPON".equals(parts[0])) {
+            for (CouponRow coupon : listCoupons()) {
+                if (coupon.id == id && coupon.enabled && "ACTIVE".equals(coupon.status)) {
+                    return content.trim() + "\n\nM\u00e3 gi\u1ea3m gi\u00e1 \u00e1p d\u1ee5ng: " + coupon.code
+                            + " - " + coupon.name + ". Nh\u1eadp m\u00e3 t\u1ea1i b\u01b0\u1edbc thanh to\u00e1n.";
+                }
+            }
+        } else if ("PROMOTION".equals(parts[0])) {
+            for (PromoRow promotion : listPromotions(false)) {
+                if (promotion.id == id && promotion.enabled && "ACTIVE".equals(promotion.status)) {
+                    return content.trim() + "\n\nCh\u01b0\u01a1ng tr\u00ecnh \u00e1p d\u1ee5ng: " + promotion.name
+                            + ". \u01afu \u0111\u00e3i t\u1ef1 \u0111\u1ed9ng \u00e1p d\u1ee5ng khi \u0111\u01a1n h\u00e0ng \u0111\u1ee7 \u0111i\u1ec1u ki\u1ec7n.";
+                }
+            }
+        } else if ("VOUCHER".equals(parts[0])) {
+            for(CouponRow coupon:listCoupons())if(coupon.id==id&&coupon.enabled&&"ACTIVE".equals(coupon.status)&&(coupon.claimEnabled||coupon.rewardOnly))
+                return content.trim()+"\n\nVoucher \u00e1p d\u1ee5ng: "+coupon.code+" - "+coupon.name+". Voucher c\u00e1 nh\u00e2n ch\u1ec9 d\u00f9ng \u0111\u01b0\u1ee3c b\u1edfi t\u00e0i kho\u1ea3n \u0111\u00e3 nh\u1eadn.";
+        }
+        return null;
+    }
+
+    public int broadcastToQaUser(String title, String content, int userId, String campaignRef) {
+        String linkedContent = campaignBroadcastContent(campaignRef, content);
+        if (linkedContent == null) return -2;
+        return broadcastToQaUser(title, linkedContent, userId);
+    }
+
+    public int broadcast(String title, String content, String campaignRef) {
+        String linkedContent = campaignBroadcastContent(campaignRef, content);
+        if (linkedContent == null) return -2;
+        return broadcast(title, linkedContent);
     }
 
     public List<BroadcastRow> broadcastHistory() {

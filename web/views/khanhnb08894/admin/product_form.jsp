@@ -66,7 +66,7 @@
                         <select name="categoryId" id="categorySelect" class="form-select" required>
                             <option value="">-- Chọn danh mục --</option>
                             <c:forEach var="cat" items="${categories}">
-                                <option value="${cat.categoryId}"><c:out value="${cat.categoryName}"/></option>
+                                <option value="${cat.categoryId}" data-category-code="${cat.categoryCode}"><c:out value="${cat.categoryName}"/></option>
                             </c:forEach>
                         </select>
                         <button type="button" class="btn btn-outline-primary" data-quick-add="category" title="Thêm nhanh danh mục mới">
@@ -485,7 +485,7 @@
         ramSpecs: ['ddrType','capacityGb'],
         vgaSpecs: ['gpuChipset','vramCapacityGb','vramType','recommendedPsuWatts','tgpWatts','lengthMm','powerConnectors','pcieInterface','hdmiPorts','displayportPorts','hdmiVersion','displayportVersion'],
         storageSpecs: ['capacityGb'], psuSpecs: ['wattage'], caseSpecs: ['caseFormFactor','maxVgaLengthMm','maxCpuCoolerHeightMm'],
-        coolerSpecs: ['coolerType','heightMm','supportedSockets'], monitorSpecs: ['screenSize','hdmiPorts','displayportPorts','hdmiVersion','displayportVersion'], gearSpecs: ['gearType']
+        coolerSpecs: ['coolerType','heightMm','supportedSockets'], accessorySpecs: [], monitorSpecs: ['screenSize','hdmiPorts','displayportPorts','hdmiVersion','displayportVersion'], gearSpecs: ['gearType']
     };
     function syncSpecDisabled() {
         document.querySelectorAll('.spec-section').forEach(function (sec) {
@@ -503,38 +503,28 @@
     });
     syncSpecDisabled();
 
+    function renderCategorySpecs() {
+        var selectElement = document.getElementById('categorySelect');
+        var selectedOption = selectElement.options[selectElement.selectedIndex];
+        var categoryCode = selectedOption && selectElement.value ? String(selectedOption.getAttribute('data-category-code') || '').trim().toUpperCase() : '';
+        document.querySelectorAll('.spec-section').forEach(function(el) { el.style.display = 'none'; });
+        if (!categoryCode) { syncSpecDisabled(); return; }
+        var sectionByCode = {
+            CPU:'cpuSpecs', MAINBOARD:'mainboardSpecs', RAM:'ramSpecs', VGA:'vgaSpecs', GPU:'vgaSpecs',
+            SSD:'storageSpecs', HDD:'storageSpecs', PSU:'psuSpecs', CASE:'caseSpecs',
+            COOLER:'coolerSpecs', MONITOR:'monitorSpecs', DISPLAY:'monitorSpecs',
+            PERIPHERAL:'gearSpecs', GEAR:'gearSpecs', ACCESSORY:'accessorySpecs'
+        };
+        var targetId = sectionByCode[categoryCode];
+        if (!targetId) targetId = 'accessorySpecs';
+        var target = document.getElementById(targetId);
+        if (target) target.style.display = 'block';
+        syncSpecDisabled();
+    }
     document.getElementById('categorySelect').addEventListener('change', function() {
-        var selectElement = this;
-        var selectedText = selectElement.options[selectElement.selectedIndex].text.toLowerCase();
-        
-        // Ẩn toàn bộ các khung thông số có class spec-section
-        document.querySelectorAll('.spec-section').forEach(function(el) {
-            el.style.display = 'none';
-        });
-        
-        // Hiển thị khung tương ứng dựa vào tên danh mục
-        if (selectedText.includes('cooler') || selectedText.includes('tản nhiệt')) {
-            document.getElementById('coolerSpecs').style.display = 'block';
-        } else if (selectedText.includes('mainboard') || selectedText.includes('bo mạch')) {
-            document.getElementById('mainboardSpecs').style.display = 'block';
-        } else if (selectedText.includes('ram')) {
-            document.getElementById('ramSpecs').style.display = 'block';
-        } else if (selectedText.includes('vga') || selectedText.includes('đồ họa')) {
-            document.getElementById('vgaSpecs').style.display = 'block';
-        } else if (selectedText.includes('ssd') || selectedText.includes('hdd') || selectedText.includes('ổ cứng')) {
-            document.getElementById('storageSpecs').style.display = 'block';
-        } else if (selectedText.includes('psu') || selectedText.includes('nguồn')) {
-            document.getElementById('psuSpecs').style.display = 'block';
-        } else if (selectedText.includes('case') || selectedText.includes('vỏ')) {
-            document.getElementById('caseSpecs').style.display = 'block';
-        } else if (selectedText.includes('màn hình') || selectedText.includes('monitor')) {
-            document.getElementById('monitorSpecs').style.display = 'block';
-        } else if (selectedText.includes('gear') || selectedText.includes('phím') || selectedText.includes('chuột') || selectedText.includes('tai nghe')) {
-            document.getElementById('gearSpecs').style.display = 'block';
-        } else if (selectedText.includes('cpu')) {
-            document.getElementById('cpuSpecs').style.display = 'block';
-        }
+        renderCategorySpecs();
     });
+    renderCategorySpecs();
 </script>
 <script>
     (function () {

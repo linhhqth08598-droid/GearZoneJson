@@ -34,7 +34,7 @@
                 <div class="d-flex gap-2 mt-2">
                     <a href="#" class="btn btn-primary btn-sm rounded-circle" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
                     <a href="#" class="btn btn-danger btn-sm rounded-circle" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
-                    <a href="https://zalo.me/0333588329" target="_blank" rel="noopener noreferrer" class="btn btn-info btn-sm rounded-circle text-white gz-social-zalo" aria-label="Zalo chăm sóc khách hàng" title="Zalo CSKH"><img src="${pageContext.request.contextPath}/views/components/image/zalo.svg" alt="" aria-hidden="true"></a>
+                    <a href="https://t.me/gearzone_vn_bot?start=welcome" target="_blank" rel="noopener noreferrer" class="btn btn-info btn-sm rounded-circle text-white gz-social-zalo" aria-label="Telegram chăm sóc khách hàng" title="Telegram CSKH"><img src="${pageContext.request.contextPath}/views/components/image/zalo.svg" alt="" aria-hidden="true"></a>
                 </div>
             </div>
         </div>

@@ -482,8 +482,17 @@ public class AdminProductServlet extends HttpServlet {
         response.sendRedirect(request.getContextPath() + "/admin/products");
     }
 
+    private String categoryCodeFor(int categoryId) {
+        for (Categories category : categoriesDAO.getAll()) {
+            if (category != null && category.getCategoryId() != null && category.getCategoryId() == categoryId)
+                return trimOrEmpty(category.getCategoryCode()).toUpperCase(java.util.Locale.ROOT);
+        }
+        return "";
+    }
+
     private void syncSpecByCategory(HttpServletRequest request, int partId, int categoryId, boolean isUpdate) {
         try {
+            String categoryCode = categoryCodeFor(categoryId);
             if (categoryId == 1) {
                 String socketStr = request.getParameter("socketId");
                 String coresStr = request.getParameter("cores");
@@ -514,7 +523,7 @@ public class AdminProductServlet extends HttpServlet {
                     int maxRamSpeed = parseOrDefault(request.getParameter("maxRamSpeedMhz"), 3200);
                     int maxRamCap = parseOrDefault(request.getParameter("maxRamCapacityGb"), 64);
                     int m2Slots = parseOrDefault(request.getParameter("m2SlotsCount"), 2);
-                    boolean supportsNvme = parseBoolOrDefault(request.getParameter("supportsNvme"), true);
+                    boolean supportsNvme = parseBoolOrDefault(request.getParameter("supportsNvme"), false);
                     String pcieGen = request.getParameter("pcieGeneration");
                     int sataPorts = parseOrDefault(request.getParameter("sataPortsCount"), 4);
                     String cpuPowerConn = request.getParameter("cpuPowerConnectors");
@@ -621,7 +630,7 @@ public class AdminProductServlet extends HttpServlet {
                         requireSpecWrite(caseDAO.insert(partId, caseFormFactor.trim(), maxVga, maxCooler, fanInfo), "Case", partId);
                     }
                 }
-            } else if (categoryId == 9) {
+            } else if ("COOLER".equals(categoryCode)) {
                 String coolerType = request.getParameter("coolerType");
                 if (coolerType != null && !coolerType.trim().isEmpty()) {
                     int maxTdp = parseOrDefault(request.getParameter("maxTdp"), 180);
@@ -768,6 +777,7 @@ public class AdminProductServlet extends HttpServlet {
 
     /** Thông số bắt buộc theo danh mục (ID 1..11). Thiếu -> báo rõ thiếu mục nào, không tạo sản phẩm. */
     private void validateSpecRequired(HttpServletRequest request, int categoryId) {
+        String categoryCode = categoryCodeFor(categoryId);
         String[][] req;
         switch (categoryId) {
             case 1: req = new String[][]{{"socketId", "Socket CPU"}, {"cores", "Số nhân"}, {"threads", "Số luồng"}, {"baseClock", "Xung cơ bản"}, {"boostClock", "Xung tối đa"}, {"tdp", "TDP"}, {"supportedRamType", "Chuẩn RAM CPU hỗ trợ"}, {"benchmarkScore", "Điểm hiệu năng"}}; break;
@@ -784,13 +794,14 @@ public class AdminProductServlet extends HttpServlet {
             case 5: case 6: req = new String[][]{{"storageType","Loại ổ cứng"},{"formFactor","Form Factor ổ cứng"},{"interface","Chuẩn giao tiếp ổ cứng"},{"capacityGb","Dung lượng ổ cứng"}}; break;
             case 7: req = new String[][]{{"wattage","Công suất nguồn"},{"efficiencyRating","Chứng nhận hiệu suất"}}; break;
             case 8: req = new String[][]{{"caseFormFactor", "Mainboard hỗ trợ"}, {"maxVgaLengthMm", "Chiều dài VGA tối đa"}, {"maxCpuCoolerHeightMm", "Chiều cao tản tối đa"}}; break;
-            case 9: req = new String[][]{{"coolerType", "Loại tản"}, {"heightMm", "Chiều cao tản"}, {"supportedSockets", "Socket hỗ trợ"}}; break;
+            case 9: req = "COOLER".equals(categoryCode) ? new String[][]{{"coolerType", "Loai tan"}, {"heightMm", "Chieu cao tan"}, {"supportedSockets", "Socket ho tro"}} : new String[0][0]; break;
             case 10: req = new String[][]{{"screenSize", "Kích thước màn hình"}, {"hdmiPorts", "Số cổng HDMI"}, {"displayportPorts", "Số cổng DisplayPort"}, {"hdmiVersion", "Phiên bản HDMI màn hình"}, {"displayportVersion", "Phiên bản DisplayPort màn hình"}}; break;
             case 11: req = new String[][]{{"gearType", "Loại thiết bị"}}; break;
             default: return;
         }
         java.util.List<String> missing = new java.util.ArrayList<>();
         for (String[] r : req) {
+            if ("supportsNvme".equals(r[0])) continue; // Checkbox unchecked is valid "Không".
             if (trimOrEmpty(request.getParameter(r[0])).isEmpty()) missing.add(r[1]);
         }
         if (!missing.isEmpty()) {
@@ -813,9 +824,9 @@ public class AdminProductServlet extends HttpServlet {
             FormInput.parseInt(request.getParameter("maxRamCapacityGb"), "Dung lượng RAM tối đa", 1, 2048);
             FormInput.parseInt(request.getParameter("m2SlotsCount"), "Số khe M.2", 0, 20);
             FormInput.parseInt(request.getParameter("sataPortsCount"), "Số cổng SATA", 0, 30);
-            if (!"true".equalsIgnoreCase(trimOrEmpty(request.getParameter("supportsNvme")))
-                    && !"false".equalsIgnoreCase(trimOrEmpty(request.getParameter("supportsNvme"))))
-                throw new IllegalArgumentException("Vui lòng chọn rõ Mainboard có hỗ trợ NVMe hay không.");
+            String nvmeValue=trimOrEmpty(request.getParameter("supportsNvme"));
+            if(!nvmeValue.isEmpty()&&!java.util.Set.of("true","false","1","0","on","yes").contains(nvmeValue.toLowerCase(java.util.Locale.ROOT)))
+                throw new IllegalArgumentException("Giá trị Hỗ trợ NVMe không hợp lệ.");
 }
         else if (categoryId == 3) {
             FormInput.parseInt(request.getParameter("capacityGb"), "Dung lượng RAM", 1, 2048);
@@ -829,7 +840,7 @@ public class AdminProductServlet extends HttpServlet {
                 throw new IllegalArgumentException("Vui lòng nhập chuẩn giao tiếp và Form Factor ổ cứng.");
         } else if (categoryId == 7) {
             FormInput.parseInt(request.getParameter("wattage"), "Công suất nguồn", 50, 3000);
-        } else if (categoryId == 9) {
+        } else if ("COOLER".equals(categoryCode)) {
             String coolerType = trimOrEmpty(request.getParameter("coolerType"));
             if (!"AIR".equalsIgnoreCase(coolerType) && !"AIO_LIQUID".equalsIgnoreCase(coolerType))
                 throw new IllegalArgumentException("Loại tản nhiệt chỉ được là AIR hoặc AIO_LIQUID.");

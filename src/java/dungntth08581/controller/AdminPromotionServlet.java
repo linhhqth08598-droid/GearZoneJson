@@ -19,6 +19,7 @@ import jakarta.servlet.http.HttpSession;
  * Quản lý mã giảm giá / khuyến mãi / combo + gửi thông báo khuyến mãi (UC 236-250), admin: /admin/promotion?tab=coupons|promotions|combos|usage|broadcast.
  * Quyền do AdminAuthFilter (khu PROMOTION). Mọi thao tác ghi staff_audit_logs.
  */
+@jakarta.servlet.annotation.MultipartConfig(maxFileSize=5L*1024*1024,maxRequestSize=6L*1024*1024)
 @WebServlet(name = "AdminPromotionServlet", urlPatterns = {"/admin/promotion"})
 public class AdminPromotionServlet extends HttpServlet {
 
@@ -45,18 +46,38 @@ public class AdminPromotionServlet extends HttpServlet {
         if (tab == null) tab = "coupons";
         switch (tab) {
             case "promotions": request.setAttribute("promotions", service.listPromotions(false)); break;
-            case "combos": request.setAttribute("combos", service.listCombos()); request.setAttribute("categories", new CategoriesDAO().getAll()); break;
-            case "vouchers": request.setAttribute("rewardRules", voucherService.listRewardRules()); request.setAttribute("voucherCoupons", service.listCoupons().stream().filter(c -> c.claimEnabled && c.enabled).collect(java.util.stream.Collectors.toList())); request.setAttribute("categories", new CategoriesDAO().getAll()); break;
+            case "combos": request.setAttribute("combos", service.listCombos()); request.setAttribute("categories", new CategoriesDAO().getAll()); request.setAttribute("parts",new khanhnb08894.dao.PartsDAO().getAll()); break;
+            case "vouchers": request.setAttribute("rewardRules", voucherService.listRewardRules()); request.setAttribute("voucherCoupons", service.listCoupons().stream().filter(c -> c.claimEnabled || c.rewardOnly).collect(java.util.stream.Collectors.toList())); request.setAttribute("categories", new CategoriesDAO().getAll()); break;
             case "usage":
                 try {
-                    int id = Integer.parseInt(request.getParameter("id"));
-                    request.setAttribute("coupon", service.findCoupon(id));
-                    request.setAttribute("usage", service.couponUsage(id));
-                } catch (NumberFormatException e) { tab = "coupons"; }
-                if (!"usage".equals(tab)) request.setAttribute("coupons", service.listCoupons());
+                    int id=Integer.parseInt(request.getParameter("id"));
+                    String usageType=request.getParameter("type");
+                    if(usageType==null||usageType.isBlank())usageType="coupon";
+                    request.setAttribute("usageType",usageType);
+                    request.setAttribute("usageId",id);
+                    if("promotion".equals(usageType)){
+                        dungntth08581.service.PromotionService.PromoRow row=service.listPromotions(false).stream().filter(x->x.id==id).findFirst().orElse(null);
+                        request.setAttribute("usagePromotion",row);request.setAttribute("usageTitle",row==null?"Khuy\u1ebfn m\u00e3i":row.name);
+                        request.setAttribute("usage",service.promotionUsage(id));
+                    }else if("combo".equals(usageType)){
+                        dungntth08581.service.PromotionService.ComboRow row=service.listCombos().stream().filter(x->x.id==id).findFirst().orElse(null);
+                        request.setAttribute("usageCombo",row);request.setAttribute("usageTitle",row==null?"Combo":row.name);
+                        request.setAttribute("usage",service.comboUsage(id));
+                    }else{
+                        request.setAttribute("coupon",service.findCoupon(id));
+                        request.setAttribute("usageTitle",service.findCoupon(id)==null?"Voucher / M\u00e3 gi\u1ea3m gi\u00e1":service.findCoupon(id).name);
+                        request.setAttribute("usage", "voucher".equals(usageType)?service.voucherUsage(id):service.couponUsage(id));
+                    }
+                }catch(NumberFormatException e){tab="coupons";}
                 break;
             case "broadcast":
-                request.setAttribute("qaRecipients", service.listQaRecipients());
+                java.util.List<PromotionService.CouponRow> activeCoupons=service.listCoupons().stream()
+                        .filter(c->c.enabled&&"ACTIVE".equals(c.status)).collect(java.util.stream.Collectors.toList());
+                request.setAttribute("broadcastCoupons",activeCoupons.stream().filter(c->!c.claimEnabled&&!c.rewardOnly).collect(java.util.stream.Collectors.toList()));
+                request.setAttribute("broadcastVouchers",activeCoupons.stream().filter(c->c.claimEnabled||c.rewardOnly).collect(java.util.stream.Collectors.toList()));
+                request.setAttribute("broadcastPromotions",service.listPromotions(false).stream().filter(p->p.enabled&&"ACTIVE".equals(p.status)).collect(java.util.stream.Collectors.toList()));
+                request.setAttribute("customerRecipients",service.listCustomerRecipients());
+                request.setAttribute("qaRecipients",service.listQaRecipients());
                 request.setAttribute("broadcastHistory", service.broadcastHistory());
                 String broadcastDetail = request.getParameter("detail");
                 if (broadcastDetail != null && !broadcastDetail.trim().isEmpty()) {
@@ -64,7 +85,7 @@ public class AdminPromotionServlet extends HttpServlet {
                     request.setAttribute("broadcastRecipients", service.broadcastRecipients(broadcastDetail.trim()));
                 }
                 break;
-            default: tab = "coupons"; request.setAttribute("coupons", service.listCoupons());
+            default: tab = "coupons"; request.setAttribute("coupons", service.listCoupons().stream().filter(c -> !c.claimEnabled && !c.rewardOnly).collect(java.util.stream.Collectors.toList()));
         }
         if ("coupons".equals(tab) || "promotions".equals(tab)) {
             request.setAttribute("categories", new CategoriesDAO().getAll());
@@ -91,8 +112,22 @@ public class AdminPromotionServlet extends HttpServlet {
                     int id = request.getParameter("id") == null || request.getParameter("id").isEmpty() ? 0 : Integer.parseInt(request.getParameter("id"));
                     err = service.saveCoupon(id, request.getParameter("code"), request.getParameter("name"), request.getParameter("type"), request.getParameter("value"),
                             request.getParameter("minOrder"), request.getParameter("maxOrder"), request.getParameter("startDate"), request.getParameter("endDate"), request.getParameter("usageLimit"),
-                            request.getParameter("perUserLimit"), request.getParameter("maxDiscount"), request.getParameter("categoryId"), request.getParameter("brandId"), request.getParameter("seriesId"), request.getParameter("discountScope"), "on".equalsIgnoreCase(request.getParameter("claimEnabled")), request.getParameter("claimLimit"), request.getParameter("perUserClaimLimit"));
-                    if (err == null) { ok = id == 0 ? "Đã tạo mã giảm giá." : "Đã cập nhật mã giảm giá."; log(adminId, "COUPON_SAVE", id, ok); }
+                            request.getParameter("perUserLimit"), request.getParameter("maxDiscount"), request.getParameter("categoryId"), request.getParameter("brandId"), request.getParameter("seriesId"), request.getParameter("discountScope"), "on".equalsIgnoreCase(request.getParameter("claimEnabled")), request.getParameter("claimLimit"), request.getParameter("perUserClaimLimit"), "on".equalsIgnoreCase(request.getParameter("secretCode")));
+                    if (err == null) {
+                        int couponId=id>0?id:service.findCouponIdByCode(request.getParameter("code"));
+                        String imageUrl=null;
+                        try {
+                            jakarta.servlet.http.Part banner=request.getPart("bannerImage");
+                            if(banner!=null&&banner.getSize()>0){
+                                if(banner.getSize()>5L*1024*1024)throw new java.io.IOException("Ảnh Banner vượt quá 5 MB.");
+                                String mime=banner.getContentType();
+                                if(mime==null||!java.util.Arrays.asList("image/jpeg","image/png","image/webp","image/gif").contains(mime.toLowerCase(java.util.Locale.ROOT).split(";")[0].trim()))throw new java.io.IOException("Định dạng ảnh Banner chỉ hỗ trợ JPG, PNG, WEBP hoặc GIF.");
+                                try(java.io.InputStream in=banner.getInputStream()){imageUrl=fourSome.util.ImageStorageService.upload("promotion",in.readAllBytes(),mime);}
+                            }
+                            if(couponId>0&&"on".equalsIgnoreCase(request.getParameter("claimEnabled")))err=service.updateVoucherBanner(couponId,request.getParameter("bannerTitle"),request.getParameter("bannerDescription"),"on".equalsIgnoreCase(request.getParameter("showHomeBanner")),imageUrl);
+                            if(err==null){ok=id==0?"Đã tạo mã giảm giá.":"Đã cập nhật mã giảm giá.";log(adminId,"COUPON_SAVE",couponId,ok);}
+                        }catch(Exception uploadError){getServletContext().log("[AdminPromotionServlet] Banner upload failed",uploadError);err="Không tải được ảnh Banner: "+(uploadError.getMessage()==null?"Vui lòng kiểm tra ảnh và thử lại.":uploadError.getMessage());}
+                    }
                     break;
                 }
                 case "deleteCoupon": {
@@ -109,7 +144,7 @@ public class AdminPromotionServlet extends HttpServlet {
                     tab = "promotions";
                     int promotionId=request.getParameter("id")==null||request.getParameter("id").trim().isEmpty()?0:Integer.parseInt(request.getParameter("id"));
                     err = service.savePromotion(promotionId, request.getParameter("name"), request.getParameter("targetKind"), request.getParameter("targetId"), request.getParameter("type"),
-                            request.getParameter("value"), request.getParameter("minOrder"), request.getParameter("maxOrder"), request.getParameter("startDate"), request.getParameter("endDate"), adminId, request.getParameter("discountScope"));
+                            request.getParameter("value"), request.getParameter("minOrder"), request.getParameter("maxOrder"), request.getParameter("startDate"), request.getParameter("endDate"), adminId, request.getParameter("discountScope"),request.getParameter("usageLimit"),request.getParameter("perUserLimit"),request.getParameter("maxDiscount"));
                     if (err == null) { ok = promotionId>0?"Đã cập nhật khuyến mãi.":"Đã tạo khuyến mãi."; log(adminId, promotionId>0?"PROMOTION_UPDATE":"PROMOTION_CREATE", promotionId>0?promotionId:null, ok); }
                     break;
                 case "deletePromotion": { tab="promotions";int id=Integer.parseInt(request.getParameter("id"));err=service.deletePromotion(id);if(err==null){ok="Đã xóa khuyến mãi chưa được dùng trong đơn hàng.";log(adminId,"PROMOTION_DELETE",id,ok);}break; }
@@ -123,7 +158,7 @@ public class AdminPromotionServlet extends HttpServlet {
                     tab = "combos";
                     int comboId=request.getParameter("id")==null||request.getParameter("id").trim().isEmpty()?0:Integer.parseInt(request.getParameter("id"));
                     err = service.saveCombo(comboId, request.getParameter("name"), request.getParameter("type"), request.getParameter("percent"), request.getParameter("minParts"),
-                            request.getParameter("startDate"), request.getParameter("endDate"), request.getParameter("discountScope"), request.getParameterValues("requiredCategoryIds") == null ? "" : String.join(",", request.getParameterValues("requiredCategoryIds")));
+                            request.getParameter("startDate"), request.getParameter("endDate"), request.getParameter("discountScope"), request.getParameterValues("requiredCategoryIds") == null ? "" : String.join(",", request.getParameterValues("requiredCategoryIds")), request.getParameter("sameProductPartId"),request.getParameter("usageLimit"),request.getParameter("perUserLimit"));
                     if (err == null) { ok = comboId>0?"Đã cập nhật combo.":"Đã tạo combo."; log(adminId, comboId>0?"COMBO_UPDATE":"COMBO_CREATE", comboId>0?comboId:null, ok); }
                     break;
                 case "saveRewardRule": {
@@ -155,16 +190,23 @@ public class AdminPromotionServlet extends HttpServlet {
                 case "broadcast": {
                     tab = "broadcast";
                     String scope = request.getParameter("recipientScope");
-                    if ("QA".equalsIgnoreCase(scope)) {
-                        int qaUserId = Integer.parseInt(request.getParameter("qaUserId"));
-                        int n = service.broadcastToQaUser(request.getParameter("title"), request.getParameter("content"), qaUserId);
-                        if (n == -1) err = "Vui lòng nhập tiêu đề và nội dung!";
-                        else if (n == -2) err = "Chỉ được gửi riêng tới một khách hàng được chỉ định đang hoạt động.";
-                        else if (n == 0) err = "Không gửi được thông báo tới khách hàng đã chọn.";
-                        else { ok = "Đã gửi thông báo IN-APP riêng tới khách hàng #" + qaUserId + ". Không gửi email và không phát tới khách hàng khác."; log(adminId, "PROMOTION_BROADCAST_QA", qaUserId, ok); }
+                    String campaignRef = request.getParameter("campaignRef");
+                    if (campaignRef == null || campaignRef.trim().isEmpty()) {
+                        err = "Vui l\u00f2ng ch\u1ecdn ch\u01b0\u01a1ng tr\u00ecnh khuy\u1ebfn m\u00e3i ho\u1eb7c m\u00e3 gi\u1ea3m gi\u00e1 \u0111ang ho\u1ea1t \u0111\u1ed9ng.";
+                    } else if ("CUSTOMER".equalsIgnoreCase(scope)) {
+                        int customerUserId=Integer.parseInt(request.getParameter("customerUserId"));
+                        int n=service.broadcastToCustomerUser(request.getParameter("title"),request.getParameter("content"),customerUserId,campaignRef);
+                        if(n==-1)err="Vui l\u00f2ng nh\u1eadp ti\u00eau \u0111\u1ec1 v\u00e0 n\u1ed9i dung!";
+                        else if(n==-2)err="Kh\u00e1ch h\u00e0ng ho\u1eb7c ch\u01b0\u01a1ng tr\u00ecnh \u00e1p d\u1ee5ng kh\u00f4ng h\u1ee3p l\u1ec7/kh\u00f4ng c\u00f2n ho\u1ea1t \u0111\u1ed9ng.";
+                        else if(n==0)err="Kh\u00f4ng g\u1eedi \u0111\u01b0\u1ee3c th\u00f4ng b\u00e1o t\u1edbi kh\u00e1ch h\u00e0ng \u0111\u00e3 ch\u1ecdn.";
+                        else {ok="\u0110\u00e3 g\u1eedi th\u00f4ng b\u00e1o khuy\u1ebfn m\u00e3i t\u1edbi kh\u00e1ch h\u00e0ng #"+customerUserId+" k\u00e8m ch\u01b0\u01a1ng tr\u00ecnh \u00e1p d\u1ee5ng.";log(adminId,"PROMOTION_BROADCAST_CUSTOMER",customerUserId,ok);}
+                    } else if ("QA".equalsIgnoreCase(scope)) {
+                        err = "Không hỗ trợ gửi thông báo tới tài khoản kiểm thử QA.";
                     } else {
-                        int n = service.broadcast(request.getParameter("title"), request.getParameter("content"));
-                        if (n < 0) err = "Vui lòng nhập tiêu đề và nội dung!"; else { ok = "Đã gửi thông báo khuyến mãi đến " + n + " khách hàng."; log(adminId, "PROMOTION_BROADCAST", null, ok); }
+                        int n = service.broadcast(request.getParameter("title"), request.getParameter("content"), campaignRef);
+                        if (n == -1) err = "Vui l\u00f2ng nh\u1eadp ti\u00eau \u0111\u1ec1 v\u00e0 n\u1ed9i dung!";
+                        else if (n == -2) err = "Ch\u01b0\u01a1ng tr\u00ecnh \u00e1p d\u1ee5ng kh\u00f4ng t\u1ed3n t\u1ea1i ho\u1eb7c kh\u00f4ng c\u00f2n ho\u1ea1t \u0111\u1ed9ng.";
+                        else { ok = "\u0110\u00e3 g\u1eedi th\u00f4ng b\u00e1o khuy\u1ebfn m\u00e3i \u0111\u1ebfn " + n + " kh\u00e1ch h\u00e0ng k\u00e8m ch\u01b0\u01a1ng tr\u00ecnh \u00e1p d\u1ee5ng."; log(adminId, "PROMOTION_BROADCAST", null, ok); }
                     }
                     break;
                 }

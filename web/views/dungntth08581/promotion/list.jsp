@@ -14,6 +14,20 @@
         <a href="${pageContext.request.contextPath}/product" class="btn btn-outline-danger btn-sm"><i class="fas fa-store me-1"></i>Tiếp tục mua sắm</a>
     </div>
 
+    <c:if test="${not empty myClaimedVouchers}">
+    <section class="mb-4" id="myClaimedVouchers">
+      <div class="d-flex justify-content-between align-items-center mb-2"><h5 class="fw-bold mb-0"><i class="fas fa-ticket-alt text-danger me-2"></i>Voucher &#273;&#227; nh&#7853;n c&#7911;a b&#7841;n</h5><a class="small text-danger text-decoration-none" href="${pageContext.request.contextPath}/vouchers">Xem Kho Voucher <i class="fas fa-angle-right"></i></a></div>
+      <div class="row g-3"><c:forEach var="v" items="${myClaimedVouchers}">
+        <div class="col-md-6 col-xl-4"><div class="card h-100 border-0 shadow-sm rounded-3"><div class="card-body d-flex flex-column">
+         <div class="d-flex justify-content-between gap-2"><strong><c:out value="${v.name}"/></strong><span class="badge bg-success">Ch&#432;a s&#7917; d&#7909;ng</span></div>
+         <div class="small text-muted mt-2">M&#227; c&#225; nh&#226;n: <code><c:out value="${v.code}"/></code></div>
+         <div class="small text-muted">M&#227; g&#7889;c: <code><c:out value="${v.campaignCode}"/></code></div>
+         <div class="small text-muted mt-1">Nh&#7853;n l&#250;c: <c:out value="${v.issuedAt}"/></div>
+         <a class="btn btn-danger btn-sm mt-auto mt-3" href="${pageContext.request.contextPath}/checkout?coupon=${v.code}"><i class="fas fa-shopping-cart me-1"></i>D&#249;ng m&#227;</a>
+        </div></div></div>
+      </c:forEach></div>
+    </section>
+    </c:if>
     <div class="nav nav-pills gz-promo-tabs mb-3" role="tablist"><button type="button" class="nav-link active" data-promo-tab="coupon">Mã giảm giá</button><button type="button" class="nav-link" data-promo-tab="promotion">Khuyến mãi</button><button type="button" class="nav-link" data-promo-tab="combo">Combo</button></div>
     <style>.gz-promo-tabs{gap:.45rem}.gz-promo-tabs .nav-link{border:1px solid #dee2e6;color:#495057;padding:.45rem .9rem}.gz-promo-tabs .nav-link.active{background:#dc3545;border-color:#dc3545}.gz-promo-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.gz-promo-grid>[data-promo-item]{min-width:0}.gz-promo-grid .card-body{padding:12px!important}.gz-promo-grid .fs-4{font-size:1.25rem!important}@media(max-width:1100px){.gz-promo-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:760px){.gz-promo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.gz-promo-grid{grid-template-columns:1fr}}</style>
     <div class="card border-0 shadow-sm rounded-4 mb-4">
