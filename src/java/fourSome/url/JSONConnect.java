@@ -33,6 +33,13 @@ public final class JSONConnect {
                 .append("] GitHub connection check").append(System.lineSeparator());
 
         try {
+            if (GitHubConfig.isLocalQaEnabled()) {
+                report.append("STATUS=SKIPPED_LOCAL_QA").append(System.lineSeparator());
+                report.append("GITHUB_API_CALLS=0").append(System.lineSeparator());
+                report.append("TOTAL_MS=").append(elapsedMs(started)).append(System.lineSeparator());
+                writeReport(report.toString());
+                return 0;
+            }
             GitHubConfig config = GitHubConfig.load();
             GitHubJsonStore store = new GitHubJsonStore(config);
             long requestStarted = System.nanoTime();
@@ -81,6 +88,7 @@ public final class JSONConnect {
         Path log = Path.of(System.getProperty("gearzone.log.file",
                 "build/logs/github-connection.log"));
         try {
+
             Path parent = log.toAbsolutePath().getParent();
             if (parent != null) Files.createDirectories(parent);
             Files.writeString(log, message + System.lineSeparator(),

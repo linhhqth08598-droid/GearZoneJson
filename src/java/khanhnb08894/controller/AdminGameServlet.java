@@ -115,7 +115,7 @@ public class AdminGameServlet extends HttpServlet {
         try {
             return Integer.parseInt(raw.trim());
         } catch (NumberFormatException e) {
-            return fallback;
+            throw new IllegalArgumentException("Thông số game phải là số nguyên hợp lệ.");
         }
     }
 }

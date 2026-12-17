@@ -15,6 +15,10 @@
         <servlet-name>PayOSPaymentServlet</servlet-name>
         <url-pattern>/payos-payment</url-pattern>
     </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>PayOSPaymentServlet</servlet-name>
+        <url-pattern>/admin/payos-payment</url-pattern>
+    </servlet-mapping>
     <!-- GearZone custom HTTP error pages. ERROR dispatch bypasses REQUEST-only JSP direct-access protection. -->
     <error-page>
         <error-code>401</error-code>

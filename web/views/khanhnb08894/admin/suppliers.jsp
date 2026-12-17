@@ -7,9 +7,9 @@
 
 <div class="gz-admin-head d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
     <h1 class="gz-admin-title h2"><i class="fas fa-handshake me-2"></i>Quản lý Nhà Cung Cấp</h1>
-    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSupplierModal">
+    <c:if test="${canManageInventory}"><button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSupplierModal">
         <i class="fas fa-plus me-1"></i> Thêm Nhà Cung Cấp
-    </button>
+    </button></c:if>
 </div>
 
 <c:if test="${not empty sessionScope.message}">
@@ -64,7 +64,7 @@
                         <th>Điện Thoại</th>
                         <th>Email</th>
                         <th>Trạng thái</th>
-                        <th class="text-center">Thao tác</th>
+                        <c:if test="${canManageInventory}"><th class="text-center gz-action-column">Thao tác</th></c:if>
                     </tr>
                 </thead>
                 <tbody>
@@ -81,8 +81,8 @@
                                     <c:otherwise><span class="badge bg-secondary">Ngừng hợp tác</span></c:otherwise>
                                 </c:choose>
                             </td>
-                            <td class="text-center">
-                                <button type="button" class="btn btn-sm btn-outline-primary btn-edit-supplier"
+                            <c:if test="${canManageInventory}"><td class="text-center">
+                                <c:if test="${canManageInventory}"><button type="button" class="btn btn-sm btn-outline-primary btn-edit-supplier"
                                         data-bs-toggle="modal" data-bs-target="#editSupplierModal"
                                         data-id="${s.supplierId}"
                                         data-name="<c:out value='${s.supplierName}'/>"
@@ -92,21 +92,21 @@
                                         data-address="<c:out value='${s.address}'/>"
                                         data-status="${s.status}">
                                     <i class="fas fa-edit"></i> Sửa
-                                </button>
-                                <form action="${pageContext.request.contextPath}/admin/suppliers" method="POST" class="d-inline m-0"
+                                </button></c:if>
+                                <c:if test="${canManageInventory}"><form action="${pageContext.request.contextPath}/admin/suppliers" method="POST" class="d-inline m-0"
                                       onsubmit="return confirm('Bạn có chắc muốn xóa nhà cung cấp này?');">
                                     <input type="hidden" name="action" value="delete">
                                     <input type="hidden" name="supplierId" value="${s.supplierId}">
                                     <button type="submit" class="btn btn-sm btn-outline-danger">
                                         <i class="fas fa-trash"></i> Xóa
                                     </button>
-                                </form>
-                            </td>
+                                </form></c:if>
+                            </td></c:if>
                         </tr>
                     </c:forEach>
                     <c:if test="${empty suppliers}">
                         <tr>
-                            <td colspan="7" class="text-center text-muted py-4">Không tìm thấy nhà cung cấp nào phù hợp.</td>
+                            <td colspan="${canManageInventory ? 7 : 6}" class="text-center text-muted py-4">Không tìm thấy nhà cung cấp nào phù hợp.</td>
                         </tr>
                     </c:if>
                 </tbody>
@@ -116,10 +116,11 @@
 </div>
 
 <!-- Modal Thêm mới -->
+<c:if test="${canManageInventory}">
 <div class="modal fade" id="addSupplierModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4">
-            <form action="${pageContext.request.contextPath}/admin/suppliers" method="POST">
+            <c:if test="${canManageInventory}"><form action="${pageContext.request.contextPath}/admin/suppliers" method="POST">
                 <input type="hidden" name="action" value="save">
                 <div class="modal-header bg-white border-bottom border-primary border-3 py-3">
                     <h5 class="modal-title fw-bold text-primary"><i class="fas fa-plus-circle me-2"></i>Thêm Nhà Cung Cấp</h5>
@@ -153,7 +154,7 @@
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
                     <button type="submit" class="btn btn-primary">Lưu thông tin</button>
                 </div>
-            </form>
+            </form></c:if>
         </div>
     </div>
 </div>
@@ -162,7 +163,7 @@
 <div class="modal fade" id="editSupplierModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4">
-            <form action="${pageContext.request.contextPath}/admin/suppliers" method="POST">
+            <c:if test="${canManageInventory}"><form action="${pageContext.request.contextPath}/admin/suppliers" method="POST">
                 <input type="hidden" name="action" value="update">
                 <input type="hidden" name="supplierId" id="editId">
                 <div class="modal-header bg-white border-bottom border-primary border-3 py-3">
@@ -204,11 +205,12 @@
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
                     <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
                 </div>
-            </form>
+            </form></c:if>
         </div>
     </div>
 </div>
 
+</c:if>
 <script>
     document.querySelectorAll('.btn-edit-supplier').forEach(function (btn) {
         btn.addEventListener('click', function () {

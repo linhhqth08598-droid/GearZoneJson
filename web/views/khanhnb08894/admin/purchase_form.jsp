@@ -8,9 +8,9 @@
 <div class="gz-admin-head d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
     <h1 class="gz-admin-title h2"><i class="fas fa-boxes me-2"></i>Chi tiết Đơn Nhập Hàng (PO ID: #${poId})</h1>
     <div class="d-flex gap-2">
-        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addDetailModal">
+        <c:if test="${canManageInventory}"><button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addDetailModal">
             <i class="fas fa-plus me-1"></i> Thêm linh kiện vào đơn
-        </button>
+        </button></c:if>
         <a href="${pageContext.request.contextPath}/admin/purchases" class="btn btn-outline-secondary">
             <i class="fas fa-arrow-left me-1"></i> Quay lại danh sách PO
         </a>
@@ -45,7 +45,7 @@
                         <th>Đơn Giá Nhập</th>
                         <th>Thành Tiền</th>
                         <th>Trạng thái</th>
-                        <th class="text-center">Thao tác</th>
+                        <c:if test="${canManageInventory}"><th class="text-center gz-action-column">Thao tác</th></c:if>
                     </tr>
                 </thead>
                 <tbody>
@@ -62,21 +62,21 @@
                                 <fmt:formatNumber value="${item.importQuantity * item.importUnitPrice}" maxFractionDigits="0" type="number"/> ₫
                             </td>
                             <td><span class="badge bg-success">${item.status}</span></td>
-                            <td class="text-center">
-                                <form action="${pageContext.request.contextPath}/admin/purchase-detail" method="POST" class="m-0">
+                            <c:if test="${canManageInventory}"><td class="text-center">
+                                <c:if test="${canManageInventory}"><form action="${pageContext.request.contextPath}/admin/purchase-detail" method="POST" class="m-0">
                                     <input type="hidden" name="action" value="deleteDetail">
                                     <input type="hidden" name="poDetailId" value="${item.poDetailId}">
                                     <input type="hidden" name="poId" value="${poId}">
                                     <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Bạn có chắc muốn xóa linh kiện này khỏi đơn?');">
                                         <i class="fas fa-trash-alt"></i> Xóa
                                     </button>
-                                </form>
-                            </td>
+                                </form></c:if>
+                            </td></c:if>
                         </tr>
                     </c:forEach>
                     <c:if test="${empty details}">
                         <tr>
-                            <td colspan="8" class="text-center text-muted py-4">Chưa có linh kiện nào trong đơn nhập này.</td>
+                            <td colspan="${canManageInventory ? 8 : 7}" class="text-center text-muted py-4">Chưa có linh kiện nào trong đơn nhập này.</td>
                         </tr>
                     </c:if>
                 </tbody>
@@ -86,10 +86,11 @@
 </div>
 
 <!-- Modal Thêm linh kiện vào chi tiết PO -->
+<c:if test="${canManageInventory}">
 <div class="modal fade" id="addDetailModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4">
-            <form action="${pageContext.request.contextPath}/admin/purchase-detail" method="POST">
+            <c:if test="${canManageInventory}"><form action="${pageContext.request.contextPath}/admin/purchase-detail" method="POST">
                 <input type="hidden" name="action" value="addDetail">
                 <input type="hidden" name="poId" value="${poId}">
                 <div class="modal-header bg-white border-bottom border-primary border-3 py-3">
@@ -119,9 +120,10 @@
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
                     <button type="submit" class="btn btn-primary">Thêm vào đơn</button>
                 </div>
-            </form>
+            </form></c:if>
         </div>
     </div>
 </div>
 
+</c:if>
 <jsp:include page="/views/components/footer.jsp" />

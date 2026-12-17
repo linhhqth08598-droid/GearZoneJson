@@ -66,8 +66,10 @@ public class ProductServlet extends HttpServlet {
                     request.setAttribute("availableStock", new khanhnb08894.service.InventoryService().getAvailable(partId));
                     try {
                         dungntth08581.service.PromotionService.DiscountedPart bestDiscount = null;
+                        Users promoUser = (Users) request.getSession().getAttribute("loggedUser");
+                        int promoUserId = promoUser == null ? 0 : promoUser.getUserId();
                         for (dungntth08581.service.PromotionService.DiscountedPart candidate
-                                : new dungntth08581.service.PromotionService().discountedParts(Integer.MAX_VALUE)) {
+                                : new dungntth08581.service.PromotionService().discountedParts(Integer.MAX_VALUE, promoUserId)) {
                             if (candidate.getPartId() == partId && candidate.getSalePrice() > 0 && candidate.getSalePrice() < candidate.getPrice()
                                     && (bestDiscount == null || candidate.getSalePrice() < bestDiscount.getSalePrice())) bestDiscount = candidate;
                         }
@@ -221,8 +223,10 @@ public class ProductServlet extends HttpServlet {
             Map<Integer, String> promoCodeByPart = new HashMap<>();
             try {
                 Map<Integer, dungntth08581.service.PromotionService.DiscountedPart> promoBest = new HashMap<>();
+                Users promoUser = (Users) request.getSession().getAttribute("loggedUser");
+                int promoUserId = promoUser == null ? 0 : promoUser.getUserId();
                 for (dungntth08581.service.PromotionService.DiscountedPart discount
-                        : new dungntth08581.service.PromotionService().discountedParts(Integer.MAX_VALUE)) {
+                        : new dungntth08581.service.PromotionService().discountedParts(Integer.MAX_VALUE, promoUserId)) {
                     dungntth08581.service.PromotionService.DiscountedPart current = promoBest.get(discount.getPartId());
                     if (current == null || discount.getSalePrice() < current.getSalePrice()) promoBest.put(discount.getPartId(), discount);
                 }
@@ -258,7 +262,7 @@ public class ProductServlet extends HttpServlet {
             java.sql.Date couponToday = new java.sql.Date(System.currentTimeMillis());
             List<dungntth08581.service.PromotionService.CouponRow> activeCardCoupons = new java.util.ArrayList<>();
             for (dungntth08581.service.PromotionService.CouponRow coupon : couponService.listCoupons()) {
-                if (!"ACTIVE".equalsIgnoreCase(coupon.status)) continue;
+                if (!"ACTIVE".equalsIgnoreCase(coupon.status) || coupon.claimEnabled || coupon.rewardOnly) continue;
                 if (coupon.startDate != null && coupon.startDate.after(couponToday)) continue;
                 if (coupon.endDate != null && coupon.endDate.before(couponToday)) continue;
                 if (coupon.usageLimit > 0 && coupon.usedCount >= coupon.usageLimit) continue;

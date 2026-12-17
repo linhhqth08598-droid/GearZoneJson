@@ -39,9 +39,6 @@
                     <i class="${requestScope.gzErrorActionIcon}" aria-hidden="true"></i>
                     <c:out value="${requestScope.gzErrorActionLabel}"/>
                 </a>
-                <a class="btn gz-error-secondary" href="${pageContext.request.contextPath}/home">
-                    <i class="fa-solid fa-house" aria-hidden="true"></i> Trang chủ
-                </a>
             </div>
             <div class="gz-error-footnote">
                 <span>GEARZONE</span><span>·</span><span>Chuyên linh kiện PC &amp; Phụ kiện Gaming</span>

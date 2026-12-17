@@ -193,14 +193,41 @@ public class CheckoutServlet extends HttpServlet {
                 : ((user != null) ? cartService.getCart(user.getUserId()) : cartService.getGuestCart(session));
         List<Integer> selectedIds = buyNow ? null : resolveSelectedPartIds(request, session, allCartLines);
 
+        int methodId = 0;
+        try { methodId = Integer.parseInt(request.getParameter("shippingMethodId")); } catch (Exception ignored) { }
+        boolean storePickup = orderService.isActiveStorePickupMethod(methodId);
         ShippingAddresses chosen = null;
         if (user != null) {
-            try {
-                int addrId = Integer.parseInt(request.getParameter("addressId"));
-                for (ShippingAddresses a : userService.getUserAddresses(user.getUserId())) {
-                    if (a.getAddressId() != null && a.getAddressId() == addrId) { chosen = a; break; }
+            if (storePickup) {
+                chosen = new ShippingAddresses();
+                String recipient = user.getFullName();
+                String phone = user.getPhoneNumber();
+                if (recipient == null || recipient.isBlank() || phone == null || phone.isBlank()) {
+                    try {
+                        ShippingAddresses fallback = null;
+                        for (ShippingAddresses saved : userService.getUserAddresses(user.getUserId())) {
+                            if (fallback == null) fallback = saved;
+                            if (saved.getIsDefault() != null && saved.getIsDefault()) { fallback = saved; break; }
+                        }
+                        if (fallback != null) {
+                            if (recipient == null || recipient.isBlank()) recipient = fallback.getRecipientName();
+                            if (phone == null || phone.isBlank()) phone = fallback.getPhone();
+                        }
+                    } catch (Exception ignored) { }
                 }
-            } catch (Exception ignored) { }
+                chosen.setRecipientName(recipient);
+                chosen.setPhone(phone);
+                chosen.setDetailedAddress("Nhận tại cửa hàng GearZone");
+                chosen.setWard("");
+                chosen.setProvince("");
+            } else {
+                try {
+                    int addrId = Integer.parseInt(request.getParameter("addressId"));
+                    for (ShippingAddresses a : userService.getUserAddresses(user.getUserId())) {
+                        if (a.getAddressId() != null && a.getAddressId() == addrId) { chosen = a; break; }
+                    }
+                } catch (Exception ignored) { }
+            }
         } else {
             String gName = request.getParameter("guestName");
             String gPhone = request.getParameter("guestPhone");
@@ -208,18 +235,16 @@ public class CheckoutServlet extends HttpServlet {
             String gEmail = request.getParameter("guestEmail");
             if (gName != null && !gName.trim().isEmpty()
                     && gPhone != null && !gPhone.trim().isEmpty()
-                    && gAddress != null && !gAddress.trim().isEmpty()) {
+                    && (storePickup || (gAddress != null && !gAddress.trim().isEmpty()))) {
                 chosen = new ShippingAddresses();
                 chosen.setRecipientName(gName.trim());
                 chosen.setPhone(gPhone.trim());
-                chosen.setDetailedAddress(gAddress.trim());
+                chosen.setDetailedAddress(storePickup ? "Nhận tại cửa hàng GearZone" : gAddress.trim());
                 chosen.setWard("");
                 chosen.setProvince("");
                 session.setAttribute("guestCheckoutEmail", gEmail == null ? "" : gEmail.trim());
             }
         }
-        int methodId = 0;
-        try { methodId = Integer.parseInt(request.getParameter("shippingMethodId")); } catch (Exception ignored) { }
 
         String payMethod = PaymentService.METHOD_PAYOS.equals(request.getParameter("paymentMethod")) ? PaymentService.METHOD_PAYOS : PaymentService.METHOD_COD;
         OrderService.PlaceResult r;

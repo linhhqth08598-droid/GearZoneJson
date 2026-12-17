@@ -28,7 +28,26 @@ public final class GitHubConfig {
         this.jsonLimitMiB = jsonLimitMiB;
     }
 
+    /** LOCAL_QA is opt-in and deliberately avoids even loading GitHub credentials. */
+    public static boolean isLocalQaEnabled() {
+        String property = System.getProperty("gearzone.localQa");
+        String environment = System.getenv("GEARZONE_LOCAL_QA");
+        return Boolean.parseBoolean(property != null ? property : environment);
+    }
+
+    public static java.nio.file.Path localQaDataDirectory() {
+        String configured = System.getProperty("gearzone.localQa.dataDir");
+        if (configured == null || configured.isBlank()) configured = System.getenv("GEARZONE_LOCAL_QA_DATA_DIR");
+        if (configured == null || configured.isBlank()) {
+            configured = java.nio.file.Path.of(System.getProperty("user.dir"), "_local_qa_data").toString();
+        }
+        return java.nio.file.Path.of(configured).toAbsolutePath().normalize();
+    }
+
     public static GitHubConfig load() {
+        if (isLocalQaEnabled()) {
+            return new GitHubConfig(DEFAULT_OWNER, DEFAULT_REPO, null, DEFAULT_JSON_LIMIT_MIB);
+        }
         Properties properties = loadProperties();
 
         String owner = firstNonBlank(

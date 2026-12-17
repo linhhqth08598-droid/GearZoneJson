@@ -20,9 +20,9 @@
             </li>
         </ul>
     </div>
-    <button type="button" class="btn btn-primary" id="btnAddItem" data-bs-toggle="modal" data-bs-target="#${currentType == 'psu' ? 'psuModal' : (currentType == 'budget' ? 'budgetModal' : 'profileModal')}">
+    <c:if test="${canManageCatalog}"><button type="button" class="btn btn-primary" id="btnAddItem" data-bs-toggle="modal" data-bs-target="#${currentType == 'psu' ? 'psuModal' : (currentType == 'budget' ? 'budgetModal' : 'profileModal')}">
         <i class="fas fa-plus me-1"></i> Thêm mới
-    </button>
+    </button></c:if>
 </div>
 
 <c:if test="${not empty sessionScope.message}">
@@ -50,7 +50,7 @@
                             <th>Dự phòng đề xuất</th>
                             <th>Mô tả</th>
                             <th>Trạng thái</th>
-                            <th class="text-center">Thao tác</th>
+                            <c:if test="${canManageCatalog}"><th class="text-center gz-action-column">Thao tác</th></c:if>
                         </tr>
                     </thead>
                     <tbody>
@@ -66,16 +66,16 @@
                                         <c:otherwise><span class="badge bg-secondary">Đã tắt</span></c:otherwise>
                                     </c:choose>
                                 </td>
-                                <td>
+                                <c:if test="${canManageCatalog}"><td>
                                     <div class="d-flex gap-2 justify-content-center">
-                                        <button type="button" class="btn btn-sm btn-outline-primary btn-edit-psu"
+                                        <c:if test="${canManageCatalog}"><button type="button" class="btn btn-sm btn-outline-primary btn-edit-psu"
                                                 data-bs-toggle="modal" data-bs-target="#psuModal"
                                                 data-id="${r.ruleId}" data-watt="${r.minSystemWattage}"
                                                 data-headroom="${r.recommendedPsuHeadroomPercent}"
                                                 data-desc="<c:out value='${r.description}'/>">
                                             <i class="fas fa-edit"></i> Sửa
-                                        </button>
-                                        <form action="${pageContext.request.contextPath}/admin/system" method="POST" class="m-0">
+                                        </button></c:if>
+                                        <c:if test="${canManageCatalog}"><form action="${pageContext.request.contextPath}/admin/system" method="POST" class="m-0">
                                             <input type="hidden" name="type" value="psu">
                                             <input type="hidden" name="action" value="toggle">
                                             <input type="hidden" name="id" value="${r.ruleId}">
@@ -83,13 +83,13 @@
                                             <button type="submit" class="btn btn-sm ${r.status == 'ACTIVE' ? 'btn-outline-danger' : 'btn-outline-success'}">
                                                 <i class="fas ${r.status == 'ACTIVE' ? 'fa-eye-slash' : 'fa-eye'}"></i> ${r.status == 'ACTIVE' ? 'Tắt' : 'Bật'}
                                             </button>
-                                        </form>
+                                        </form></c:if>
                                     </div>
-                                </td>
+                                </td></c:if>
                             </tr>
                         </c:forEach>
                         <c:if test="${empty psuRules}">
-                            <tr><td colspan="6" class="text-center text-muted py-4">Chưa có ngưỡng công suất nào.</td></tr>
+                            <tr><td colspan="${canManageCatalog ? 6 : 5}" class="text-center text-muted py-4">Chưa có ngưỡng công suất nào.</td></tr>
                         </c:if>
                     </tbody>
                 </table>
@@ -113,7 +113,7 @@
                             <th class="text-center">Ổ cứng</th>
                             <th class="text-center">Khác</th>
                             <th>Trạng thái</th>
-                            <th class="text-center">Thao tác</th>
+                            <c:if test="${canManageCatalog}"><th class="text-center gz-action-column">Thao tác</th></c:if>
                         </tr>
                     </thead>
                     <tbody>
@@ -139,9 +139,9 @@
                                         <c:otherwise><span class="badge bg-secondary">Đã tắt</span></c:otherwise>
                                     </c:choose>
                                 </td>
-                                <td>
+                                <c:if test="${canManageCatalog}"><td>
                                     <div class="d-flex gap-2 justify-content-center">
-                                        <button type="button" class="btn btn-sm btn-outline-primary btn-edit-budget"
+                                        <c:if test="${canManageCatalog}"><button type="button" class="btn btn-sm btn-outline-primary btn-edit-budget"
                                                 data-bs-toggle="modal" data-bs-target="#budgetModal"
                                                 data-id="${t.tierId}"
                                                 data-name="<c:out value='${t.tierName}'/>"
@@ -151,8 +151,8 @@
                                                 data-storage="${t.storagePercent}" data-other="${t.otherPercent}"
                                                 data-desc="<c:out value='${t.description}'/>">
                                             <i class="fas fa-edit"></i> Sửa
-                                        </button>
-                                        <form action="${pageContext.request.contextPath}/admin/system" method="POST" class="m-0">
+                                        </button></c:if>
+                                        <c:if test="${canManageCatalog}"><form action="${pageContext.request.contextPath}/admin/system" method="POST" class="m-0">
                                             <input type="hidden" name="type" value="budget">
                                             <input type="hidden" name="action" value="toggle">
                                             <input type="hidden" name="id" value="${t.tierId}">
@@ -160,13 +160,13 @@
                                             <button type="submit" class="btn btn-sm ${t.status == 'ACTIVE' ? 'btn-outline-danger' : 'btn-outline-success'}">
                                                 <i class="fas ${t.status == 'ACTIVE' ? 'fa-eye-slash' : 'fa-eye'}"></i> ${t.status == 'ACTIVE' ? 'Tắt' : 'Bật'}
                                             </button>
-                                        </form>
+                                        </form></c:if>
                                     </div>
-                                </td>
+                                </td></c:if>
                             </tr>
                         </c:forEach>
                         <c:if test="${empty budgetTiers}">
-                            <tr><td colspan="11" class="text-center text-muted py-4">Chưa có khung ngân sách nào. Hãy chạy file <code>GearZone_budget_tier_rules.sql</code> nếu bảng chưa được tạo.</td></tr>
+                            <tr><td colspan="${canManageCatalog ? 11 : 10}" class="text-center text-muted py-4">Chưa có khung ngân sách nào. Hãy chạy file <code>GearZone_budget_tier_rules.sql</code> nếu bảng chưa được tạo.</td></tr>
                         </c:if>
                     </tbody>
                 </table>
@@ -185,7 +185,7 @@
                             <th>Tần số quét</th>
                             <th>Game / phần mềm mục tiêu</th>
                             <th>Trạng thái</th>
-                            <th class="text-center">Thao tác</th>
+                            <c:if test="${canManageCatalog}"><th class="text-center gz-action-column">Thao tác</th></c:if>
                         </tr>
                     </thead>
                     <tbody>
@@ -202,9 +202,9 @@
                                         <c:otherwise><span class="badge bg-secondary">Đã tắt</span></c:otherwise>
                                     </c:choose>
                                 </td>
-                                <td>
+                                <c:if test="${canManageCatalog}"><td>
                                     <div class="d-flex gap-2 justify-content-center">
-                                        <button type="button" class="btn btn-sm btn-outline-primary btn-edit-profile"
+                                        <c:if test="${canManageCatalog}"><button type="button" class="btn btn-sm btn-outline-primary btn-edit-profile"
                                                 data-bs-toggle="modal" data-bs-target="#profileModal"
                                                 data-id="${p.profileId}"
                                                 data-name="<c:out value='${p.profileName}'/>"
@@ -212,8 +212,8 @@
                                                 data-fps="<c:out value='${p.targetFps}'/>"
                                                 data-games="<c:out value='${p.targetGameList}'/>">
                                             <i class="fas fa-edit"></i> Sửa
-                                        </button>
-                                        <form action="${pageContext.request.contextPath}/admin/system" method="POST" class="m-0">
+                                        </button></c:if>
+                                        <c:if test="${canManageCatalog}"><form action="${pageContext.request.contextPath}/admin/system" method="POST" class="m-0">
                                             <input type="hidden" name="type" value="profile">
                                             <input type="hidden" name="action" value="toggle">
                                             <input type="hidden" name="id" value="${p.profileId}">
@@ -221,13 +221,13 @@
                                             <button type="submit" class="btn btn-sm ${p.status == 'ACTIVE' ? 'btn-outline-danger' : 'btn-outline-success'}">
                                                 <i class="fas ${p.status == 'ACTIVE' ? 'fa-eye-slash' : 'fa-eye'}"></i> ${p.status == 'ACTIVE' ? 'Tắt' : 'Bật'}
                                             </button>
-                                        </form>
+                                        </form></c:if>
                                     </div>
-                                </td>
+                                </td></c:if>
                             </tr>
                         </c:forEach>
                         <c:if test="${empty profiles}">
-                            <tr><td colspan="7" class="text-center text-muted py-4">Chưa có tiêu chí nào.</td></tr>
+                            <tr><td colspan="${canManageCatalog ? 7 : 6}" class="text-center text-muted py-4">Chưa có tiêu chí nào.</td></tr>
                         </c:if>
                     </tbody>
                 </table>
@@ -237,18 +237,18 @@
 </div>
 
 <!-- Modal: ngưỡng công suất nguồn -->
-<div class="modal fade" id="psuModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg rounded-4">
-            <form action="${pageContext.request.contextPath}/admin/system" method="POST">
+<c:if test="${canManageCatalog}"><div class="modal fade" id="psuModal" tabindex="-1" aria-hidden="true">
+    <c:if test="${canManageCatalog}"><div class="modal-dialog modal-dialog-centered">
+        <c:if test="${canManageCatalog}"><div class="modal-content border-0 shadow-lg rounded-4">
+            <c:if test="${canManageCatalog}"><form action="${pageContext.request.contextPath}/admin/system" method="POST">
                 <input type="hidden" name="type" value="psu">
                 <input type="hidden" name="action" value="save">
                 <input type="hidden" name="id" id="psuId" value="0">
-                <div class="modal-header bg-white border-bottom border-primary border-3 rounded-top-4 py-3">
+                <c:if test="${canManageCatalog}"><div class="modal-header bg-white border-bottom border-primary border-3 rounded-top-4 py-3">
                     <h5 class="modal-title fw-bold text-primary" id="psuModalTitle"><i class="fas fa-plug me-2"></i>Ngưỡng công suất nguồn</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body p-4">
+                </div></c:if>
+                <c:if test="${canManageCatalog}"><div class="modal-body p-4">
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Công suất hệ thống tối thiểu (W)</label>
                         <input type="number" name="minSystemWattage" id="psuWatt" class="form-control" min="1" required>
@@ -261,29 +261,29 @@
                         <label class="form-label fw-semibold">Mô tả</label>
                         <input type="text" name="description" id="psuDesc" class="form-control" maxlength="255">
                     </div>
-                </div>
-                <div class="modal-footer border-0 bg-light rounded-bottom-4 py-3">
+                </div></c:if>
+                <c:if test="${canManageCatalog}"><div class="modal-footer border-0 bg-light rounded-bottom-4 py-3">
                     <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">Hủy</button>
                     <button type="submit" class="btn btn-primary px-4"><i class="fas fa-save me-1"></i> Lưu</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
+                </div></c:if>
+            </form></c:if>
+        </div></c:if>
+    </div></c:if>
+</div></c:if>
 
 
-<div class="modal fade" id="budgetModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content border-0 shadow-lg rounded-4">
-            <form action="${pageContext.request.contextPath}/admin/system" method="POST">
+<c:if test="${canManageCatalog}"><div class="modal fade" id="budgetModal" tabindex="-1" aria-hidden="true">
+    <c:if test="${canManageCatalog}"><div class="modal-dialog modal-dialog-centered modal-lg">
+        <c:if test="${canManageCatalog}"><div class="modal-content border-0 shadow-lg rounded-4">
+            <c:if test="${canManageCatalog}"><form action="${pageContext.request.contextPath}/admin/system" method="POST">
                 <input type="hidden" name="type" value="budget">
                 <input type="hidden" name="action" value="save">
                 <input type="hidden" name="id" id="budgetId" value="0">
-                <div class="modal-header bg-white border-bottom border-primary border-3 rounded-top-4 py-3">
+                <c:if test="${canManageCatalog}"><div class="modal-header bg-white border-bottom border-primary border-3 rounded-top-4 py-3">
                     <h5 class="modal-title fw-bold text-primary"><i class="fas fa-wallet me-2"></i>Khung ngân sách đề xuất</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body p-4">
+                </div></c:if>
+                <c:if test="${canManageCatalog}"><div class="modal-body p-4">
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Tên khung</label>
                         <input type="text" name="tierName" id="budgetName" class="form-control" maxlength="100" required placeholder="VD: Tầm trung (15 - 25 triệu)">
@@ -311,29 +311,29 @@
                         <label class="form-label fw-semibold">Mô tả</label>
                         <input type="text" name="description" id="budgetDesc" class="form-control" maxlength="255">
                     </div>
-                </div>
-                <div class="modal-footer border-0 bg-light rounded-bottom-4 py-3">
+                </div></c:if>
+                <c:if test="${canManageCatalog}"><div class="modal-footer border-0 bg-light rounded-bottom-4 py-3">
                     <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">Hủy</button>
                     <button type="submit" class="btn btn-primary px-4"><i class="fas fa-save me-1"></i> Lưu</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
+                </div></c:if>
+            </form></c:if>
+        </div></c:if>
+    </div></c:if>
+</div></c:if>
 
 <!-- Modal: tiêu chí hiệu năng -->
-<div class="modal fade" id="profileModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content border-0 shadow-lg rounded-4">
-            <form action="${pageContext.request.contextPath}/admin/system" method="POST">
+<c:if test="${canManageCatalog}"><div class="modal fade" id="profileModal" tabindex="-1" aria-hidden="true">
+    <c:if test="${canManageCatalog}"><div class="modal-dialog modal-dialog-centered modal-lg">
+        <c:if test="${canManageCatalog}"><div class="modal-content border-0 shadow-lg rounded-4">
+            <c:if test="${canManageCatalog}"><form action="${pageContext.request.contextPath}/admin/system" method="POST">
                 <input type="hidden" name="type" value="profile">
                 <input type="hidden" name="action" value="save">
                 <input type="hidden" name="id" id="profileId" value="0">
-                <div class="modal-header bg-white border-bottom border-primary border-3 rounded-top-4 py-3">
+                <c:if test="${canManageCatalog}"><div class="modal-header bg-white border-bottom border-primary border-3 rounded-top-4 py-3">
                     <h5 class="modal-title fw-bold text-primary" id="profileModalTitle"><i class="fas fa-gamepad me-2"></i>Tiêu chí hiệu năng</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body p-4">
+                </div></c:if>
+                <c:if test="${canManageCatalog}"><div class="modal-body p-4">
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Tên tiêu chí</label>
                         <input type="text" name="profileName" id="profileName" class="form-control" maxlength="100" required placeholder="VD: Gaming 1080p 144Hz">
@@ -352,15 +352,15 @@
                         <label class="form-label fw-semibold">Game / phần mềm mục tiêu</label>
                         <textarea name="targetGameList" id="profileGames" class="form-control" rows="3" placeholder="VD: Valorant, CS2, Fortnite"></textarea>
                     </div>
-                </div>
-                <div class="modal-footer border-0 bg-light rounded-bottom-4 py-3">
+                </div></c:if>
+                <c:if test="${canManageCatalog}"><div class="modal-footer border-0 bg-light rounded-bottom-4 py-3">
                     <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">Hủy</button>
                     <button type="submit" class="btn btn-primary px-4"><i class="fas fa-save me-1"></i> Lưu</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
+                </div></c:if>
+            </form></c:if>
+        </div></c:if>
+    </div></c:if>
+</div></c:if>
 
 <script>
     function setVal(id, v) {

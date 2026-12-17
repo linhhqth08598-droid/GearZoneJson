@@ -38,7 +38,7 @@
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0 gz-preset-table">
                     <thead class="table-light">
-                        <tr><th>Mã / Tên cấu hình</th><th>Loại</th><th>Ngân sách</th><th>Tổng giá</th><th>Hiệu năng</th><th>Linh kiện</th><th class="text-end">Thao tác</th></tr>
+                        <tr><th>Mã / Tên cấu hình</th><th>Loại</th><th>Ngân sách</th><th>Tổng giá</th><th>Hiệu năng</th><th>Linh kiện</th><th class="text-end gz-action-column">Thao tác</th></tr>
                     </thead>
                     <tbody>
                         <c:forEach var="v" items="${presets}">
@@ -54,10 +54,10 @@
                                     <button type="button" class="btn btn-sm btn-outline-primary" style="min-width:84px;width:auto;white-space:nowrap" data-bs-toggle="modal" data-bs-target="#presetDetail${v.row.buildId}"><i class="fas fa-eye me-1"></i>Chi tiết</button>
                                     <c:choose>
                                         <c:when test="${canManage}">
-                                            <form class="d-inline m-0" method="POST" action="${pageContext.request.contextPath}/admin/pc-presets" onsubmit="return confirm('&#7848;n c&#7845;u h&#236;nh m&#7851;u n&#224;y kh&#7887;i trang kh&#225;ch?' );">
+                                            <c:if test="${canManageProduct}"><form class="d-inline m-0" method="POST" action="${pageContext.request.contextPath}/admin/pc-presets" onsubmit="return confirm('&#7848;n c&#7845;u h&#236;nh m&#7851;u n&#224;y kh&#7887;i trang kh&#225;ch?' );">
                                                 <input type="hidden" name="presetId" value="${v.row.buildId}">
                                                 <button type="submit" class="btn btn-sm btn-outline-danger" style="min-width:84px;width:auto;white-space:nowrap"><i class="fas fa-eye-slash me-1"></i>Ẩn mẫu</button>
-                                            </form>
+                                            </form></c:if>
                                         </c:when>
                                         <c:otherwise><span class="text-muted small">Chỉ xem</span></c:otherwise>
                                     </c:choose>

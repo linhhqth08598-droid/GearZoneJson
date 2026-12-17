@@ -48,6 +48,7 @@ public class AdminAuthFilter implements Filter {
         AREA.put("/admin/order", "ORDER");
         AREA.put("/admin/orders", "ORDER");
         AREA.put("/admin/invoices", "ORDER");
+        AREA.put("/admin/payos-payment", "ORDER");
         AREA.put("/admin/recent-orders", "ORDER");
         AREA.put("/admin/returns", "RETURN");
         AREA.put("/admin/reviews", "REVIEW");
@@ -124,8 +125,19 @@ public class AdminAuthFilter implements Filter {
         session.setAttribute("userPermissions", permissions);
 
         boolean fullAccess = roles.contains("ADMIN") || roles.contains("OWNER");
+        req.setAttribute("canManageOrder", fullAccess || permissions.contains("ORDER_MANAGE"));
+        req.setAttribute("canManageReturn", fullAccess || permissions.contains("RETURN_MANAGE"));
+        req.setAttribute("canManageReview", fullAccess || permissions.contains("REVIEW_MANAGE"));
+        req.setAttribute("canManageProduct", fullAccess || permissions.contains("PRODUCT_MANAGE"));
+        req.setAttribute("canManageInventory", fullAccess || permissions.contains("INVENTORY_MANAGE"));
+        req.setAttribute("canManageTech", fullAccess || permissions.contains("TECH_MANAGE"));
+        req.setAttribute("canManageCompatibility", fullAccess || permissions.contains("COMPAT_MANAGE"));
+        req.setAttribute("canManageSupport", fullAccess || permissions.contains("SUPPORT_MANAGE"));
+        req.setAttribute("canReplyConsultation", fullAccess || (roles.contains("CONSULTANT") && (permissions.contains("SUPPORT_VIEW") || permissions.contains("SUPPORT_MANAGE"))));
+        req.setAttribute("canManageCatalog", fullAccess || permissions.contains("CATALOG_MANAGE"));
+        req.setAttribute("canManagePromotion", fullAccess || permissions.contains("PROMOTION_MANAGE"));
         // Hỗ trợ 5 nhóm nhân viên riêng theo UC328-332; không tự cộng quyền STAFF chung.
-        boolean isStaff = roles.stream().anyMatch(STAFF_ROLE_CODES::contains);
+        boolean isStaff = roles.stream().filter(java.util.Objects::nonNull).anyMatch(STAFF_ROLE_CODES::contains);
 
         if (!fullAccess && !isStaff) {
             deny(req, res, "Tài khoản của bạn chưa được cấp quyền truy cập khu vực quản trị.");
@@ -181,6 +193,17 @@ public class AdminAuthFilter implements Filter {
                 chain.doFilter(request, response);
                 return;
             }
+        }
+
+        // SALES / STAFF được tạo quy tắc tặng voucher khi đã có quyền xem PROMOTION.
+        // Ngoại lệ chỉ áp dụng các thao tác quản lý quy tắc thưởng; mã giảm giá, khuyến mãi, combo và vận chuyển vẫn cần PROMOTION_MANAGE.
+        if ("PROMOTION".equals(area) && "POST".equalsIgnoreCase(req.getMethod())
+                && req.getParameter("action") != null && !req.getParameter("action").isBlank()
+                && java.util.Set.of("saveRewardRule", "toggleRewardRule", "deleteRewardRule").contains(req.getParameter("action"))
+                && (roles.contains("STAFF") || roles.contains("SALES"))
+                && (permissions.contains("PROMOTION_VIEW") || permissions.contains("PROMOTION_MANAGE"))) {
+            chain.doFilter(request, response);
+            return;
         }
 
         boolean readOnly = "GET".equalsIgnoreCase(req.getMethod()) || "HEAD".equalsIgnoreCase(req.getMethod());

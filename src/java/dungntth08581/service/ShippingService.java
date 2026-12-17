@@ -54,7 +54,8 @@ public class ShippingService {
         if(c.isEmpty()||c.length()>30)return "Mã phương thức vận chuyển không hợp lệ (1-30 ký tự)!";
         if(n.isEmpty()||n.length()>100)return "Tên phương thức vận chuyển không hợp lệ (1-100 ký tự)!";
         if(cr.length()>30)return "Đơn vị vận chuyển tối đa 30 ký tự!";
-        BigDecimal fee;try{fee=new BigDecimal(feeStr==null?"":feeStr.trim());if(fee.signum()<0)return "Phí vận chuyển không được âm!";}catch(Exception e){return "Phí vận chuyển không hợp lệ!";}
+        // Phí vận chuyển là VND nguyên: chấp nhận dấu chấm/phẩy phân tách hàng nghìn (30.000 / 30,000).
+        BigDecimal fee;try{String rawFee=feeStr==null?"":feeStr.trim();if(!rawFee.matches("\\d+(?:[.,]\\d{3})*"))return "Phí vận chuyển phải là số VND không âm (ví dụ: 30000 hoặc 30.000)!";String normalizedFee=rawFee.replace(".","").replace(",","");if(normalizedFee.length()>15)return "Phí vận chuyển vượt quá giới hạn cho phép!";fee=new BigDecimal(normalizedFee);}catch(Exception e){return "Phí vận chuyển không hợp lệ!";}
         Integer days=null;if(daysStr!=null&&!daysStr.trim().isEmpty())try{days=Integer.valueOf(daysStr.trim());if(days<0||days>60)return "Số ngày dự kiến phải từ 0 đến 60!";}catch(Exception e){return "Số ngày dự kiến không hợp lệ!";}
         try{JsonArray a=rows("shipping_methods");JsonObject found=null;for(JsonElement e:a){if(!e.isJsonObject())continue;JsonObject o=e.getAsJsonObject();if(c.equalsIgnoreCase(str(o,"method_code"))&&integer(o,"shipping_method_id")!=id)return "Mã phương thức \""+c+"\" đã tồn tại!";if(id>0&&integer(o,"shipping_method_id")==id)found=o;}
             if(id>0&&found==null)return "Không tìm thấy phương thức vận chuyển để cập nhật!";

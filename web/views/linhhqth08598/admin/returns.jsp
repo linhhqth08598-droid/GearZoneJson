@@ -43,7 +43,7 @@
                         <th class="text-center">SL</th>
                         <th>Trạng thái</th>
                         <th>Ngày gửi</th>
-                        <th class="gz-col-act">Thao tác</th>
+                        <th class="gz-col-act gz-action-column">Thao tác</th>
                     </tr>
                 </thead>
                 <tbody>

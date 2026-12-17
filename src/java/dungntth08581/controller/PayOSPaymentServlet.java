@@ -4,6 +4,8 @@ import dungntth08581.service.OrderService;
 import dungntth08581.service.PaymentService;
 import fourSome.model.Users;
 import fourSome.util.GuestData;
+import linhhqth08598.dao.RolePermissionsDAO;
+import linhhqth08598.dao.UserRolesDAO;
 import java.io.IOException;
 import java.util.Set;
 import jakarta.servlet.ServletException;
@@ -14,14 +16,33 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 /** In-site PayOS VietQR checkout, local status polling and customer cancellation. */
-@WebServlet(name="PayOSPaymentServlet",urlPatterns={"/payos-payment"})
+@WebServlet(name="PayOSPaymentServlet",urlPatterns={"/payos-payment","/admin/payos-payment"})
 public class PayOSPaymentServlet extends HttpServlet {
     private final OrderService orders=new OrderService();
     private final PaymentService payments=new PaymentService();
 
+    private boolean isAdminOrderManager(HttpServletRequest req) {
+        Users user = (Users) req.getSession().getAttribute("loggedUser");
+        if (user == null) return false;
+        try {
+            java.util.List<String> roles = new UserRolesDAO().getRoleCodesByUserId(user.getUserId());
+            if (roles.contains("ADMIN") || roles.contains("OWNER")) return true;
+            return new RolePermissionsDAO().getPermissionCodesByUserId(user.getUserId()).contains("ORDER_MANAGE");
+        } catch (Exception ignored) { return false; }
+    }
+
+    private boolean adminRoute(HttpServletRequest req) {
+        return req.getServletPath() != null && req.getServletPath().startsWith("/admin/");
+    }
+
+    private String paymentRoute(HttpServletRequest req) {
+        return req.getContextPath() + (adminRoute(req) ? "/admin/payos-payment" : "/payos-payment");
+    }
+
     private OrderService.OrderRow authorizedOrder(HttpServletRequest req,int id){
         Users user=(Users)req.getSession().getAttribute("loggedUser");
-        if(user!=null)return orders.getUserOrder(user.getUserId(),id);
+        if(user!=null) return adminRoute(req) && isAdminOrderManager(req)
+                ? orders.getAnyOrder(id) : orders.getUserOrder(user.getUserId(),id);
         OrderService.OrderRow order=orders.getAnyOrder(id);
         if(order==null)return null;
         HttpSession session=req.getSession(false);
@@ -47,6 +68,9 @@ public class PayOSPaymentServlet extends HttpServlet {
 
     @Override protected void doGet(HttpServletRequest req,HttpServletResponse res)throws ServletException,IOException{
         int id=orderId(req);
+        boolean adminMode = adminRoute(req);
+        if (adminMode && !isAdminOrderManager(req)) { res.sendError(HttpServletResponse.SC_FORBIDDEN); return; }
+        String orderUrl = req.getContextPath() + (adminMode ? "/admin/order?id=" : "/order?id=") + id;
         OrderService.OrderRow order=authorizedOrder(req,id);
         if(order==null){res.sendError(HttpServletResponse.SC_NOT_FOUND);return;}
         PaymentService.CheckoutInfo info=payments.checkoutInfo(id);
@@ -68,34 +92,55 @@ public class PayOSPaymentServlet extends HttpServlet {
             String status=paid?"PAID":
                     (order==null||"CANCELLED".equals(order.getStatus())?"CANCELLED":
                     (info==null?"NOT_FOUND":(info.status==null?"PENDING":info.status)));
-            json(res,"{\"status\":"+quote(status)+",\"orderUrl\":"+quote(req.getContextPath()+"/order?id="+id)+"}");
+            json(res,"{\"status\":"+quote(status)+",\"orderUrl\":"+quote(orderUrl)+"}");
             return;
         }
         if(order==null){res.sendError(HttpServletResponse.SC_NOT_FOUND);return;}
         if(payments.isPaidOnline(id)||"CANCELLED".equals(order.getStatus())){
-            res.sendRedirect(req.getContextPath()+"/order?id="+id);return;
+            res.sendRedirect(orderUrl);return;
         }
         if(info==null||info.qrCode==null||info.qrCode.isBlank()){
-            req.getSession().setAttribute("error","Không tìm thấy dữ liệu QR PayOS của đơn hàng. Vui lòng thử thanh toán lại.");
-            res.sendRedirect(req.getContextPath()+"/order?id="+id);return;
+            req.getSession().setAttribute("error","Không tìm thấy dữ liệu QR PayOS của đơn hàng. Vui lòng mở thanh toán lại từ chi tiết đơn.");
+            res.sendRedirect(orderUrl);return;
         }
         req.setAttribute("order",order);
         req.setAttribute("payosInfo",info);
-        req.setAttribute("payosStatusUrl",req.getContextPath()+"/payos-payment?action=status&id="+id);
-        req.setAttribute("payosCancelUrl",req.getContextPath()+"/payos-payment");
+        req.setAttribute("payosStatusUrl",paymentRoute(req)+"?action=status&id="+id);
+        req.setAttribute("payosCancelUrl", paymentRoute(req));
+        req.setAttribute("payosOrderUrl", orderUrl);
+        req.setAttribute("payosAdminMode", adminMode);
         req.getRequestDispatcher("/views/dungntth08581/checkout/payos.jsp").forward(req,res);
     }
 
     @Override protected void doPost(HttpServletRequest req,HttpServletResponse res)throws ServletException,IOException{
         req.setCharacterEncoding("UTF-8");
+        boolean adminMode = adminRoute(req);
+        if (adminMode && !isAdminOrderManager(req)) {
+            res.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
+        }
         int id=orderId(req);
+        String orderUrl = req.getContextPath() + (adminMode ? "/admin/order?id=" : "/order?id=") + id;
         OrderService.OrderRow order=authorizedOrder(req,id);
         if(order==null){res.setStatus(404);json(res,"{\"success\":false,\"message\":\"Không tìm thấy đơn hàng.\"}");return;}
         PaymentService.CheckoutInfo info=payments.checkoutInfo(id);
+        if(!"PAYOS".equalsIgnoreCase(order.getPaymentMethod())
+                || !("PENDING_PAYMENT".equals(order.getStatus()) || "PENDING".equals(order.getStatus()))) {
+            res.setStatus(409);
+            json(res,"{\"success\":false,\"message\":\"Đơn không còn ở trạng thái chờ thanh toán PayOS.\"}");
+            return;
+        }
         if(info!=null&&info.orderCode>0)payments.syncByOrderCode(info.orderCode);
         if(payments.isPaidOnline(id)){json(res,"{\"success\":false,\"paid\":true,\"message\":\"Đơn hàng đã thanh toán.\"}");return;}
-        String error=orders.cancelByUser(order.getUserId(),id,"Khách hàng hủy thanh toán PayOS");
+        String error;
+        if (adminMode) {
+            Users admin = (Users) req.getSession().getAttribute("loggedUser");
+            String actor = admin == null ? "Admin" : "Admin: " + admin.getFullName();
+            error = orders.adminUpdateStatus(id,"CANCELLED","Admin hủy thanh toán PayOS",actor);
+        } else {
+            error = orders.cancelByUser(order.getUserId(),id,"Khách hàng hủy thanh toán PayOS");
+        }
         if(error!=null){res.setStatus(409);json(res,"{\"success\":false,\"message\":"+quote(error)+"}");return;}
-        json(res,"{\"success\":true,\"status\":\"CANCELLED\",\"orderUrl\":"+quote(req.getContextPath()+"/order?id="+id)+"}");
+        json(res,"{\"success\":true,\"status\":\"CANCELLED\",\"orderUrl\":"+quote(orderUrl)+"}");
     }
 }

@@ -37,6 +37,10 @@
 </c:otherwise>
 </c:choose>
 
+<c:if test="${requestScope.renderPurchaseModals}">
+    <jsp:include page="/views/khanhnb08894/admin/purchase_modals.jsp"/>
+</c:if>
+
 <!-- Scripts: Bootstrap chỉ nạp 1 lần duy nhất ở đây -->
 <c:if test="${not empty sessionScope.cartToastMessage}">
     <div id="gearZoneCartToastData" data-message="<c:out value='${sessionScope.cartToastMessage}'/>"

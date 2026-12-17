@@ -51,8 +51,10 @@ public class HomeServlet extends HttpServlet {
         }
         Map<Integer, dungntth08581.service.PromotionService.DiscountedPart> promotionPriceByPart = new HashMap<>();
         try {
+            fourSome.model.Users homeUser = (fourSome.model.Users) request.getSession().getAttribute("loggedUser");
+            int homeUserId = homeUser == null ? 0 : homeUser.getUserId();
             for (dungntth08581.service.PromotionService.DiscountedPart discount
-                    : new dungntth08581.service.PromotionService().discountedParts(Integer.MAX_VALUE)) {
+                    : new dungntth08581.service.PromotionService().discountedParts(Integer.MAX_VALUE, homeUserId)) {
                 dungntth08581.service.PromotionService.DiscountedPart current = promotionPriceByPart.get(discount.getPartId());
                 if (current == null || discount.getSalePrice() < current.getSalePrice()) promotionPriceByPart.put(discount.getPartId(), discount);
             }
@@ -142,7 +144,7 @@ public class HomeServlet extends HttpServlet {
         List<dungntth08581.service.PromotionService.CouponRow> coupons = new ArrayList<>();
         java.sql.Date today = new java.sql.Date(System.currentTimeMillis());
         for (dungntth08581.service.PromotionService.CouponRow c : promoSv.listCoupons()) {
-            if (!"ACTIVE".equals(c.getStatus())) continue;
+            if (!"ACTIVE".equals(c.getStatus()) || c.isClaimEnabled() || c.isRewardOnly()) continue;
             if (c.getStartDate() != null && c.getStartDate().after(today)) continue;
             if (c.getEndDate() != null && c.getEndDate().before(today)) continue;
             if (c.getUsageLimit() > 0 && c.getUsedCount() >= c.getUsageLimit()) continue;

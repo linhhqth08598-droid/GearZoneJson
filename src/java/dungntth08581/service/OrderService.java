@@ -46,6 +46,9 @@ public class OrderService {
         private String name;
         private double fee;
         private Integer days;
+        private boolean storePickup;
+
+        public boolean isStorePickup() { return storePickup; }
 
         public int getId() {
             return id;
@@ -68,6 +71,7 @@ public class OrderService {
 
         private int orderId, userId;
         private String orderCode, status, recipient, phone, address, note, cancelReason, trackingCode, customerName;
+        private boolean storePickup;
         private double total, fee, finalAmount, discount;
         private Timestamp createdAt;
         private String couponCode;
@@ -106,6 +110,8 @@ public class OrderService {
         public String getStatus() {
             return status;
         }
+
+        public boolean isStorePickup() { return storePickup; }
 
         public String getRecipient() {
             return recipient;
@@ -329,6 +335,7 @@ public class OrderService {
         try {
             JsonObject order = JsonTableAccess.find(JsonTableAccess.rows("orders"), "order_id", orderId);
             if (order == null || !order.has("status_history") || !order.get("status_history").isJsonArray()) return result;
+            boolean storePickup = isStorePickupOrder(order);
             boolean paidPayOs=false;String paidAt=null;
             for(JsonElement pe:JsonTableAccess.rows("payments")){JsonObject p=pe.getAsJsonObject();if(intOr0(p,"order_id")==orderId&&"PAYOS".equalsIgnoreCase(str(p,"payment_method"))&&"PAID".equalsIgnoreCase(str(p,"payment_status"))){paidPayOs=true;paidAt=str(p,"paid_at");break;}}
             for (JsonElement element : order.getAsJsonArray("status_history")) {
@@ -336,13 +343,21 @@ public class OrderService {
                 JsonObject event = element.getAsJsonObject();
                 String rawEvent=str(event,"event"),rawNote=str(event,"note");
                 if(paidPayOs&&((rawEvent!=null&&(rawEvent.contains("OTP")||rawEvent.contains("chờ thanh toán")))||(rawNote!=null&&(rawNote.contains("giữ hàng")||rawNote.contains("Chờ thanh toán")))))continue;
+                // Pickup orders must not show carrier handoff/delivery events.
+                if (storePickup && rawEvent != null && rawEvent.contains("Đã bàn giao đơn vị vận chuyển")) continue;
                 Map<String, String> row = new HashMap<>();
                 LocalDateTime eventTime = time(str(event, "created_at"));
                 row.put("createdAt", eventTime == null ? "" : eventTime.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm - dd/MM/yyyy")));
                 row.put("createdAtRaw", str(event, "created_at"));
-                row.put("event", vietnameseStatusText(str(event, "event")));
+                String displayEvent = str(event, "event");
+                String displayNote = str(event, "note");
+                if (storePickup && displayEvent != null && displayEvent.contains("Đơn vị vận chuyển báo giao hàng thành công")) {
+                    displayEvent = "Cửa hàng xác nhận đã bàn giao hàng cho khách";
+                    displayNote = "Đơn nhận tại cửa hàng; cửa hàng xác nhận đã bàn giao trực tiếp cho khách.";
+                }
+                row.put("event", vietnameseStatusText(displayEvent));
                 row.put("actor", vietnameseStatusText(str(event, "actor")));
-                row.put("note", vietnameseStatusText(str(event, "note")));
+                row.put("note", vietnameseStatusText(displayNote));
                 result.add(row);
             }
             if(paidPayOs){
@@ -376,6 +391,51 @@ public class OrderService {
     }
 
     // ---------- Đọc ----------
+    /** Nhận diện phương thức khách tự đến lấy hàng tại cửa hàng. */
+    public boolean isStorePickupMethod(int methodId) {
+        if (methodId <= 0) return false;
+        try {
+            for (JsonElement e : JsonTableAccess.rows("shipping_methods")) {
+                if (!e.isJsonObject()) continue;
+                JsonObject method = e.getAsJsonObject();
+                if (intOr0(method, "shipping_method_id") != methodId) continue;
+                String code = str(method, "method_code");
+                String name = str(method, "method_name");
+                return "PICKUP".equalsIgnoreCase(code) || "STORE_PICKUP".equalsIgnoreCase(code)
+                        || (name != null && (name.toLowerCase(Locale.ROOT).contains("nhận tại cửa hàng")
+                        || name.toLowerCase(Locale.ROOT).contains("nhan tai cua hang")));
+            }
+        } catch (Exception ignored) { }
+        return false;
+    }
+
+    /** Resolve fulfillment mode from the explicit order marker, with shipping method fallback for legacy orders. */
+    private boolean isStorePickupOrder(JsonObject order) {
+        if (order == null) return false;
+        String fulfillment = str(order, "fulfillment_type");
+        if ("STORE_PICKUP".equalsIgnoreCase(fulfillment)) return true;
+        if ("DELIVERY".equalsIgnoreCase(fulfillment)) return false;
+        String address = str(order, "shipping_address");
+        if (address != null) {
+            String normalized = address.trim().toLowerCase(Locale.ROOT);
+            if (normalized.contains("nhận tại cửa hàng") || normalized.contains("nhan tai cua hang")) return true;
+        }
+        return isStorePickupMethod(intOr0(order, "shipping_method_id"));
+    }
+
+    /** Only permit pickup during checkout while the method is active. */
+    public boolean isActiveStorePickupMethod(int methodId) {
+        if (!isStorePickupMethod(methodId)) return false;
+        try {
+            for (JsonElement e : JsonTableAccess.rows("shipping_methods")) {
+                JsonObject method = e.getAsJsonObject();
+                if (intOr0(method, "shipping_method_id") == methodId)
+                    return "ACTIVE".equals(str(method, "status"));
+            }
+        } catch (Exception ignored) { }
+        return false;
+    }
+
     public List<ShippingMethod> getShippingMethods() {
         List<ShippingMethod> list = new ArrayList<>();
         try {
@@ -387,9 +447,14 @@ public class OrderService {
                 m.name = str(o, "method_name");
                 m.fee = dbl(o, "base_fee");
                 m.days = intOrNull(o, "estimated_days");
+                m.storePickup = isStorePickupMethod(m.id);
                 list.add(m);
             }
-            list.sort((a, b) -> Double.compare(a.fee, b.fee));
+            // Default to delivery; store pickup remains available as a separate choice.
+            list.sort((a, b) -> {
+                if (a.storePickup != b.storePickup) return a.storePickup ? 1 : -1;
+                return Double.compare(a.fee, b.fee);
+            });
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -402,7 +467,9 @@ public class OrderService {
         java.util.Map<Integer, BigDecimal> fees = new ShippingService().feesForAllMethods(lines);
         for (ShippingMethod m : list) {
             BigDecimal f = fees.get(m.id);
-            if (f != null) {
+            if (m.storePickup) {
+                m.fee = 0d;
+            } else if (f != null) {
                 m.fee = f.doubleValue();
             }
         }
@@ -431,16 +498,18 @@ public class OrderService {
 
     private OrderRow map(JsonObject o, Map<Integer, double[]> stats) {
         OrderRow r = new OrderRow();
+        r.storePickup = isStorePickupOrder(o);
         r.orderId = intOr0(o, "order_id");
         r.userId = intOr0(o, "user_id");
         r.orderCode = str(o, "order_code");
         r.status = str(o, "order_status");
         r.recipient = str(o, "recipient_name");
         r.phone = str(o, "recipient_phone");
-        r.address = fourSome.util.FormatUtil.cleanAddress(str(o, "shipping_address"));
+        r.address = r.storePickup ? "Nhận tại cửa hàng GearZone"
+                : fourSome.util.FormatUtil.cleanAddress(str(o, "shipping_address"));
         r.note = str(o, "note");
         r.cancelReason = str(o, "cancel_reason");
-        r.trackingCode = str(o, "tracking_code");
+        r.trackingCode = r.storePickup ? null : str(o, "tracking_code");
         r.total = dbl(o, "total_amount");
         r.fee = dbl(o, "shipping_fee");
         r.finalAmount = dbl(o, "final_amount");
@@ -671,13 +740,16 @@ public class OrderService {
             int shippingMethodId, String note, String couponCode, String paymentMethod,
             Integer buyNowPartId, Integer buyNowQty, java.util.List<Integer> selectedPartIds,
             boolean applyPromotions, boolean applyCombos) {
+        boolean storePickup = isActiveStorePickupMethod(shippingMethodId);
         if (addr == null || addr.getRecipientName() == null || addr.getRecipientName().trim().isEmpty()
                 || addr.getPhone() == null || addr.getPhone().trim().isEmpty()
-                || addr.getDetailedAddress() == null || addr.getDetailedAddress().trim().isEmpty()) {
+                || (!storePickup && (addr.getDetailedAddress() == null || addr.getDetailedAddress().trim().isEmpty()))) {
             PlaceResult err = new PlaceResult();
-            err.error = "Vui lòng nhập đầy đủ Họ tên, Điện thoại và Địa chỉ nhận hàng!";
+            err.error = storePickup ? "Vui lòng nhập Họ tên và Điện thoại người đến nhận hàng!"
+                    : "Vui lòng nhập đầy đủ Họ tên, Điện thoại và Địa chỉ nhận hàng!";
             return err;
         }
+        if (storePickup) addr.setDetailedAddress("Nhận tại cửa hàng GearZone");
         String gEmail = (session != null) ? (String) session.getAttribute("guestCheckoutEmail") : null;
         String mergedNote = (note == null ? "" : note.trim());
         if (gEmail != null && !gEmail.isEmpty()) {
@@ -720,11 +792,14 @@ public class OrderService {
             List<PromotionService.Item> customGuestItems, boolean isGuest, List<Integer> selectedPartIds,
             boolean applyPromotions, boolean applyCombos) {
         PlaceResult result = new PlaceResult();
+        boolean storePickup = isActiveStorePickupMethod(shippingMethodId);
         if (addr == null || addr.getRecipientName() == null || addr.getPhone() == null
-                || addr.getDetailedAddress() == null || addr.getRecipientName().isBlank()
-                || addr.getPhone().isBlank() || addr.getDetailedAddress().isBlank()) {
-            result.error = "Vui lòng nhập đầy đủ thông tin nhận hàng!"; return result;
+                || addr.getRecipientName().isBlank() || addr.getPhone().isBlank()
+                || (!storePickup && (addr.getDetailedAddress() == null || addr.getDetailedAddress().isBlank()))) {
+            result.error = storePickup ? "Vui lòng nhập Họ tên và Điện thoại người đến nhận hàng!"
+                    : "Vui lòng nhập đầy đủ thông tin nhận hàng!"; return result;
         }
+        if (storePickup) addr.setDetailedAddress("Nhận tại cửa hàng GearZone");
         String method = PaymentService.METHOD_PAYOS.equalsIgnoreCase(paymentMethod)
                 ? PaymentService.METHOD_PAYOS : PaymentService.METHOD_COD;
         if (PaymentService.METHOD_PAYOS.equals(method) && !fourSome.util.PayOSUtil.isConfigured()) {
@@ -764,7 +839,9 @@ public class OrderService {
             if(shippingMethodId>0) {
                 boolean active=false;
                 for(JsonElement e:uow.table("shipping_methods")){JsonObject sm=e.getAsJsonObject();if(intOr0(sm,"shipping_method_id")==shippingMethodId&&"ACTIVE".equals(str(sm,"status"))){active=true;break;}}
-                if(active) fee=new ShippingService().feesForAllMethods(shipLines).getOrDefault(shippingMethodId,BigDecimal.ZERO);
+                if(active) fee = isStorePickupMethod(shippingMethodId)
+                        ? BigDecimal.ZERO
+                        : new ShippingService().feesForAllMethods(shipLines).getOrDefault(shippingMethodId,BigDecimal.ZERO);
                 else shippingMethodId=0;
             }
             PromotionService.Result discount=promotions.calculate(uow,promoItems,fee,isGuest?0:owner,couponCode,applyPromotions,applyCombos);
@@ -779,10 +856,12 @@ public class OrderService {
             LocalDateTime expires=LocalDateTime.now().plusMinutes(hold);
             String status=PaymentService.METHOD_COD.equals(method)?"PENDING_OTP":"PENDING_PAYMENT";
             String code="GZ"+new java.text.SimpleDateFormat("yyMMddHHmmss").format(new java.util.Date())+(100+new Random().nextInt(900));
-            String address=fourSome.util.FormatUtil.joinAddress(addr.getDetailedAddress(),addr.getWard(),addr.getProvince());
+            String address = storePickup ? "Nhận tại cửa hàng GearZone"
+                    : fourSome.util.FormatUtil.joinAddress(addr.getDetailedAddress(),addr.getWard(),addr.getProvince());
             if(address.length()>255)address=address.substring(0,255);
             JsonObject order=new JsonObject();
             order.addProperty("order_code",code);order.addProperty("user_id",owner);
+            order.addProperty("fulfillment_type", storePickup ? "STORE_PICKUP" : "DELIVERY");
             order.addProperty("recipient_name",addr.getRecipientName());order.addProperty("recipient_phone",addr.getPhone());
             order.addProperty("shipping_address",address);putInt(order,"shipping_method_id",shippingMethodId>0?shippingMethodId:null);
             putMoney(order,"shipping_fee",shipping);putMoney(order,"total_amount",subtotal);putMoney(order,"discount_amount",goodsDiscount);
@@ -793,6 +872,7 @@ public class OrderService {
             addOrderEvent(order, "Khách hàng đặt đơn - chờ xác thực OTP", isGuest ? "Khách vãng lai" : userActor(owner),
                     "Đơn được giữ hàng trong " + hold + " phút; trạng thái: " + status);
             int orderId=uow.insert("orders","order_id",order);
+            if (discount.voucherId != null) new VoucherService().markUsed(uow, owner, discount.couponCode, orderId);
             for(int[] line:quantities){
                 int part=line[0],qty=line[1];
                 if(!inventory.reserve(uow,part,qty,orderId)){result.error="Sản phẩm "+names.get(part)+" không đủ tồn kho (cần "+qty+", còn khả dụng "+inventory.getAvailable(uow,part)+").";return result;}
@@ -918,6 +998,7 @@ public class OrderService {
             addOrderEvent(order, "Khách hàng xác nhận đã nhận hàng - hoàn thành đơn", userActor(userId), "Khách xác nhận đã nhận đủ hàng.");
             order.addProperty("received_at",now());
             order.addProperty("completed_at",now());
+            new VoucherService().issueRewards(uow, userId);
             for (JsonElement itemElement : uow.table("order_items")) {
                 JsonObject item = itemElement.getAsJsonObject();
                 if (intOr0(item, "order_id") == orderId)
@@ -988,6 +1069,7 @@ public class OrderService {
                     serialsDAO.confirmReservedSerials(uow,str(item,"serial_number"));
             }
             completedDeferred.get().add(intOr0(order,"order_id"));
+            new VoucherService().issueRewards(uow, intOr0(order,"user_id"));
             completed++;
         }
         return completed;
@@ -1149,6 +1231,7 @@ public class OrderService {
             return cancel(order,trackingOrReason==null||trackingOrReason.isBlank()?"Cửa hàng hủy đơn":trackingOrReason.trim(),actor);
         }
         if("DELIVERY_FAILED".equals(newStatus)){
+            if (order.storePickup) return "Đơn nhận tại cửa hàng không có đơn vị vận chuyển để ghi nhận giao thất bại.";
             if(!"SHIPPING".equals(order.status))return "Chỉ ghi nhận giao thất bại khi đơn đang được vận chuyển.";
             try(JsonUnitOfWork uow=JsonUnitOfWork.begin()){
                 JsonObject failed=uow.find("orders","order_id",orderId);
@@ -1164,7 +1247,13 @@ public class OrderService {
             if(order.userId>0)notifications.notifyOrder(order.userId,orderId,"Đơn hàng "+order.orderCode+" giao không thành công và đang được hoàn về kho.");
             return null;
         }
-        String expected=("PENDING".equals(order.status)||"PENDING_PAYMENT".equals(order.status))?"CONFIRMED":"CONFIRMED".equals(order.status)?"ASSEMBLING":"ASSEMBLING".equals(order.status)?"SHIPPING":"SHIPPING".equals(order.status)?"DELIVERED":null;
+        boolean storePickup = order.storePickup;
+        if (storePickup && ("SHIPPING".equals(newStatus) || "DELIVERY_FAILED".equals(newStatus)))
+            return "Đơn nhận tại cửa hàng không được bàn giao cho đơn vị vận chuyển.";
+        String expected=("PENDING".equals(order.status)||"PENDING_PAYMENT".equals(order.status))?"CONFIRMED"
+                :"CONFIRMED".equals(order.status)?"ASSEMBLING"
+                :"ASSEMBLING".equals(order.status)?(storePickup?"DELIVERED":"SHIPPING")
+                :"SHIPPING".equals(order.status)?"DELIVERED":null;
         if(expected==null||!expected.equals(newStatus))return "Đơn ở trạng thái này không thể chuyển tiếp!";
         if("CONFIRMED".equals(newStatus)&&"PAYOS".equals(order.paymentMethod)&&!"PAID".equals(order.paymentStatus))return "Đơn PayOS chưa thanh toán!";
         try(JsonUnitOfWork uow=JsonUnitOfWork.begin()){
@@ -1181,11 +1270,19 @@ public class OrderService {
             String eventName = "CONFIRMED".equals(newStatus) ? "Cửa hàng xác nhận đơn" :
                     ("ASSEMBLING".equals(newStatus) ? "Admin duyệt đơn - đang chuẩn bị hàng" :
                     ("SHIPPING".equals(newStatus) ? "Đã bàn giao đơn vị vận chuyển" :
-                    ("DELIVERED".equals(newStatus) ? "Đơn vị vận chuyển báo giao hàng thành công" : "Cập nhật trạng thái đơn")));
+                    ("DELIVERED".equals(newStatus) ? (storePickup ? "Cửa hàng xác nhận đã bàn giao hàng cho khách" : "Đơn vị vận chuyển báo giao hàng thành công") : "Cập nhật trạng thái đơn")));
+            if (storePickup && "DELIVERED".equals(newStatus)) {
+                o.add("tracking_code", JsonNull.INSTANCE);
+                o.addProperty("pickup_handed_over_at", now());
+            }
             if("SHIPPING".equals(newStatus)&&trackingOrReason!=null&&!trackingOrReason.isBlank())o.addProperty("tracking_code",trackingOrReason.substring(0,Math.min(100,trackingOrReason.length())));
             if ("SHIPPING".equals(newStatus) && (trackingOrReason == null || trackingOrReason.trim().isEmpty()))
                 return "Bắt buộc nhập mã vận đơn trước khi bàn giao vận chuyển!";
-            addOrderEvent(o, eventName, actor, "SHIPPING".equals(newStatus) ? "Mã vận đơn: " + trackingOrReason : "Trạng thái mới: " + newStatus);
+            String eventNote = "SHIPPING".equals(newStatus) ? "Mã vận đơn: " + trackingOrReason
+                    : (storePickup && "DELIVERED".equals(newStatus)
+                    ? "Cửa hàng đã bàn giao trực tiếp sản phẩm cho khách tại quầy nhận hàng."
+                    : "Trạng thái mới: " + newStatus);
+            addOrderEvent(o, eventName, actor, eventNote);
             uow.commit("Order "+orderId+" status "+newStatus);
         }catch(Exception e){e.printStackTrace();return "Không cập nhật được trạng thái đơn!";}
         // Bảo hành chỉ được phát hành khi khách xác nhận nhận hàng hoặc hệ thống tự hoàn thành sau 5 ngày.
@@ -1195,15 +1292,18 @@ public class OrderService {
         }
         String msg="CONFIRMED".equals(newStatus)?"đã được cửa hàng xác nhận và chuyển sang chuẩn bị hàng."
                 :"SHIPPING".equals(newStatus)?"đã được bàn giao cho đơn vị vận chuyển."
-                :"DELIVERED".equals(newStatus)?"đã được giao thành công. Bạn vui lòng xác nhận nhận hàng để kích hoạt bảo hành."
+                :"DELIVERED".equals(newStatus)?(storePickup
+                    ?"đã được cửa hàng bàn giao trực tiếp tại quầy. Bạn vui lòng xác nhận nhận hàng để kích hoạt bảo hành."
+                    :"đã được giao thành công. Bạn vui lòng xác nhận nhận hàng để kích hoạt bảo hành.")
                 :"DELIVERY_FAILED".equals(newStatus)?"giao hàng không thành công và đang được hoàn về kho.":"đã được cập nhật trạng thái.";
         if(order.userId>0)notifications.notifyOrder(order.userId,orderId,"Đơn hàng "+order.orderCode+" "+msg);
         // Resend có hạn mức gửi/ngày: email vòng đời đơn chỉ gửi ở trạng thái DELIVERED.
         // CONFIRMED và SHIPPING vẫn có thông báo trong website, không gửi email.
         if(order.userId>0 && "DELIVERED".equals(newStatus)) {
             sendOrderEmailAsync(order.userId, order.orderCode, newStatus,
-                    "Đơn hàng " + order.orderCode + " đã được cửa hàng xác nhận giao thành công. "
-                    + "Phiếu bảo hành sẽ được cấp theo serial sản phẩm.");
+                    storePickup
+                    ? "Đơn hàng " + order.orderCode + " đã được cửa hàng bàn giao trực tiếp tại quầy nhận hàng. Phiếu bảo hành sẽ được cấp theo serial sản phẩm."
+                    : "Đơn hàng " + order.orderCode + " đã được cửa hàng xác nhận giao thành công. Phiếu bảo hành sẽ được cấp theo serial sản phẩm.");
         }
         return null;
     }

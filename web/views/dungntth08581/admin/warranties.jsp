@@ -46,7 +46,7 @@
             <div class="card border-0 shadow-sm rounded-4 h-100">
                 <div class="card-body p-3">
                     <h6 class="fw-bold mb-2"><i class="fas fa-calendar-check text-primary me-1"></i>Thiết lập hạn bảo hành theo danh mục</h6>
-                    <form method="POST" action="${pageContext.request.contextPath}/admin/warranty" class="d-flex gap-2 flex-wrap">
+                    <c:if test="${canManageTech}"><form method="POST" action="${pageContext.request.contextPath}/admin/warranty" class="d-flex gap-2 flex-wrap">
                         <input type="hidden" name="action" value="setCategoryPolicy">
                         <input type="hidden" name="statusFilter" value="${status}">
                         <select name="categoryId" class="form-select form-select-sm" style="max-width: 220px;" required>
@@ -57,7 +57,7 @@
                         </select>
                         <input type="number" name="warrantyMonths" class="form-control form-control-sm" style="max-width: 110px;" min="0" max="120" value="24" placeholder="Tháng" required>
                         <button type="submit" class="btn btn-sm btn-primary">Lưu chính sách</button>
-                    </form>
+                    </form></c:if>
                 </div>
             </div>
         </div>
@@ -65,12 +65,12 @@
             <div class="card border-0 shadow-sm rounded-4 h-100">
                 <div class="card-body p-3">
                     <h6 class="fw-bold mb-2"><i class="fas fa-file-circle-plus text-success me-1"></i>Phát hành phiếu bảo hành điện tử theo Đơn hàng</h6>
-                    <form method="POST" action="${pageContext.request.contextPath}/admin/warranty" class="d-flex gap-2">
+                    <c:if test="${canManageTech}"><form method="POST" action="${pageContext.request.contextPath}/admin/warranty" class="d-flex gap-2">
                         <input type="hidden" name="action" value="issueOrder">
                         <input type="hidden" name="statusFilter" value="${status}">
                         <input type="number" name="orderId" class="form-control form-control-sm" style="max-width: 180px;" min="1" placeholder="Nhập Order ID..." required>
                         <button type="submit" class="btn btn-sm btn-success">Phát hành phiếu BH</button>
-                    </form>
+                    </form></c:if>
                 </div>
             </div>
         </div>
@@ -79,7 +79,7 @@
     <div class="card border-0 shadow-sm rounded-4 mb-4">
         <div class="card-body p-3">
             <h6 class="fw-bold mb-2"><i class="fas fa-industry text-primary me-1"></i>Cấu hình tiêu chuẩn & điều kiện bảo hành theo Hãng sản xuất</h6>
-            <form method="POST" action="${pageContext.request.contextPath}/admin/warranty" class="row g-3">
+            <c:if test="${canManageTech}"><form method="POST" action="${pageContext.request.contextPath}/admin/warranty" class="row g-3">
                 <input type="hidden" name="action" value="setBrandPolicy">
                 <input type="hidden" name="statusFilter" value="${status}">
                 <div class="col-md-4">
@@ -102,7 +102,7 @@
                     <textarea name="warrantyExclusions" class="form-control" rows="3" minlength="10" maxlength="2000" required placeholder="Ví dụ: cháy nổ, vào nước, mất tem, móp méo..."></textarea>
                 </div>
                 <div class="col-12 text-end"><button type="submit" class="btn btn-primary">Lưu tiêu chuẩn bảo hành theo hãng</button></div>
-            </form>
+            </form></c:if>
         </div>
     </div>
 
@@ -154,7 +154,7 @@
                             <th class="warranty-part">Linh kiện & Serial</th>
                             <th class="warranty-fault">Mô tả lỗi</th>
                             <th class="warranty-status">Trạng thái</th>
-                            <th class="warranty-actions">Xử lý</th>
+                            <th class="warranty-actions gz-action-column">Xử lý</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -218,14 +218,14 @@
 <div class="col-12"><strong>Trạng thái:</strong> <span class="badge bg-secondary">
 <c:choose><c:when test="${c.status == 'APPROVED'}">Đã duyệt tiếp nhận</c:when><c:when test="${c.status == 'AT_SERVICE_CENTER'}">Đang gửi bảo hành hãng</c:when><c:when test="${c.status == 'REPLACED'}">Đã đổi mới</c:when><c:when test="${c.status == 'REJECTED'}">Từ chối bảo hành</c:when><c:when test="${c.status == 'PENDING'}">Chờ tiếp nhận</c:when><c:when test="${c.status == 'REPAIRED'}">Đã sửa chữa</c:when><c:when test="${c.status == 'COMPLETED'}">Hoàn tất</c:when><c:otherwise><c:out value="${c.status}"/></c:otherwise></c:choose>
 </span></div></div><hr><h6 class="fw-bold">Lịch sử xử lý</h6><div class="border rounded p-3 mb-3"><c:choose><c:when test="${not empty c.logs}"><ol class="mb-0 ps-3"><c:forEach var="log" items="${c.logs}"><li class="mb-2"><strong><c:choose><c:when test="${log.status == 'APPROVED'}">Đã duyệt tiếp nhận</c:when><c:when test="${log.status == 'AT_SERVICE_CENTER'}">Đang gửi bảo hành hãng</c:when><c:when test="${log.status == 'REPLACED'}">Đã đổi mới</c:when><c:when test="${log.status == 'REJECTED'}">Từ chối bảo hành</c:when><c:when test="${log.status == 'PENDING'}">Chờ tiếp nhận</c:when><c:when test="${log.status == 'REPAIRED'}">Đã sửa chữa</c:when><c:when test="${log.status == 'COMPLETED'}">Hoàn tất</c:when><c:otherwise><c:out value="${log.status}"/></c:otherwise></c:choose></strong> · <c:out value="${log.updaterName}"/><div><c:out value="${log.note}"/></div><small class="text-muted"><fmt:formatDate value="${log.createdAt}" pattern="dd/MM/yyyy HH:mm"/></small></li></c:forEach></ol></c:when><c:otherwise><span class="text-muted">Chưa có lịch sử xử lý.</span></c:otherwise></c:choose></div><h6 class="fw-bold">Thao tác xử lý</h6>
-<c:if test="${c.status == 'PENDING'}"><form method="POST" action="${pageContext.request.contextPath}/admin/warranty" class="border rounded p-3"><input type="hidden" name="action" value="inspect"><input type="hidden" name="claimId" value="${c.claimId}"><input type="hidden" name="statusFilter" value="${status}"><div class="row g-3 mb-3">
+<c:if test="${c.status == 'PENDING'}"><c:if test="${canManageTech}"><form method="POST" action="${pageContext.request.contextPath}/admin/warranty" class="border rounded p-3"><input type="hidden" name="action" value="inspect"><input type="hidden" name="claimId" value="${c.claimId}"><input type="hidden" name="statusFilter" value="${status}"><div class="row g-3 mb-3">
 <div class="col-md-6"><label class="form-label fw-semibold">Tình trạng ngoại quan tiếp nhận</label><select name="receivedCondition" class="form-select" required><option value="">-- Chọn tình trạng --</option><option>Nguyên vẹn - Đủ tem</option><option>Trầy xước nhẹ</option><option>Rách/Mất tem niêm phong</option><option>Móp méo/Biến dạng vật lý</option><option>Cháy nổ/Vào nước</option></select></div>
 <div class="col-md-6"><label class="form-label fw-semibold">Phân loại nguyên nhân lỗi</label><select name="faultCause" class="form-select" required><option value="">-- Chọn nguyên nhân --</option><option>Lỗi kỹ thuật từ Nhà sản xuất (Đủ ĐK bảo hành)</option><option>Lỗi từ phía Người sử dụng (Từ chối / Hỗ trợ sửa dịch vụ)</option><option>Lỗi do quá trình vận chuyển của Shop</option></select></div>
 <div class="col-12"><label class="form-label fw-semibold">Lý do từ chối (bắt buộc nếu từ chối)</label><input type="text" name="rejectionReason" class="form-control" placeholder="Nhập lý do cụ thể nếu từ chối"></div>
-</div><div class="d-flex flex-wrap gap-2"><button type="submit" name="eligible" value="true" class="btn btn-primary"><i class="fas fa-check me-1"></i>Duyệt bảo hành</button><button type="submit" name="eligible" value="false" class="btn btn-danger"><i class="fas fa-ban me-1"></i>Từ chối</button></div></form></c:if>
-<c:if test="${c.status == 'APPROVED'}"><form method="POST" action="${pageContext.request.contextPath}/admin/warranty" class="border rounded p-3 mb-2"><input type="hidden" name="action" value="sendCenter"><input type="hidden" name="claimId" value="${c.claimId}"><input type="hidden" name="statusFilter" value="${status}"><label class="form-label fw-semibold">Hình thức xử lý bảo hành</label><div class="input-group"><select name="serviceCenterMode" class="form-select" required><option value="STORE">Bảo hành tại cửa hàng (GearZone)</option><option value="BRAND">Gửi bảo hành Hãng — <c:out value="${c.brandName}"/></option></select><button class="btn btn-info text-white">Xác nhận chuyển</button></div><div class="form-text">Khi gửi hãng, hệ thống tự lấy thương hiệu của linh kiện: <strong><c:out value="${c.brandName}"/></strong>.</div></form></c:if>
+</div><div class="d-flex flex-wrap gap-2"><button type="submit" name="eligible" value="true" class="btn btn-primary"><i class="fas fa-check me-1"></i>Duyệt bảo hành</button><button type="submit" name="eligible" value="false" class="btn btn-danger"><i class="fas fa-ban me-1"></i>Từ chối</button></div></form></c:if></c:if>
+<c:if test="${c.status == 'APPROVED'}"><c:if test="${canManageTech}"><form method="POST" action="${pageContext.request.contextPath}/admin/warranty" class="border rounded p-3 mb-2"><input type="hidden" name="action" value="sendCenter"><input type="hidden" name="claimId" value="${c.claimId}"><input type="hidden" name="statusFilter" value="${status}"><label class="form-label fw-semibold">Hình thức xử lý bảo hành</label><div class="input-group"><select name="serviceCenterMode" class="form-select" required><option value="STORE">Bảo hành tại cửa hàng (GearZone)</option><option value="BRAND">Gửi bảo hành Hãng — <c:out value="${c.brandName}"/></option></select><button class="btn btn-info text-white">Xác nhận chuyển</button></div><div class="form-text">Khi gửi hãng, hệ thống tự lấy thương hiệu của linh kiện: <strong><c:out value="${c.brandName}"/></strong>.</div></form></c:if></c:if>
 <c:if test="${c.status == 'APPROVED' || c.status == 'AT_SERVICE_CENTER'}">
-<form method="POST" action="${pageContext.request.contextPath}/admin/warranty" class="border rounded p-3 mb-2 warranty-resolution-form" data-claim-id="${c.claimId}">
+<c:if test="${canManageTech}"><form method="POST" action="${pageContext.request.contextPath}/admin/warranty" class="border rounded p-3 mb-2 warranty-resolution-form" data-claim-id="${c.claimId}">
     <input type="hidden" name="action" value="resolve"><input type="hidden" name="claimId" value="${c.claimId}"><input type="hidden" name="statusFilter" value="${status}">
     <label class="form-label fw-semibold">Kết quả xử lý</label>
     <div class="row g-2 mb-2">
@@ -239,9 +239,9 @@
         </div>
     </div>
     <div class="input-group"><input type="text" name="resolutionNote" class="form-control" placeholder="Ghi chú kết quả..." required><button class="btn btn-warning">Lưu kết quả</button></div>
-</form>
+</form></c:if>
 </c:if>
-<c:if test="${c.status == 'REPAIRED' || c.status == 'REPLACED'}"><form method="POST" action="${pageContext.request.contextPath}/admin/warranty" class="border rounded p-3 w-100"><input type="hidden" name="action" value="complete"><input type="hidden" name="claimId" value="${c.claimId}"><input type="hidden" name="statusFilter" value="${status}"><label class="form-label">Ghi chú bàn giao</label><div class="input-group"><input type="text" name="finalNote" class="form-control"><button class="btn btn-success">Hoàn tất & bàn giao</button></div></form></c:if>
+<c:if test="${c.status == 'REPAIRED' || c.status == 'REPLACED'}"><c:if test="${canManageTech}"><form method="POST" action="${pageContext.request.contextPath}/admin/warranty" class="border rounded p-3 w-100"><input type="hidden" name="action" value="complete"><input type="hidden" name="claimId" value="${c.claimId}"><input type="hidden" name="statusFilter" value="${status}"><label class="form-label">Ghi chú bàn giao</label><div class="input-group"><input type="text" name="finalNote" class="form-control"><button class="btn btn-success">Hoàn tất & bàn giao</button></div></form></c:if></c:if>
 <c:if test="${c.status == 'COMPLETED' || c.status == 'REJECTED'}"><div class="alert alert-light mb-0">Yêu cầu đã kết thúc, hiện không còn thao tác xử lý.</div></c:if>
 </div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button></div></div></div></div>
 </c:forEach>

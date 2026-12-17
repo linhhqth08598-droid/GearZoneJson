@@ -22,9 +22,9 @@
             </li>
         </ul>
     </div>
-    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
+    <c:if test="${canManageCatalog}"><button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
         <i class="fas fa-plus me-1"></i> Thêm danh mục
-    </button>
+    </button></c:if>
 </div>
 
 <!-- Thông báo -->
@@ -55,7 +55,7 @@
                         <th>Mô tả</th>
                         <th>Bắt buộc</th>
                         <th>Trạng thái</th>
-                        <th class="text-center">Thao tác</th>
+                        <c:if test="${canManageCatalog}"><th class="text-center gz-action-column">Thao tác</th></c:if>
                     </tr>
                 </thead>
                 <tbody>
@@ -77,20 +77,20 @@
                                     <c:otherwise><span class="badge bg-danger">Đã ẩn</span></c:otherwise>
                                 </c:choose>
                             </td>
-                            <td class="text-center">
+                            <c:if test="${canManageCatalog}"><td class="text-center">
                                 <div class="d-flex justify-content-center align-items-center gap-2">
-                                    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editCategoryModal-${cat.categoryId}">
+                                    <c:if test="${canManageCatalog}"><button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editCategoryModal-${cat.categoryId}">
                                         <i class="fas fa-edit"></i> Sửa
-                                    </button>
-                                    <form action="${pageContext.request.contextPath}/admin/catalog" method="POST" class="m-0">
+                                    </button></c:if>
+                                    <c:if test="${canManageCatalog}"><form action="${pageContext.request.contextPath}/admin/catalog" method="POST" class="m-0">
                                         <input type="hidden" name="action" value="deleteCategory">
                                         <input type="hidden" name="categoryId" value="${cat.categoryId}">
                                         <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Bạn có chắc muốn ẩn danh mục này?');">
                                             <i class="fas fa-eye-slash"></i> Ẩn
                                         </button>
-                                    </form>
+                                    </form></c:if>
                                 </div>
-                            </td>
+                            </td></c:if>
                         </tr>
 
                         <!-- Modal Sửa Category - ĐÃ ĐƯỢC ĐƯA RA NGOÀI THẺ TR -->
@@ -103,17 +103,17 @@
 </div>
 
 <!-- Modal Thêm mới Category -->
-<div class="modal fade" id="addCategoryModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg rounded-4">
-            <form action="${pageContext.request.contextPath}/admin/catalog" method="POST">
+<c:if test="${canManageCatalog}"><div class="modal fade" id="addCategoryModal" tabindex="-1" aria-hidden="true">
+    <c:if test="${canManageCatalog}"><div class="modal-dialog modal-dialog-centered">
+        <c:if test="${canManageCatalog}"><div class="modal-content border-0 shadow-lg rounded-4">
+            <c:if test="${canManageCatalog}"><form action="${pageContext.request.contextPath}/admin/catalog" method="POST">
                 <input type="hidden" name="action" value="saveCategory">
                 <input type="hidden" name="categoryId" value="0">
-                <div class="modal-header bg-white border-bottom border-primary border-3 rounded-top-4 py-3">
+                <c:if test="${canManageCatalog}"><div class="modal-header bg-white border-bottom border-primary border-3 rounded-top-4 py-3">
                     <h5 class="modal-title fw-bold text-primary"><i class="fas fa-plus-circle me-2"></i>Thêm Danh mục mới</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body p-4">
+                </div></c:if>
+                <c:if test="${canManageCatalog}"><div class="modal-body p-4">
                     <div class="mb-4">
                         <label class="form-label fw-semibold text-dark">Mã danh mục</label>
                         <div class="input-group">
@@ -138,30 +138,30 @@
                             Bắt buộc phải có khi Build PC
                         </label>
                     </div>
-                </div>
-                <div class="modal-footer border-0 bg-light rounded-bottom-4 py-3">
+                </div></c:if>
+                <c:if test="${canManageCatalog}"><div class="modal-footer border-0 bg-light rounded-bottom-4 py-3">
                     <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">Hủy</button>
                     <button type="submit" class="btn btn-primary px-4"><i class="fas fa-plus me-1"></i> Thêm mới</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
+                </div></c:if>
+            </form></c:if>
+        </div></c:if>
+    </div></c:if>
+</div></c:if>
 
 
 <!-- Các modal đặt ngoài bảng (đặt trong <tbody> là HTML sai cấu trúc) -->
 <c:forEach var="cat" items="${categories}">
-<div class="modal fade" id="editCategoryModal-${cat.categoryId}" tabindex="-1" aria-hidden="true">
-                            <div class="modal-dialog modal-dialog-centered">
-                                <div class="modal-content border-0 shadow-lg rounded-4">
-                                    <form action="${pageContext.request.contextPath}/admin/catalog" method="POST">
+<c:if test="${canManageCatalog}"><div class="modal fade" id="editCategoryModal-${cat.categoryId}" tabindex="-1" aria-hidden="true">
+                            <c:if test="${canManageCatalog}"><div class="modal-dialog modal-dialog-centered">
+                                <c:if test="${canManageCatalog}"><div class="modal-content border-0 shadow-lg rounded-4">
+                                    <c:if test="${canManageCatalog}"><form action="${pageContext.request.contextPath}/admin/catalog" method="POST">
                                         <input type="hidden" name="action" value="saveCategory">
                                         <input type="hidden" name="categoryId" value="${cat.categoryId}">
-                                        <div class="modal-header bg-white border-bottom border-primary border-3 rounded-top-4 py-3">
+                                        <c:if test="${canManageCatalog}"><div class="modal-header bg-white border-bottom border-primary border-3 rounded-top-4 py-3">
                                             <h5 class="modal-title fw-bold text-primary"><i class="fas fa-edit me-2"></i>Sửa Danh mục #${cat.categoryId}</h5>
                                             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                        </div>
-                                        <div class="modal-body p-4">
+                                        </div></c:if>
+                                        <c:if test="${canManageCatalog}"><div class="modal-body p-4">
                                             <div class="mb-4">
                                                 <label class="form-label fw-semibold text-dark">Mã danh mục</label>
                                                 <div class="input-group">
@@ -186,15 +186,15 @@
                                                     Bắt buộc phải có khi Build PC
                                                 </label>
                                             </div>
-                                        </div>
-                                        <div class="modal-footer border-0 bg-light rounded-bottom-4 py-3">
+                                        </div></c:if>
+                                        <c:if test="${canManageCatalog}"><div class="modal-footer border-0 bg-light rounded-bottom-4 py-3">
                                             <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">Hủy</button>
                                             <button type="submit" class="btn btn-primary px-4"><i class="fas fa-save me-1"></i> Lưu thay đổi</button>
-                                        </div>
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
+                                        </div></c:if>
+                                    </form></c:if>
+                                </div></c:if>
+                            </div></c:if>
+                        </div></c:if>
 </c:forEach>
 
 <jsp:include page="/views/components/footer.jsp" />

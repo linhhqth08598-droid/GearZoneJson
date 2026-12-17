@@ -67,34 +67,24 @@ public class AdminSupplierServlet extends HttpServlet {
         request.setCharacterEncoding("UTF-8");
 
         HttpSession session = request.getSession();
+        boolean jsonRequest = "XMLHttpRequest".equalsIgnoreCase(request.getHeader("X-Requested-With"))
+                || (request.getHeader("Accept") != null && request.getHeader("Accept").toLowerCase(java.util.Locale.ROOT).contains("application/json"));
 
         String action = request.getParameter("action");
 
         try {
 
             if ("save".equals(action)) {
-
-                Suppliers s = readSupplier(request);
-
-                if (isBlank(s.getSupplierName())
-                        || isBlank(s.getPhone())) {
-
-                    session.setAttribute("error",
-                            "Vui lòng nhập tên và số điện thoại!");
-
-                } else {
-
-                    s.setStatus("ACTIVE");
-
-                    if (supplierDAO.insertSupplier(s)) {
-                        session.setAttribute("message",
-                                "Thêm nhà cung cấp thành công!");
-                    } else {
-                        session.setAttribute("error",
-                                "Không thể thêm nhà cung cấp!");
-                    }
+                Suppliers supplier = readSupplier(request);
+                if (isBlank(supplier.getSupplierName()) || isBlank(supplier.getPhone())) throw new IllegalArgumentException("Vui lòng nhập tên và số điện thoại!");
+                supplier.setStatus("ACTIVE");
+                if (!supplierDAO.insertSupplier(supplier)) throw new IllegalStateException("Không thể thêm nhà cung cấp!");
+                if (jsonRequest) {
+                    response.setStatus(HttpServletResponse.SC_CREATED);
+                    writeJson(response, true, "Thêm nhà cung cấp thành công!", supplier, null);
+                    return;
                 }
-
+                session.setAttribute("message", "Thêm nhà cung cấp thành công!");
             } else if ("update".equals(action)) {
 
                 String id = request.getParameter("supplierId");
@@ -167,11 +157,14 @@ public class AdminSupplierServlet extends HttpServlet {
             }
 
         } catch (Exception e) {
-
             log("Lỗi xử lý nhà cung cấp", e);
-
-            session.setAttribute("error",
-                    "Có lỗi xảy ra khi xử lý dữ liệu!");
+            String errorMessage = e instanceof IllegalArgumentException ? e.getMessage() : "Có lỗi xảy ra khi xử lý dữ liệu nhà cung cấp!";
+            if (jsonRequest && "save".equals(action)) {
+                response.setStatus(e instanceof IllegalArgumentException ? HttpServletResponse.SC_BAD_REQUEST : HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                writeJson(response, false, errorMessage, null, errorMessage);
+                return;
+            }
+            session.setAttribute("error", errorMessage);
         }
 
         response.sendRedirect(
@@ -179,6 +172,22 @@ public class AdminSupplierServlet extends HttpServlet {
     }
 
     // Đọc dữ liệu từ form
+    private void writeJson(HttpServletResponse response, boolean success, String message, Suppliers supplier, String error) throws IOException {
+        response.setCharacterEncoding("UTF-8");
+        response.setContentType("application/json;charset=UTF-8");
+        com.google.gson.JsonObject payload = new com.google.gson.JsonObject();
+        payload.addProperty("success", success);
+        payload.addProperty("message", message);
+        if (supplier != null) {
+            com.google.gson.JsonObject item = new com.google.gson.JsonObject();
+            item.addProperty("id", supplier.getSupplierId());
+            item.addProperty("name", supplier.getSupplierName());
+            payload.add("supplier", item);
+        }
+        if (error != null) payload.addProperty("error", error);
+        response.getWriter().write(payload.toString());
+    }
+
     private Suppliers readSupplier(HttpServletRequest request) {
 
         Suppliers s = new Suppliers();

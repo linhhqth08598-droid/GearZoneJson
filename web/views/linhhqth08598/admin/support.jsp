@@ -45,7 +45,7 @@
                         <th>Loại</th>
                         <th>Trạng thái</th>
                         <th>Ngày gửi</th>
-                        <th class="text-center">Thao tác</th>
+                        <th class="text-center gz-action-column">Thao tác</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -87,7 +87,7 @@
 <div class="card shadow-sm border-0 rounded-4 mt-4">
     <div class="card-body p-4">
         <h5 class="fw-bold mb-3"><i class="fas fa-address-book text-primary me-2"></i>Cấu hình thông tin liên hệ</h5>
-        <form action="${pageContext.request.contextPath}/admin/support" method="post">
+        <c:if test="${canManageSupport}"><form action="${pageContext.request.contextPath}/admin/support" method="post">
             <input type="hidden" name="action" value="updateContactInfo">
             <div class="row g-3">
                 <div class="col-md-6">
@@ -183,7 +183,7 @@
                     <i class="fas fa-save me-1"></i>Lưu thông tin liên hệ
                 </button>
             </div>
-        </form>
+        </form></c:if>
     </div>
 </div>
 </div>
@@ -251,7 +251,7 @@
 <div class="modal fade" id="ticketModal-${t.ticketId}" tabindex="-1" aria-hidden="true">
                             <div class="modal-dialog modal-lg modal-dialog-centered">
                                 <div class="modal-content border-0 shadow-lg rounded-4">
-                                    <form action="${pageContext.request.contextPath}/admin/support" method="POST">
+                                    <c:if test="${canManageSupport}"><form action="${pageContext.request.contextPath}/admin/support" method="POST">
                                         <div class="modal-header bg-white border-bottom border-primary border-3 rounded-top-4 py-3">
                                             <h5 class="modal-title fw-bold text-primary"><i class="fas fa-ticket-alt me-2"></i>Chi tiết Ticket: #${t.ticketCode}</h5>
                                             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -322,7 +322,7 @@
                                             <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">Hủy</button>
                                             <button type="submit" class="btn btn-primary px-4"><i class="fas fa-save me-1"></i> Lưu thay đổi</button>
                                         </div>
-                                    </form>
+                                    </form></c:if>
                                 </div>
                             </div>
                         </div>

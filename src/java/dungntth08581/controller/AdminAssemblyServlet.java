@@ -120,6 +120,7 @@ public class AdminAssemblyServlet extends HttpServlet {
             else if ("removePhoto".equals(action)) err = service.removePhoto(id, Integer.parseInt(request.getParameter("photoId")));
             else if ("complete".equals(action)) err = service.complete(id);
             else if ("handOver".equals(action)) err = service.handOver(id);
+            else if (action == null || action.isBlank()) err = "Thao tác lắp ráp không hợp lệ.";
             else err = service.adminAction(id, action, request.getParameter("when"), request.getParameter("reason"));
             if (err == null && admin != null) audit.logAction(admin.getUserId(), "ASSEMBLY_" + action.toUpperCase(), "assembly_orders", id, "Lắp ráp #" + id + ": " + action);
         } catch (NumberFormatException e) { err = "Dữ liệu không hợp lệ!"; }

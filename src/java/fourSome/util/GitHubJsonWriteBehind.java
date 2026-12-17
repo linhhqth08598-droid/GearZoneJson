@@ -49,6 +49,7 @@ public final class GitHubJsonWriteBehind {
     private GitHubJsonWriteBehind() {}
 
     public static void start(GitHubJsonStore githubStore) throws IOException {
+        if (GitHubConfig.isLocalQaEnabled()) return;
         synchronized (LOCK) {
             if (worker != null) return;
             store = githubStore;
@@ -69,6 +70,7 @@ public final class GitHubJsonWriteBehind {
 
     static void enqueue(GitHubJsonStore githubStore, Map<String, JsonArray> arrays,
             String commitMessage) throws IOException {
+        if (GitHubConfig.isLocalQaEnabled()) throw new IOException("GitHub write-behind is disabled in LOCAL_QA.");
         if (arrays == null || arrays.isEmpty()) return;
         synchronized (LOCK) {
             if (store == null) {

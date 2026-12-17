@@ -6,9 +6,9 @@
 
 <div class="gz-admin-head d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
     <h1 class="gz-admin-title h2"><i class="fas fa-project-diagram me-2"></i>Quy tắc Tương thích</h1>
-    <button type="button" class="btn btn-success" id="btnAddRule" data-bs-toggle="modal" data-bs-target="#ruleModal">
+    <c:if test="${canManageCompatibility}"><button type="button" class="btn btn-success" id="btnAddRule" data-bs-toggle="modal" data-bs-target="#ruleModal">
         <i class="fas fa-plus me-1"></i> <span id="btnAddRuleText">Thêm điều kiện</span>
-    </button>
+    </button></c:if>
 </div>
 
 <c:if test="${not empty sessionScope.message}">
@@ -37,9 +37,9 @@
                             <th class="c-name">Tên quy tắc</th>
                             <th>${group == 'REQUIREMENT' ? 'Điều kiện khớp chuẩn' : 'Điều kiện xung đột'}</th>
                             <th class="c-scope">Phạm vi áp dụng</th>
-                            <c:if test="${group == 'CONFLICT'}"><th class="c-sev">Mức độ xử lý</th><th>Thông báo khi vi phạm</th></c:if>
+                            <c:if test="${group == 'CONFLICT'}"><th class="c-sev gz-action-column">Mức độ xử lý</th><th>Thông báo khi vi phạm</th></c:if>
                             <th class="c-status">Trạng thái</th>
-                            <th class="c-act text-center">Thao tác</th>
+                            <th class="c-act text-center gz-action-column">Thao tác</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -58,7 +58,7 @@
                                     <td class="text-center">
                                         <div class="d-flex justify-content-center gap-1 flex-wrap">
                                                                                         <button type="button" class="btn btn-sm btn-outline-secondary btn-view-rule" data-id="${r.ruleId}" data-name="<c:out value='${r.ruleName}'/>" data-type="<c:out value='${r.checkType}'/>" data-group="${r.ruleType}" data-primary="${r.primaryCategoryId}" data-target="${r.targetCategoryId}" data-message="<c:out value='${r.errorMessage}'/>" data-severity="${r.severity}" data-status="${r.status}" data-matrix="<c:out value='${r.matrixJson}'/>"><i class="fas fa-eye"></i> Xem</button>
-                                            <button type="button" class="btn btn-sm btn-outline-primary btn-edit-rule"
+                                            <c:if test="${canManageCompatibility}"><button type="button" class="btn btn-sm btn-outline-primary btn-edit-rule"
                                                     data-bs-toggle="modal" data-bs-target="#ruleModal"
                                                     data-id="${r.ruleId}" data-name="<c:out value='${r.ruleName}'/>"
                                                     data-primary="${r.primaryCategoryId}" data-target="${r.targetCategoryId}"
@@ -66,8 +66,8 @@
                                                     data-message="<c:out value='${r.errorMessage}'/>"
                                                     data-severity="${r.severity}" data-matrix="<c:out value='${r.matrixJson}'/>">
                                                 <i class="fas fa-edit"></i> Sửa
-                                            </button>
-                                            <form action="${pageContext.request.contextPath}/admin/compatibility" method="POST" class="m-0">
+                                            </button></c:if>
+                                            <c:if test="${canManageCompatibility}"><form action="${pageContext.request.contextPath}/admin/compatibility" method="POST" class="m-0">
                                                 <input type="hidden" name="ruleId" value="${r.ruleId}">
                                                 <c:choose>
                                                     <c:when test="${r.status == 'ACTIVE'}">
@@ -79,7 +79,7 @@
                                                         <button type="submit" class="btn btn-sm btn-outline-success"><i class="fas fa-eye"></i> Hiện</button>
                                                     </c:otherwise>
                                                 </c:choose>
-                                            </form>
+                                            </form></c:if>
                                         </div>
                                     </td>
                                 </tr>
@@ -116,10 +116,10 @@
         </div>
     </div>
 </div>
-<div class="modal fade" id="ruleModal" tabindex="-1" aria-hidden="true">
+<c:if test="${canManageCompatibility}"><div class="modal fade" id="ruleModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
         <div class="modal-content border-0 shadow-lg rounded-4">
-            <form id="ruleForm" action="${pageContext.request.contextPath}/admin/compatibility" method="POST" accept-charset="UTF-8" class="d-flex flex-column overflow-hidden">
+            <c:if test="${canManageCompatibility}"><form id="ruleForm" action="${pageContext.request.contextPath}/admin/compatibility" method="POST" accept-charset="UTF-8" class="d-flex flex-column overflow-hidden">
                 <input type="hidden" name="action" id="ruleAction" value="save">
                 <input type="hidden" name="ruleId" id="ruleId">
                 <input type="hidden" name="matrixJson" id="ruleMatrix">
@@ -192,10 +192,10 @@
                     <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">Hủy</button>
                     <button type="submit" class="btn btn-primary px-4" id="ruleSubmit">Lưu quy tắc</button>
                 </div>
-            </form>
+            </form></c:if>
         </div>
     </div>
-</div>
+</div></c:if>
 
 <style>
 .gz-compat-tabs{gap:6px;flex-wrap:wrap}

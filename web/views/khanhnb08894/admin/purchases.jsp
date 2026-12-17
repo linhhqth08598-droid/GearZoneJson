@@ -12,9 +12,9 @@
         <a href="${pageContext.request.contextPath}/admin/supplier-returns" class="btn btn-outline-danger me-2">
             <i class="fas fa-undo me-1"></i> Quản lý Trả Hàng
         </a>
-        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addPoModal">
+        <c:if test="${canManageInventory}"><button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addPoModal">
             <i class="fas fa-plus me-1"></i> Tạo Đơn Nhập
-        </button>
+        </button></c:if>
     </div>
 </div>
 
@@ -32,6 +32,8 @@
     </div>
     <c:remove var="error" scope="session"/>
 </c:if>
+
+<div id="quickSupplierPageFeedback" class="alert alert-success alert-dismissible fade show d-none" role="status" aria-live="polite"><i class="fas fa-check-circle me-1"></i><span id="quickSupplierPageFeedbackText"></span><button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
 
 <!-- Quy trình nhập hàng -->
 <div class="alert alert-info py-2 small">
@@ -84,7 +86,7 @@
                         <th>Ngày tạo</th>
                         <th>Dự kiến giao</th>
                         <th>Trạng thái</th>
-                        <th class="text-center">Thao tác</th>
+                        <th class="text-center gz-action-column">Thao tác</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -121,13 +123,13 @@
                                         <i class="fas fa-eye"></i>
                                     </a>
                                     <c:if test="${po.status != 'RECEIVED' && po.status != 'CANCELLED'}">
-                                        <button type="button" class="btn btn-sm btn-outline-primary btn-edit-po"
+                                        <c:if test="${canManageInventory}"><button type="button" class="btn btn-sm btn-outline-primary btn-edit-po"
                                                 data-bs-toggle="modal" data-bs-target="#editStatusModal"
                                                 data-id="${po.poId}"
                                                 data-code="<c:out value='${po.poCode}'/>"
                                                 data-status="${po.status}">
                                             <i class="fas fa-edit"></i> Trạng thái
-                                        </button>
+                                        </button></c:if>
                                     </c:if>
                                 </div>
                             </td>
@@ -194,81 +196,7 @@
     </c:forEach>
 </datalist>
 
-<!-- Modal Tạo đơn nhập (kèm chi tiết) -->
-<div class="modal fade" id="addPoModal" tabindex="-1">
-    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 shadow-lg rounded-4">
-            <form action="${pageContext.request.contextPath}/admin/purchases" method="POST" id="addPoForm" novalidate>
-                <input type="hidden" name="action" value="save">
-                <div class="modal-header bg-white border-bottom border-primary border-3 py-3">
-                    <h5 class="modal-title fw-bold text-primary"><i class="fas fa-plus-circle me-2"></i>Tạo Đơn Nhập Hàng</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body p-4">
-                    <div id="poFormError" class="alert alert-danger py-2 d-none"></div>
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-4">
-                            <label class="form-label fw-semibold">Mã đơn (PO)</label>
-                            <input type="text" name="poCode" class="form-control" maxlength="50"
-                                   value="<c:out value='${suggestedPoCode}'/>" placeholder="Để trống = tự sinh mã">
-                            <div class="form-text">Hệ thống gợi ý sẵn mã theo ngày, có thể sửa.</div>
-                        </div>
-                        <div class="col-md-5">
-                            <label class="form-label fw-semibold">Nhà cung cấp *</label>
-                            <select name="supplierId" id="poSupplier" class="form-select" required>
-                                <option value="">-- Chọn Nhà Cung Cấp --</option>
-                                <c:forEach var="sup" items="${suppliers}">
-                                    <c:if test="${sup.status == 'ACTIVE'}">
-                                        <option value="${sup.supplierId}"><c:out value="${sup.supplierName}"/></option>
-                                    </c:if>
-                                </c:forEach>
-                            </select>
-                            <div class="form-text">
-                                Chưa có nhà cung cấp? <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-bs-target="#quickSupplierModal" onclick="event.preventDefault(); event.stopPropagation(); bootstrap.Modal.getOrCreateInstance(document.getElementById('quickSupplierModal')).show();"><i class="fas fa-plus-circle"></i> Thêm nhanh nhà cung cấp</button>
-                            </div>
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label fw-semibold">Dự kiến giao (ETA) <span class="text-danger">*</span></label>
-                            <input type="date" name="expectedDeliveryDate" id="poExpectedDeliveryDate" class="form-control" required>
-                        </div>
-                    </div>
-
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <h6 class="fw-bold mb-0"><i class="fas fa-boxes me-1 text-primary"></i>Linh kiện cần nhập *</h6>
-                        <button type="button" class="btn btn-sm btn-outline-primary" id="btnAddLine"><i class="fas fa-plus me-1"></i>Thêm dòng</button>
-                    </div>
-                    <div class="table-responsive">
-                        <table class="table table-bordered align-middle mb-2">
-                            <thead class="table-light">
-                                <tr>
-                                    <th style="width:42%">Linh kiện (gõ SKU hoặc tên để tìm)</th>
-                                    <th style="width:14%">Số lượng</th>
-                                    <th style="width:20%">Đơn giá nhập (₫)</th>
-                                    <th style="width:18%" class="text-end">Thành tiền</th>
-                                    <th style="width:6%" class="text-center">Thao tác</th>
-                                </tr>
-                            </thead>
-                            <tbody id="poLines"></tbody>
-                            <tfoot>
-                                <tr>
-                                    <td colspan="3" class="text-end fw-bold">Tổng cộng</td>
-                                    <td class="text-end fw-bold text-danger" id="poTotal">0 ₫</td>
-                                    <td></td>
-                                </tr>
-                            </tfoot>
-                        </table>
-                    </div>
-                    <div class="form-text">Mỗi linh kiện chỉ chọn 1 dòng. Có thể thêm / sửa dòng sau ở trang chi tiết đơn.</div>
-                </div>
-                <div class="modal-footer border-0 bg-light py-3">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
-                    <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Lưu Đơn</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
+<!-- Template dòng linh kiện; các modal được render ở cuối body qua footer.jsp. -->
 <template id="lineTpl">
     <tr>
         <td>
@@ -282,43 +210,11 @@
     </tr>
 </template>
 
-<div class="modal fade" id="quickSupplierModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0 shadow-lg rounded-4"><form action="${pageContext.request.contextPath}/admin/suppliers" method="POST" target="_blank"><input type="hidden" name="action" value="save"><div class="modal-header"><h5 class="modal-title fw-bold">Thêm nhanh nhà cung cấp</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="mb-3"><label class="form-label fw-semibold">Tên nhà cung cấp *</label><input type="text" name="supplierName" class="form-control" maxlength="200" required></div><div class="mb-3"><label class="form-label fw-semibold">Người liên hệ</label><input type="text" name="contactName" class="form-control" maxlength="150"></div><div class="row g-2"><div class="col-md-6"><label class="form-label fw-semibold">Số điện thoại *</label><input type="text" name="phone" class="form-control" maxlength="30" required></div><div class="col-md-6"><label class="form-label fw-semibold">Email</label><input type="email" name="email" class="form-control" maxlength="150"></div></div><div class="mt-3"><label class="form-label fw-semibold">Địa chỉ</label><textarea name="address" class="form-control" rows="2" maxlength="500"></textarea></div><div class="form-text mt-2">Biểu mẫu dùng cùng các trường với trang quản lý nhà cung cấp. Sau khi lưu, danh sách nhà cung cấp sẽ mở ở tab riêng.</div></div><div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Lưu nhà cung cấp</button></div></form></div></div></div>
-<!-- Modal Cập nhật trạng thái -->
-<div class="modal fade" id="editStatusModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg rounded-4">
-            <form action="${pageContext.request.contextPath}/admin/purchases" method="POST">
-                <input type="hidden" name="action" value="updateStatus">
-                <input type="hidden" name="poId" id="editPoId">
-                <div class="modal-header bg-white border-bottom border-primary border-3 py-3">
-                    <h5 class="modal-title fw-bold text-primary"><i class="fas fa-edit me-2"></i>Cập nhật Trạng Thái Đơn</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body p-4">
-                    <p class="mb-3">Mã đơn: <strong id="displayPoCode" class="text-danger"></strong></p>
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">Trạng thái mới</label>
-                        <select name="status" id="editPoStatus" class="form-select">
-                            <option value="CONFIRMED">Đã chốt</option>
-                            <option value="RECEIVED">Đã nhập kho</option>
-                            <option value="CANCELLED">Đã hủy</option>
-                        </select>
-                        <div class="form-text" id="statusHint"></div>
-                    </div>
-                </div>
-                <div class="modal-footer border-0 bg-light py-3">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
-                    <button type="submit" class="btn btn-primary">Cập nhật</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         /* ---------- Cập nhật trạng thái: chỉ cho chọn bước kế tiếp hợp lệ ---------- */
         var NEXT = {PENDING: ['CONFIRMED', 'CANCELLED'], CONFIRMED: ['RECEIVED', 'CANCELLED']};
+        var STATUS_LABEL = {PENDING: 'Chờ xác nhận', CONFIRMED: 'Đã chốt', RECEIVED: 'Đã nhập kho', CANCELLED: 'Đã hủy'};
         var HINT = {
             CONFIRMED: 'Chốt đơn sau khi đã xác nhận với nhà cung cấp. Sau bước này mới nhận hàng / nhập Serial được.',
             RECEIVED: 'Hàng đạt chuẩn (đặt nhập − thiếu − giao sai − hỏng) sẽ được CỘNG VÀO TỒN KHO. Không đổi lại được.',
@@ -333,6 +229,7 @@
                 var d = btn.dataset;
                 document.getElementById('editPoId').value = d.id;
                 document.getElementById('displayPoCode').innerText = d.code;
+                document.getElementById('displayPoCurrentStatus').textContent = STATUS_LABEL[d.status] || d.status || 'Không xác định';
                 var allowed = NEXT[d.status] || [];
                 var first = null;
                 Array.prototype.forEach.call(sel.options, function (o) {
@@ -421,9 +318,41 @@
     });
 </script>
 <script>
+document.addEventListener('DOMContentLoaded', function () {
 (function () {
     var q = document.getElementById('quickSupplierModal'), p = document.getElementById('addPoModal');
     if (!q || !p) return;
+    var quickForm = document.getElementById('quickSupplierForm');
+    var supplierSelect = document.getElementById('poSupplier');
+    var pageFeedback = document.getElementById('quickSupplierPageFeedback');
+    var pageFeedbackText = document.getElementById('quickSupplierPageFeedbackText');
+    var quickFeedback = document.getElementById('quickSupplierFeedback');
+    if (quickForm && supplierSelect) {
+        quickForm.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            if (!quickForm.reportValidity()) return;
+            var submitButton = quickForm.querySelector('button[type="submit"]');
+            var originalButtonHtml = submitButton ? submitButton.innerHTML : '';
+            if (submitButton) { submitButton.disabled = true; submitButton.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>\u0110ang l\u01B0u...'; }
+            if (quickFeedback) { quickFeedback.className = 'alert alert-danger py-2 d-none'; quickFeedback.textContent = ''; }
+            try {
+                var response = await fetch(quickForm.getAttribute('action'), {method:'POST', body:new URLSearchParams(new FormData(quickForm)), headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'}, credentials:'same-origin'});
+                var result = await response.json();
+                if (!response.ok || !result.success || !result.supplier) throw new Error(result.message || 'Kh\u00F4ng th\u1EC3 l\u01B0u nh\u00E0 cung c\u1EA5p.');
+                var supplierId = String(result.supplier.id), supplierName = String(result.supplier.name);
+                var option = Array.prototype.find.call(supplierSelect.options, function (item) { return item.value === supplierId; });
+                if (!option) { option = new Option(supplierName, supplierId, true, true); supplierSelect.add(option); } else { option.text = supplierName; option.selected = true; }
+                supplierSelect.value = supplierId;
+                supplierSelect.dispatchEvent(new Event('change', {bubbles:true}));
+                quickForm.reset();
+                if (window.bootstrap && bootstrap.Modal) bootstrap.Modal.getOrCreateInstance(q).hide();
+                if (pageFeedback && pageFeedbackText) { pageFeedbackText.textContent = result.message || ('\u0110\u00E3 th\u00EAm nh\u00E0 cung c\u1EA5p ' + supplierName + ' th\u00E0nh c\u00F4ng.'); pageFeedback.classList.remove('d-none'); pageFeedback.scrollIntoView({behavior:'smooth',block:'nearest'}); }
+            } catch (error) {
+                if (quickFeedback) { quickFeedback.textContent = error.message || 'C\u00F3 l\u1ED7i x\u1EA3y ra khi l\u01B0u nh\u00E0 cung c\u1EA5p.'; quickFeedback.classList.remove('d-none'); }
+                else window.alert(error.message || 'C\u00F3 l\u1ED7i x\u1EA3y ra khi l\u01B0u nh\u00E0 cung c\u1EA5p.');
+            } finally { if (submitButton) { submitButton.disabled = false; submitButton.innerHTML = originalButtonHtml; } }
+        });
+    }
     q.addEventListener('show.bs.modal', function () { q.style.zIndex = 1075; });
     q.addEventListener('shown.bs.modal', function () {
         var b = document.querySelectorAll('.modal-backdrop');
@@ -437,6 +366,7 @@
         }
     });
 })();
+});
 </script>
 <c:remove var="reopenAddPo" scope="session"/>
 
@@ -444,4 +374,5 @@
 <style>
 .gz-purchase-list-table{table-layout:fixed;width:100%;min-width:980px}.gz-purchase-list-table th,.gz-purchase-list-table td{padding:10px 9px;vertical-align:middle}.gz-purchase-list-table th:nth-child(1),.gz-purchase-list-table td:nth-child(1){width:6%;min-width:58px;padding-left:14px;white-space:nowrap;font-variant-numeric:tabular-nums}.gz-purchase-list-table th:nth-child(2),.gz-purchase-list-table td:nth-child(2){width:19%}.gz-purchase-list-table th:nth-child(3),.gz-purchase-list-table td:nth-child(3){width:17%}.gz-purchase-list-table th:nth-child(4),.gz-purchase-list-table td:nth-child(4){width:14%}.gz-purchase-list-table th:nth-child(5),.gz-purchase-list-table td:nth-child(5){width:13%}.gz-purchase-list-table th:nth-child(6),.gz-purchase-list-table td:nth-child(6){width:12%}.gz-purchase-list-table th:nth-child(7),.gz-purchase-list-table td:nth-child(7){width:11%}.gz-purchase-list-table th:nth-child(8),.gz-purchase-list-table td:nth-child(8){width:8%;text-align:center}.gz-purchase-list-table .gz-po-action-cell{white-space:nowrap}.gz-purchase-list-table .gz-po-action-cell .btn{min-width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;margin:0}.gz-purchase-list-table td:nth-child(2) code{font-size:.78rem;white-space:nowrap}.gz-purchase-list-table td:nth-child(4){font-variant-numeric:tabular-nums}
 </style>
+<c:set var="renderPurchaseModals" value="true" scope="request"/>
 <jsp:include page="/views/components/footer.jsp" />

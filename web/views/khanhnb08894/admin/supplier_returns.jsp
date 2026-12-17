@@ -126,7 +126,7 @@
                         <th>Lý do</th>
                         <th>Trạng thái</th>
                         <th>Ngày tạo</th>
-                        <th class="text-center">Cập nhật</th>
+                        <c:if test="${canManageInventory}"><th class="text-center gz-action-column">Cập nhật</th></c:if>
                     </tr>
                 </thead>
                 <tbody>
@@ -160,13 +160,13 @@
                                 </c:choose>
                             </td>
                             <td><small><fmt:formatDate value="${item.createdAt}" pattern="dd/MM/yyyy"/></small></td>
-                            <td class="text-center">
+                            <c:if test="${canManageInventory}"><td class="text-center">
                                 <c:choose>
                                     <c:when test="${item.status == 'COMPLETED' or item.status == 'REJECTED'}">
                                         <span class="text-muted small">Đã khóa</span>
                                     </c:when>
                                     <c:otherwise>
-                                        <form action="${pageContext.request.contextPath}/admin/supplier-returns" method="POST" class="gz-return-update-form">
+                                        <c:if test="${canManageInventory}"><form action="${pageContext.request.contextPath}/admin/supplier-returns" method="POST" class="gz-return-update-form">
                                             <input type="hidden" name="action" value="updateStatus">
                                             <input type="hidden" name="returnId" value="${item.supplierReturnId}">
                                             <select name="status" class="form-select form-select-sm">
@@ -180,14 +180,14 @@
                                                 </c:if>
                                             </select>
                                             <button type="submit" class="btn btn-sm btn-outline-primary">Lưu</button>
-                                        </form>
+                                        </form></c:if>
                                     </c:otherwise>
                                 </c:choose>
-                            </td>
+                            </td></c:if>
                         </tr>
                     </c:forEach>
                     <c:if test="${empty returnList}">
-                        <tr><td colspan="11" class="text-center text-muted py-4">Chưa có phiếu trả hàng nhà cung cấp nào.</td></tr>
+                        <tr><td colspan="${canManageInventory ? 11 : 10}" class="text-center text-muted py-4">Chưa có phiếu trả hàng nhà cung cấp nào.</td></tr>
                     </c:if>
                 </tbody>
             </table>

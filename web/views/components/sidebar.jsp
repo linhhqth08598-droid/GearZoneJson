@@ -75,6 +75,7 @@
                     <i class="fas fa-percent"></i><span>Khuyến mãi</span>
                 </a>
             </li>
+<li class="nav-item"><a class="nav-link" href="${sbCtx}/vouchers"><i class="fas fa-ticket-alt"></i><span>Kho Voucher</span></a></li>
             <li class="nav-item">
                 <a class="nav-link ${fn:contains(currentURL, '/cart') ? 'active' : ''}" href="${sbCtx}/cart">
                     <i class="fas fa-shopping-cart"></i><span>Giỏ hàng</span>

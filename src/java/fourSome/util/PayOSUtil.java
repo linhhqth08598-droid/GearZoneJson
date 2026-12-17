@@ -84,6 +84,7 @@ public class PayOSUtil {
     /** Tạo link thanh toán. orderCode phải là số nguyên dương, KHÔNG được trùng giữa các lần tạo link. */
     public static LinkResult createPaymentLink(long orderCode, int amount, String description, String returnUrl, String cancelUrl, int expireSeconds) {
         LinkResult r = new LinkResult();
+        if (GitHubConfig.isLocalQaEnabled()) { r.error = "PayOS outbound API disabled in LOCAL_QA."; return r; }
         try {
             // chữ ký: các trường sắp theo alphabet, giá trị để nguyên (không mã hóa URL)
             String signData = "amount=" + amount + "&cancelUrl=" + cancelUrl + "&description=" + description + "&orderCode=" + orderCode + "&returnUrl=" + returnUrl;
@@ -115,6 +116,7 @@ public class PayOSUtil {
     /** Hỏi PayOS trạng thái thật của 1 link (server-to-server bằng khóa của mình, không tin tham số trên URL). */
     public static PaymentInfo getPaymentInfo(long orderCode) {
         PaymentInfo p = new PaymentInfo();
+        if (GitHubConfig.isLocalQaEnabled()) { p.error = "PayOS outbound API disabled in LOCAL_QA."; return p; }
         try {
             String res = call("GET", API + "/" + orderCode, null);
             if ("00".equals(field(res, "code"))) {
@@ -129,6 +131,7 @@ public class PayOSUtil {
 
     /** Hủy link chưa thanh toán (best effort). */
     public static boolean cancelPaymentLink(long orderCode, String reason) {
+        if (GitHubConfig.isLocalQaEnabled()) return false;
         try {
             String res = call("POST", API + "/" + orderCode + "/cancel", "{\"cancellationReason\":\"" + esc(reason == null ? "Huy don" : reason) + "\"}");
             return "00".equals(field(res, "code"));

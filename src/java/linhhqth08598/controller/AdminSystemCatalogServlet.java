@@ -4,8 +4,6 @@ package linhhqth08598.controller;
 import fourSome.model.Users;
 import fourSome.model.SystemCatalog;
 import linhhqth08598.dao.SystemCatalogDAO;
-import linhhqth08598.service.AuditLogService;
-
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
@@ -14,17 +12,16 @@ import java.util.List;
 
 @WebServlet(name = "AdminSystemCatalogServlet", urlPatterns = {"/admin/system-catalog"})
 public class AdminSystemCatalogServlet extends HttpServlet {
-    private SystemCatalogDAO dao = new SystemCatalogDAO();
+    private final SystemCatalogDAO dao = new SystemCatalogDAO();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         String type = request.getParameter("type");
-        if (type == null) type = "chipset";
-
+        if (type == null || type.isBlank()) type = "chipset";
         String table = "", idCol = "", nameCol = "";
-        if (type.equals("chipset")) { table = "chipset_types"; idCol = "chipset_id"; nameCol = "chipset_name"; }
-        else if (type.equals("ram")) { table = "ram_standards"; idCol = "standard_id"; nameCol = "standard_name"; }
-        else if (type.equals("storage")) { table = "storage_interfaces"; idCol = "interface_id"; nameCol = "interface_name"; }
+        if ("chipset".equals(type)) { table = "chipset_types"; idCol = "chipset_id"; nameCol = "chipset_name"; }
+        else if ("ram".equals(type)) { table = "ram_standards"; idCol = "standard_id"; nameCol = "standard_name"; }
+        else if ("storage".equals(type)) { table = "storage_interfaces"; idCol = "interface_id"; nameCol = "interface_name"; }
 
         List<SystemCatalog> list = java.util.Collections.emptyList();
         if (table.isEmpty()) {
@@ -49,34 +46,41 @@ public class AdminSystemCatalogServlet extends HttpServlet {
         String type = request.getParameter("type");
         HttpSession session = request.getSession();
         Users adminUser = (Users) session.getAttribute("loggedUser");
+        if (type == null || type.isBlank()) type = "chipset";
+        if (!"chipset".equals(type) && !"ram".equals(type) && !"storage".equals(type)) {
+            session.setAttribute("error", "Loại danh mục hệ thống không hợp lệ.");
+            response.sendRedirect(request.getContextPath() + "/admin/system-catalog?type=chipset");
+            return;
+        }
 
         String table = "", idCol = "", nameCol = "";
-        if (type.equals("chipset")) { table = "chipset_types"; idCol = "chipset_id"; nameCol = "chipset_name"; }
-        else if (type.equals("ram")) { table = "ram_standards"; idCol = "standard_id"; nameCol = "standard_name"; }
-        else if (type.equals("storage")) { table = "storage_interfaces"; idCol = "interface_id"; nameCol = "interface_name"; }
+        if ("chipset".equals(type)) { table = "chipset_types"; idCol = "chipset_id"; nameCol = "chipset_name"; }
+        else if ("ram".equals(type)) { table = "ram_standards"; idCol = "standard_id"; nameCol = "standard_name"; }
+        else { table = "storage_interfaces"; idCol = "interface_id"; nameCol = "interface_name"; }
 
         try {
             if ("save".equals(action)) {
-                int id = Integer.parseInt(request.getParameter("id"));
+                String rawId = request.getParameter("id");
+                int id = rawId == null || rawId.isBlank() ? 0 : Integer.parseInt(rawId.trim());
                 String name = request.getParameter("name");
-                
-                boolean success;
-                if (id > 0) {
-                    success = dao.update(table, idCol, nameCol, id, name, "ACTIVE");
-                    session.setAttribute("message", "Cập nhật thành công!");
-                } else {
-                    success = dao.insert(table, nameCol, name);
-                    session.setAttribute("message", "Thêm mới thành công!");
+                if (id < 0 || name == null || name.trim().isEmpty()) {
+                    throw new IllegalArgumentException("Mã hoặc tên thuộc tính không hợp lệ.");
                 }
-                if (!success) session.setAttribute("error", "Lỗi: Tên có thể đã bị trùng!");
-
+                boolean success = id > 0
+                        ? dao.update(table, idCol, nameCol, id, name.trim(), "ACTIVE")
+                        : dao.insert(table, nameCol, name.trim());
+                if (success) session.setAttribute("message", id > 0 ? "Cập nhật thành công!" : "Thêm mới thành công!");
+                else session.setAttribute("error", "Không lưu được thuộc tính. Tên có thể đã bị trùng hoặc mã không tồn tại.");
             } else if ("delete".equals(action)) {
                 int id = Integer.parseInt(request.getParameter("id"));
-                dao.softDelete(table, idCol, id);
-                session.setAttribute("message", "Đã ẩn thành công!");
+                if (id <= 0) throw new IllegalArgumentException("Mã thuộc tính không hợp lệ.");
+                if (dao.softDelete(table, idCol, id)) session.setAttribute("message", "Đã ẩn thành công!");
+                else session.setAttribute("error", "Không tìm thấy thuộc tính cần ẩn.");
+            } else {
+                session.setAttribute("error", "Thao tác danh mục hệ thống không hợp lệ.");
             }
         } catch (Exception e) {
-            session.setAttribute("error", "Dữ liệu không hợp lệ!");
+            session.setAttribute("error", e.getMessage() == null ? "Dữ liệu không hợp lệ!" : e.getMessage());
         }
         response.sendRedirect(request.getContextPath() + "/admin/system-catalog?type=" + type);
     }

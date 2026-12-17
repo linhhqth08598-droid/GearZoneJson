@@ -13,6 +13,11 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.util.UUID;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.Arrays;
@@ -52,10 +57,12 @@ public final class GitHubJsonStore {
     }
 
     private final GitHubConfig config;
+    private final Path localQaRoot;
     private final HttpClient client = SHARED_CLIENT;
 
     public GitHubJsonStore(GitHubConfig config) {
         this.config = Objects.requireNonNull(config, "config");
+        this.localQaRoot = GitHubConfig.isLocalQaEnabled() ? GitHubConfig.localQaDataDirectory() : null;
     }
 
     /** Drop process-local snapshots after an out-of-process GitHub migration or maintenance task. */
@@ -99,6 +106,8 @@ public final class GitHubJsonStore {
         CacheEntry cached = READ_CACHE.get(cacheKey);
         if (cached != null) return cached.value.deepCopy();
 
+        if (localQaRoot != null) return readLocalArray(path, cacheKey);
+
         Object lock = FILE_LOCKS.computeIfAbsent(cacheKey, key -> new Object());
         synchronized (lock) {
             cached = READ_CACHE.get(cacheKey);
@@ -134,6 +143,12 @@ public final class GitHubJsonStore {
         Objects.requireNonNull(data, "data");
         Map<String, JsonArray> batch = BATCH.get();
         if (batch != null) { batch.put(path, data.deepCopy()); return; }
+        if (localQaRoot != null) {
+            Map<String, JsonArray> local = new LinkedHashMap<>();
+            local.put(path, data);
+            writeLocalArrays(local);
+            return;
+        }
         Map<String, JsonArray> oneFile = new LinkedHashMap<>();
         oneFile.put(path, data);
         GitHubJsonWriteBehind.enqueue(this, oneFile, safeCommitMessage(commitMessage, path));
@@ -150,6 +165,10 @@ public final class GitHubJsonStore {
         Map<String, JsonArray> normalized = new LinkedHashMap<>();
         for (Map.Entry<String, JsonArray> entry : arrays.entrySet()) {
             normalized.put(normalizePath(entry.getKey()), entry.getValue());
+        }
+        if (localQaRoot != null) {
+            writeLocalArrays(normalized);
+            return;
         }
         GitHubJsonWriteBehind.enqueue(this, normalized, safeCommitMessage(commitMessage, "multiple JSON files"));
     }
@@ -231,6 +250,7 @@ public final class GitHubJsonStore {
         JsonObject payload = new JsonObject();
         payload.addProperty("query", query);
         payload.add("variables", variables);
+        if (localQaRoot != null) throw new IOException("GitHub API diagnostics are disabled in LOCAL_QA.");
         HttpRequest request = authorizedRequest(URI.create("https://api.github.com/graphql"))
                 .header("Accept", "application/vnd.github+json")
                 .header("X-GitHub-Api-Version", API_VERSION)
@@ -262,7 +282,75 @@ public final class GitHubJsonStore {
                 ? parent.getAsJsonObject(key) : null;
     }
 
+    private JsonArray readLocalArray(String relativePath, String cacheKey) throws IOException {
+        Path file = resolveLocalPath(relativePath);
+        JsonArray result;
+        if (!Files.isRegularFile(file)) {
+            result = new JsonArray();
+        } else {
+            byte[] bytes = Files.readAllBytes(file);
+            enforceLimit(relativePath, bytes.length);
+            JsonElement parsed = JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8));
+            if (!parsed.isJsonArray()) throw new IOException("Expected a JSON array in LOCAL_QA file: " + relativePath);
+            result = parsed.getAsJsonArray();
+        }
+        READ_CACHE.put(cacheKey, new CacheEntry(result));
+        return result.deepCopy();
+    }
+
+    private Path resolveLocalPath(String relativePath) throws IOException {
+        Path target = localQaRoot.resolve(relativePath).normalize();
+        if (!target.startsWith(localQaRoot)) throw new IOException("Invalid LOCAL_QA path.");
+        return target;
+    }
+
+    /** Stage all JSON tables before replacing files; roll back if a replacement fails. */
+    private void writeLocalArrays(Map<String, JsonArray> arrays) throws IOException {
+        Map<Path, Path> staged = new LinkedHashMap<>();
+        Map<Path, byte[]> originals = new LinkedHashMap<>();
+        try {
+            for (Map.Entry<String, JsonArray> entry : arrays.entrySet()) {
+                Path target = resolveLocalPath(entry.getKey());
+                Path parent = target.getParent();
+                if (parent != null) Files.createDirectories(parent);
+                originals.put(target, Files.exists(target) ? Files.readAllBytes(target) : null);
+                byte[] bytes = GSON.toJson(entry.getValue()).getBytes(StandardCharsets.UTF_8);
+                enforceLimit(entry.getKey(), bytes.length);
+                Path temp = target.resolveSibling(target.getFileName() + ".qa-tmp-" + UUID.randomUUID());
+                Files.write(temp, bytes, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+                staged.put(target, temp);
+            }
+            for (Map.Entry<Path, Path> entry : staged.entrySet()) {
+                try {
+                    Files.move(entry.getValue(), entry.getKey(),
+                            StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                } catch (java.nio.file.AtomicMoveNotSupportedException ex) {
+                    Files.move(entry.getValue(), entry.getKey(), StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+            Map<String, JsonArray> published = new LinkedHashMap<>();
+            for (Map.Entry<String, JsonArray> entry : arrays.entrySet()) published.put(entry.getKey(), entry.getValue().deepCopy());
+            publishCachedArrays(published);
+        } catch (Exception failure) {
+            for (Map.Entry<Path, byte[]> entry : originals.entrySet()) {
+                try {
+                    if (entry.getValue() == null) Files.deleteIfExists(entry.getKey());
+                    else {
+                        Path restore = entry.getKey().resolveSibling(entry.getKey().getFileName() + ".qa-restore-" + UUID.randomUUID());
+                        Files.write(restore, entry.getValue(), StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+                        Files.move(restore, entry.getKey(), StandardCopyOption.REPLACE_EXISTING);
+                    }
+                } catch (Exception rollback) { failure.addSuppressed(rollback); }
+            }
+            if (failure instanceof IOException) throw (IOException) failure;
+            throw new IOException("LOCAL_QA JSON transaction failed.", failure);
+        } finally {
+            for (Path temp : staged.values()) try { Files.deleteIfExists(temp); } catch (IOException ignored) {}
+        }
+    }
+
     private String cacheKey(String path) {
+        if (localQaRoot != null) return "LOCAL_QA:" + localQaRoot + "/" + path;
         return config.getRepositoryApiUrl() + "/" + path;
     }
 
@@ -329,6 +417,7 @@ public final class GitHubJsonStore {
                 + "\") { ... on Blob { text } } } }";
         JsonObject payload = new JsonObject();
         payload.addProperty("query", query);
+        if (localQaRoot != null) throw new IOException("GitHub API diagnostics are disabled in LOCAL_QA.");
         HttpRequest request = authorizedRequest(URI.create("https://api.github.com/graphql"))
                 .header("Accept", "application/vnd.github+json")
                 .header("X-GitHub-Api-Version", API_VERSION)
@@ -364,6 +453,7 @@ public final class GitHubJsonStore {
 
     /** Check that the repository is reachable and that the configured token can read it. */
     public boolean checkRepositoryAccess() throws IOException, InterruptedException {
+        if (localQaRoot != null) throw new IOException("GitHub API access is disabled in LOCAL_QA.");
         HttpRequest request = authorizedRequest(URI.create(config.getRepositoryApiUrl()))
                 .header("Accept", "application/vnd.github+json")
                 .header("X-GitHub-Api-Version", API_VERSION)
@@ -380,6 +470,13 @@ public final class GitHubJsonStore {
             throws IOException, InterruptedException {
         String path = normalizeAssetPath(relativePath);
         Objects.requireNonNull(bytes, "bytes");
+        if (localQaRoot != null) {
+            Path target = resolveLocalPath(path);
+            Path parent = target.getParent();
+            if (parent != null) Files.createDirectories(parent);
+            Files.write(target, bytes, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
+            return;
+        }
         JsonObject existing = requestMetadata(path);
         JsonObject payload = new JsonObject();
         payload.addProperty("message", safeCommitMessage(commitMessage, path));
@@ -390,7 +487,15 @@ public final class GitHubJsonStore {
         requireSuccess(response.statusCode(), response.body(), "upload binary asset", path);
     }
 
-    public byte[] readBinary(String relativePath) throws IOException, InterruptedException { return requestRaw(normalizeAssetPath(relativePath)); }
+    public byte[] readBinary(String relativePath) throws IOException, InterruptedException {
+        String path = normalizeAssetPath(relativePath);
+        if (localQaRoot != null) {
+            Path target = resolveLocalPath(path);
+            if (!Files.isRegularFile(target)) throw new IOException("LOCAL_QA binary asset not found: " + path);
+            return Files.readAllBytes(target);
+        }
+        return requestRaw(path);
+    }
 
     private static String normalizeAssetPath(String input) {
         if (input == null) throw new IllegalArgumentException("Asset path is required.");

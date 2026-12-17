@@ -36,20 +36,20 @@
   <div class="gz-chat-log" data-chat-messages="${t.ticketId}" data-chat-endpoint="${pageContext.request.contextPath}/admin/consultation">
    <c:forEach var="m" items="${ticketMessagesMap[t.ticketId]}"><div class="gz-chat-row ${m.senderType eq 'STAFF' ? 'gz-chat-row--right' : 'gz-chat-row--left'}"><div class="gz-chat-bubble"><div class="gz-chat-meta"><strong><c:out value="${not empty m.senderName ? m.senderName : (m.senderType eq 'STAFF' ? 'Nhân viên' : 'Khách hàng')}"/></strong><span><fmt:formatDate value="${m.createdAt}" pattern="HH:mm dd/MM"/></span></div><div class="gz-chat-text"><c:out value="${m.message}"/></div><c:if test="${not empty m.attachmentUrl}"><a href="<c:out value='${m.attachmentUrl}'/>" target="_blank" rel="noopener">Mở tệp đính kèm</a></c:if></div></div></c:forEach>
   </div>
-  <form class="gz-chat-compose" method="post" action="${pageContext.request.contextPath}/admin/consultation" data-chat-send>
+  <c:if test="${canReplyConsultation}"><form class="gz-chat-compose" method="post" action="${pageContext.request.contextPath}/admin/consultation" data-chat-send>
    <input type="hidden" name="action" value="replyMessage"><input type="hidden" name="ajax" value="1"><input type="hidden" name="ticketId" value="${t.ticketId}">
    <textarea class="form-control" name="message" rows="1" maxlength="3000" required placeholder="Nhập tin nhắn... (Enter để gửi, Shift + Enter để xuống dòng)"></textarea><button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane me-1"></i>Gửi</button>
-  </form>
+  </form></c:if>
  </div>
  <div class="modal-footer gz-chat-footer">
   <div class="gz-chat-footer-main">
    <c:if test="${canManageConsultation}">
     <c:choose>
      <c:when test="${empty t.assignedStaffId}">
-      <form action="${pageContext.request.contextPath}/admin/consultation" method="post" class="m-0"><input type="hidden" name="action" value="claimTicket"><input type="hidden" name="ticketId" value="${t.ticketId}"><button class="btn btn-primary"><i class="fas fa-hand-paper me-1"></i>Nhận phụ trách</button></form>
+      <c:if test="${canManageSupport}"><form action="${pageContext.request.contextPath}/admin/consultation" method="post" class="m-0"><input type="hidden" name="action" value="claimTicket"><input type="hidden" name="ticketId" value="${t.ticketId}"><button class="btn btn-primary"><i class="fas fa-hand-paper me-1"></i>Nhận phụ trách</button></form></c:if>
      </c:when>
      <c:when test="${t.assignedStaffId == sessionScope.loggedUser.userId}">
-      <form action="${pageContext.request.contextPath}/admin/consultation" method="post" class="m-0"><input type="hidden" name="action" value="releaseAssignment"><input type="hidden" name="ticketId" value="${t.ticketId}"><button class="btn btn-outline-danger"><i class="fas fa-user-minus me-1"></i>Rời phụ trách</button></form>
+      <c:if test="${canManageSupport}"><form action="${pageContext.request.contextPath}/admin/consultation" method="post" class="m-0"><input type="hidden" name="action" value="releaseAssignment"><input type="hidden" name="ticketId" value="${t.ticketId}"><button class="btn btn-outline-danger"><i class="fas fa-user-minus me-1"></i>Rời phụ trách</button></form></c:if>
      </c:when>
      <c:otherwise><span class="small text-muted">Đang phụ trách: #${t.assignedStaffId}</span></c:otherwise>
     </c:choose>

@@ -35,11 +35,17 @@ public class AppContextListener implements ServletContextListener {
 
     @Override
     public void contextInitialized(ServletContextEvent sce) {
-        // Recover durable pending writes before cache warm-up can read older GitHub snapshots.
+        // LOCAL_QA is disk-only: never start the GitHub outbox worker.
+        if (GitHubConfig.isLocalQaEnabled()) {
+            GitHubJsonStore.clearReadCache();
+            System.out.println("[GearZone LOCAL_QA] enabled; dataDir=" + GitHubConfig.localQaDataDirectory());
+        } else {
+            // Recover durable pending writes before cache warm-up can read older GitHub snapshots.
         try {
             GitHubJsonWriteBehind.start(new GitHubJsonStore(GitHubConfig.load()));
         } catch (Exception ex) {
             throw new IllegalStateException("Cannot initialize durable GearZone JSON outbox.", ex);
+        }
         }
         // Warm all known JSON tables into the process-wide RAM cache at startup.
         GitHubJsonStore.preloadAsync(JSON_TABLE_FILES);

@@ -183,6 +183,11 @@ public class EmailUtil {
     }
 
     private static String doSend(String toEmail, String subject, String content, boolean html, List<String> attachments) {
+        if (GitHubConfig.isLocalQaEnabled()) {
+            THREAD_LAST_ERROR.set("");
+            System.out.println("[LOCAL_QA] Email suppressed (local-only): " + subject);
+            return null;
+        }
         if (!isConfigured()) {
             System.out.println("[EMAIL - CHƯA CẤU HÌNH] Tới: " + toEmail + " | " + subject);
             return null;
@@ -495,6 +500,7 @@ public class EmailUtil {
     }
 
     public static void warmUp() {
+        if (GitHubConfig.isLocalQaEnabled()) return;
         if (!isConfigured()) {
             return;
         }

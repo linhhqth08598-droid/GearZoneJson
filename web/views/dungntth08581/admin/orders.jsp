@@ -58,7 +58,7 @@
     <div class="card border-0 shadow-sm rounded-4"><div class="card-body p-3">
         <div class="table-responsive">
             <table class="table table-hover align-middle">
-                <thead class="table-light"><tr><th>Mã đơn</th><th>Khách hàng</th><th>Người nhận</th><th class="text-end">Tổng tiền đơn gốc</th><th>Trạng thái</th><th>Đổi trả / hoàn tiền</th><th>Ngày đặt</th><th style="min-width:150px">Thao tác</th></tr></thead>
+                <thead class="table-light"><tr><th>Mã đơn</th><th>Khách hàng</th><th>Người nhận</th><th class="text-end">Tổng tiền đơn gốc</th><th>Trạng thái</th><th>Đổi trả / hoàn tiền</th><th>Ngày đặt</th><th class="gz-action-column" style="min-width:150px">Thao tác</th></tr></thead>
                 <tbody>
                     <c:forEach var="o" items="${orders}">
                         <tr>

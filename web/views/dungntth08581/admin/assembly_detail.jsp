@@ -58,29 +58,29 @@
             <c:if test="${a.status == 'SCHEDULED'}">
 <div class="card border-0 shadow-sm rounded-4 mb-3"><div class="card-body p-3">
 <h6 class="fw-bold">X&#225;c nh&#7853;n l&#7883;ch h&#7865;n</h6>
-<form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="mb-3">
+<c:if test="${canManageTech}"><form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="mb-3">
 <input type="hidden" name="id" value="${a.assemblyId}"><input type="hidden" name="action" value="confirm"><input type="hidden" name="detail" value="1">
 <label class="form-label small">Ng&#224;y gi&#7901; m&#7899;i (kh&#244;ng b&#7855;t bu&#7897;c)</label><input type="datetime-local" name="when" class="form-control mb-2">
 <div class="form-text mb-2">&#272;&#7875; tr&#7889;ng &#273;&#7875; gi&#7919; nguy&#234;n l&#7883;ch kh&#225;ch &#273;&#227; ch&#7885;n. Ch&#7881; nh&#7853;p ng&#224;y gi&#7901; m&#7899;i khi c&#7847;n &#273;&#7893;i l&#7883;ch h&#7865;n.</div>
-<button type="submit" class="btn btn-success w-100">X&#225;c nh&#7853;n l&#7883;ch</button></form>
-<form action="${pageContext.request.contextPath}/admin/assembly" method="POST" onsubmit="return confirm('T&#7915; ch&#7889;i l&#7883;ch d&#7883;ch v&#7909; n&#224;y?');">
+<button type="submit" class="btn btn-success w-100">X&#225;c nh&#7853;n l&#7883;ch</button></form></c:if>
+<c:if test="${canManageTech}"><form action="${pageContext.request.contextPath}/admin/assembly" method="POST" onsubmit="return confirm('T&#7915; ch&#7889;i l&#7883;ch d&#7883;ch v&#7909; n&#224;y?');">
 <input type="hidden" name="id" value="${a.assemblyId}"><input type="hidden" name="action" value="reject"><input type="hidden" name="detail" value="1">
 <label class="form-label small">L&#253; do t&#7915; ch&#7889;i</label><textarea name="reason" class="form-control mb-2" rows="2" minlength="5" required></textarea>
-<button type="submit" class="btn btn-outline-danger w-100">T&#7915; ch&#7889;i l&#7883;ch</button></form>
+<button type="submit" class="btn btn-outline-danger w-100">T&#7915; ch&#7889;i l&#7883;ch</button></form></c:if>
 </div></div></c:if>
 
 
             <div class="card border-0 shadow-sm rounded-4 mb-3"><div class="card-body p-3">
                 <h6 class="fw-bold">Kỹ thuật viên: <c:out value="${empty a.technicianName ? 'chưa phân công' : a.technicianName}"/></h6>
                 <c:if test="${a.status == 'CONFIRMED' || a.status == 'IN_PROGRESS' || a.status == 'TESTING'}">
-                    <form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="d-flex gap-2 m-0">
+                    <c:if test="${canManageTech}"><form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="d-flex gap-2 m-0">
                         <input type="hidden" name="id" value="${a.assemblyId}"><input type="hidden" name="action" value="assign"><input type="hidden" name="detail" value="1">
                         <select name="technicianId" class="form-select" required>
                             <option value="">-- Chọn kỹ thuật viên --</option>
                             <c:forEach var="t" items="${technicians}"><option value="${t.id}" ${t.id == a.technicianId ? 'selected' : ''}><c:out value="${t.label}"/></option></c:forEach>
                         </select>
                         <button type="submit" class="btn btn-primary text-nowrap">Phân công</button>
-                    </form>
+                    </form></c:if>
                 </c:if>
             </div></div>
 
@@ -89,24 +89,24 @@
                 <h6 class="fw-bold">Tiến độ</h6>
                 <div class="small text-muted mb-2"><c:out value="${tFlow}"/></div>
                 <c:if test="${a.status == 'CONFIRMED'}">
-                    <form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="m-0">
+                    <c:if test="${canManageTech}"><form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="m-0">
                         <input type="hidden" name="id" value="${a.assemblyId}"><input type="hidden" name="action" value="advance"><input type="hidden" name="next" value="IN_PROGRESS"><input type="hidden" name="detail" value="1">
                         <button type="submit" class="btn btn-success">${tStart}</button>
-                    </form>
+                    </form></c:if>
                 </c:if>
                 <c:if test="${a.status == 'IN_PROGRESS'}">
                     <c:choose>
                         <c:when test="${isService}">
-                            <form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="m-0" onsubmit="return confirm('${tConfirm}');">
+                            <c:if test="${canManageTech}"><form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="m-0" onsubmit="return confirm('${tConfirm}');">
                                 <input type="hidden" name="id" value="${a.assemblyId}"><input type="hidden" name="action" value="complete"><input type="hidden" name="detail" value="1">
                                 <button type="submit" class="btn btn-success">${tDone}</button>
-                            </form>
+                            </form></c:if>
                         </c:when>
                         <c:otherwise>
-                            <form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="m-0">
+                            <c:if test="${canManageTech}"><form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="m-0">
                                 <input type="hidden" name="id" value="${a.assemblyId}"><input type="hidden" name="action" value="advance"><input type="hidden" name="next" value="TESTING"><input type="hidden" name="detail" value="1">
                                 <button type="submit" class="btn btn-success">Lắp xong – chuyển sang kiểm tra</button>
-                            </form>
+                            </form></c:if>
                         </c:otherwise>
                     </c:choose>
                 </c:if>
@@ -114,10 +114,10 @@
                     <div class="small text-muted mb-2">Lưu báo cáo Đạt; nếu thiếu bộ linh kiện kiểm tra, có thể lưu N/A. Chỉ sau đó mới hoàn tất.</div>
                     <c:choose>
                         <c:when test="${not empty report && (report.finalResult == 'PASSED' || (!fullTestApplicable && report.finalResult == 'NOT_APPLICABLE'))}">
-                            <form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="m-0" onsubmit="return confirm('Hoàn tất đơn lắp ráp này?');">
+                            <c:if test="${canManageTech}"><form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="m-0" onsubmit="return confirm('Hoàn tất đơn lắp ráp này?');">
                                 <input type="hidden" name="id" value="${a.assemblyId}"><input type="hidden" name="action" value="complete"><input type="hidden" name="detail" value="1">
                                 <button type="submit" class="btn btn-success">${report.finalResult == 'NOT_APPLICABLE' ? 'Hoàn tất (N/A)' : 'Hoàn tất'}</button>
-                            </form>
+                            </form></c:if>
                         </c:when>
                         <c:otherwise>
                             <button type="button" class="btn btn-success" disabled title="Cần lưu báo cáo hợp lệ trước">Hoàn tất (chưa đủ điều kiện)</button>
@@ -126,10 +126,10 @@
                 </c:if>
                 <c:if test="${a.status == 'COMPLETED'}">
                     <div class="small text-muted mb-2"><c:if test="${!isService}">Cần ít nhất 1 ảnh PC hoàn thiện mới bàn giao được.</c:if></div>
-                    <form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="m-0" onsubmit="return confirm('Xác nhận đã bàn giao PC cho khách?');">
+                    <c:if test="${canManageTech}"><form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="m-0" onsubmit="return confirm('Xác nhận đã bàn giao PC cho khách?');">
                         <input type="hidden" name="id" value="${a.assemblyId}"><input type="hidden" name="action" value="handOver"><input type="hidden" name="detail" value="1">
                         <button type="submit" class="btn btn-primary">Bàn giao cho khách</button>
-                    </form>
+                    </form></c:if>
                 </c:if>
                 <c:if test="${a.status == 'HANDED_OVER'}"><div class="text-success fw-bold"><i class="fas fa-check-circle me-1"></i>Đã bàn giao cho khách.</div></c:if>
                 <c:if test="${a.status == 'SCHEDULED'}"><div class="text-muted small">Cần xác nhận lịch ở danh sách trước.</div></c:if>
@@ -150,12 +150,12 @@
                                         <c:when test="${p.suggestQty > 0}">
                                             <code><c:out value="${p.suggest}"/></code>
                                             <c:if test="${a.status == 'IN_PROGRESS' || a.status == 'TESTING'}">
-                                                <form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="d-inline m-0 ms-1">
+                                                <c:if test="${canManageTech}"><form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="d-inline m-0 ms-1">
                                                     <input type="hidden" name="id" value="${a.assemblyId}"><input type="hidden" name="action" value="addPart"><input type="hidden" name="detail" value="1">
                                                     <input type="hidden" name="partId" value="${p.partId}"><input type="hidden" name="qty" value="${p.suggestQty}">
                                                     <input type="hidden" name="serial" value="<c:out value='${p.suggest}'/>">
                                                     <button type="submit" class="btn btn-sm btn-outline-success py-0">Ghi theo gợi ý</button>
-                                                </form>
+                                                </form></c:if>
                                             </c:if>
                                         </c:when>
                                         <c:when test="${p.hasPool && empty p.remaining}"><span class="text-success small">Đã ghi đủ serial</span></c:when>
@@ -178,10 +178,10 @@
                             <tr><td><c:out value="${u.partName}"/></td><td class="text-center">${u.quantity}</td><td><c:out value="${u.serial}"/></td>
                                 <td class="text-end">
                                     <c:if test="${a.status == 'IN_PROGRESS' || a.status == 'TESTING'}">
-                                        <form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="m-0" onsubmit="return confirm('Xóa dòng này?');">
+                                        <c:if test="${canManageTech}"><form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="m-0" onsubmit="return confirm('Xóa dòng này?');">
                                             <input type="hidden" name="id" value="${a.assemblyId}"><input type="hidden" name="action" value="removePart"><input type="hidden" name="usedId" value="${u.usedId}"><input type="hidden" name="detail" value="1">
                                             <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
-                                        </form>
+                                        </form></c:if>
                                     </c:if>
                                 </td></tr>
                         </c:forEach>
@@ -189,7 +189,7 @@
                     </tbody>
                 </table>
                 <c:if test="${a.status == 'IN_PROGRESS' || a.status == 'TESTING'}">
-                    <form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="row g-2 m-0" id="partForm">
+                    <c:if test="${canManageTech}"><form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="row g-2 m-0" id="partForm">
                         <input type="hidden" name="id" value="${a.assemblyId}"><input type="hidden" name="action" value="addPart"><input type="hidden" name="detail" value="1">
                         <div class="col-md-6"><select name="partId" id="partSelect" class="form-select" required>
                             <option value="">-- Chọn linh kiện để ghi --</option>
@@ -198,7 +198,7 @@
                         <div class="col-md-2"><input type="number" name="qty" value="1" min="1" class="form-control" title="Số lượng" required></div>
                         <div class="col-md-4"><input type="text" name="serial" id="serialInput" maxlength="500" class="form-control" placeholder="Số serial (nếu có, nhiều mã cách nhau dấu phẩy)"></div>
                         <div class="col-12 small text-muted">Nhập số lượng/serial (nếu cần) rồi chọn linh kiện – hệ thống tự ghi luôn, không cần bấm nút.</div>
-                    </form>
+                    </form></c:if>
                 </c:if>
             </div></div>
 
@@ -209,7 +209,7 @@
                     <c:if test="${not empty report}"><span class="badge ${report.finalResult == 'PASSED' ? 'bg-success' : (report.finalResult == 'NOT_APPLICABLE' ? 'bg-secondary' : 'bg-danger')} ms-2">${report.finalResult == 'PASSED' ? 'Đạt' : (report.finalResult == 'NOT_APPLICABLE' ? 'N/A' : 'Không đạt')}</span></c:if></h6>
                 <c:choose>
                 <c:when test="${a.status == 'TESTING'}">
-                <form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="row g-2 m-0">
+                <c:if test="${canManageTech}"><form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="row g-2 m-0">
                     <input type="hidden" name="id" value="${a.assemblyId}"><input type="hidden" name="action" value="saveReport"><input type="hidden" name="detail" value="1">
                     <div class="col-md-6"><label class="form-label small text-muted mb-1">Khởi động <span class="text-danger">*</span></label>
                         <select name="boot" class="form-select">
@@ -240,7 +240,7 @@
                             <c:if test="${not fullTestApplicable}"><option value="NOT_APPLICABLE" ${empty report || report.finalResult == 'NOT_APPLICABLE' ? 'selected' : ''}>N/A – Chưa đủ bộ linh kiện kiểm tra</option></c:if>
                         </select></div>
                     <div class="col-md-6 d-flex align-items-end"><button type="submit" class="btn btn-primary w-100">Lưu báo cáo</button></div>
-                </form>
+                </form></c:if>
                 <script>
                     (function () {
                         const stableSelect = document.querySelector('select[name="stable"]');
@@ -290,20 +290,20 @@
                         <div class="col-6 col-md-4 text-center">
                             <a href="${pageContext.request.contextPath}/media/${p.url}" target="_blank" rel="noopener"><img src="${pageContext.request.contextPath}/media/${p.url}" alt="Ảnh PC" class="img-fluid rounded-3 border" style="aspect-ratio:1/1;object-fit:cover;width:100%"></a>
                             <c:if test="${a.status == 'TESTING' || a.status == 'COMPLETED'}">
-                                <form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="m-0 mt-1" onsubmit="return confirm('Xóa ảnh này?');">
+                                <c:if test="${canManageTech}"><form action="${pageContext.request.contextPath}/admin/assembly" method="POST" class="m-0 mt-1" onsubmit="return confirm('Xóa ảnh này?');">
                                     <input type="hidden" name="id" value="${a.assemblyId}"><input type="hidden" name="action" value="removePhoto"><input type="hidden" name="photoId" value="${p.photoId}"><input type="hidden" name="detail" value="1">
                                     <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
-                                </form>
+                                </form></c:if>
                             </c:if>
                         </div>
                     </c:forEach>
                     <c:if test="${empty photos}"><div class="col-12 text-muted small">Chưa có ảnh nào.</div></c:if>
                 </div>
                 <c:if test="${a.status == 'TESTING' || a.status == 'COMPLETED'}">
-                    <form action="${pageContext.request.contextPath}/admin/assembly" method="POST" enctype="multipart/form-data" class="m-0" id="photoForm">
+                    <c:if test="${canManageTech}"><form action="${pageContext.request.contextPath}/admin/assembly" method="POST" enctype="multipart/form-data" class="m-0" id="photoForm">
                         <input type="hidden" name="id" value="${a.assemblyId}"><input type="hidden" name="action" value="addPhoto"><input type="hidden" name="detail" value="1">
                         <input type="file" id="photoInput" name="photos" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="form-control" required>
-                    </form>
+                    </form></c:if>
                     <div class="small text-muted mt-1" id="photoHint">Chọn ảnh là tự động tải lên. Tối đa 10 ảnh/đơn, mỗi ảnh ≤ 10 MB (jpg, png, webp, gif).</div>
                 </c:if>
             </div></div>

@@ -19,9 +19,9 @@
             </li>
         </ul>
     </div>
-    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addModal">
+    <c:if test="${canManageCatalog}"><button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addModal">
         <i class="fas fa-plus me-1"></i> Thêm mới
-    </button>
+    </button></c:if>
 </div>
 
 <!-- Thông báo -->
@@ -51,7 +51,7 @@
                         <th>ID</th>
                         <th>Tên Thuộc Tính</th>
                         <th>Trạng thái</th>
-                        <th class="text-center">Thao tác</th>
+                        <c:if test="${canManageCatalog}"><th class="text-center gz-action-column">Thao tác</th></c:if>
                     </tr>
                 </thead>
                 <tbody>
@@ -65,17 +65,17 @@
                                     <c:otherwise><span class="badge bg-danger">Đã ẩn</span></c:otherwise>
                                 </c:choose>
                             </td>
-                            <td class="text-center">
+                            <c:if test="${canManageCatalog}"><td class="text-center">
                                 <div class="d-flex justify-content-center align-items-center gap-2">
-                                    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editModal-${item.id}"><i class="fas fa-edit"></i> Sửa</button>
-                                    <form action="${pageContext.request.contextPath}/admin/system-catalog" method="POST" class="m-0">
+                                    <c:if test="${canManageCatalog}"><button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editModal-${item.id}"><i class="fas fa-edit"></i> Sửa</button></c:if>
+                                    <c:if test="${canManageCatalog}"><form action="${pageContext.request.contextPath}/admin/system-catalog" method="POST" class="m-0">
                                         <input type="hidden" name="action" value="delete">
                                         <input type="hidden" name="type" value="${currentType}">
                                         <input type="hidden" name="id" value="${item.id}">
                                         <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Bạn có chắc muốn ẩn?');"><i class="fas fa-eye-slash"></i> Ẩn</button>
-                                    </form>
+                                    </form></c:if>
                                 </div>
-                            </td>
+                            </td></c:if>
                         </tr>
 
                         <!-- Modal Sửa -->
@@ -88,60 +88,60 @@
 </div>
 
 <!-- Modal Thêm mới -->
-<div class="modal fade" id="addModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg rounded-4">
-            <form action="${pageContext.request.contextPath}/admin/system-catalog" method="POST">
+<c:if test="${canManageCatalog}"><div class="modal fade" id="addModal" tabindex="-1" aria-hidden="true">
+    <c:if test="${canManageCatalog}"><div class="modal-dialog modal-dialog-centered">
+        <c:if test="${canManageCatalog}"><div class="modal-content border-0 shadow-lg rounded-4">
+            <c:if test="${canManageCatalog}"><form action="${pageContext.request.contextPath}/admin/system-catalog" method="POST">
                 <input type="hidden" name="action" value="save">
                 <input type="hidden" name="type" value="${currentType}">
                 <input type="hidden" name="id" value="0">
-                <div class="modal-header bg-white border-bottom border-primary border-3 rounded-top-4 py-3">
+                <c:if test="${canManageCatalog}"><div class="modal-header bg-white border-bottom border-primary border-3 rounded-top-4 py-3">
                     <h5 class="modal-title fw-bold text-primary">Thêm Thuộc Tính Mới</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body p-4">
+                </div></c:if>
+                <c:if test="${canManageCatalog}"><div class="modal-body p-4">
                     <div class="mb-4">
                         <label class="form-label fw-semibold text-dark">Tên</label>
                         <input type="text" name="name" class="form-control" required placeholder="Nhập tên...">
                     </div>
-                </div>
-                <div class="modal-footer border-0 bg-light rounded-bottom-4 py-3">
+                </div></c:if>
+                <c:if test="${canManageCatalog}"><div class="modal-footer border-0 bg-light rounded-bottom-4 py-3">
                     <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">Hủy</button>
                     <button type="submit" class="btn btn-primary px-4">Thêm mới</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
+                </div></c:if>
+            </form></c:if>
+        </div></c:if>
+    </div></c:if>
+</div></c:if>
 
 
 <!-- Các modal đặt ngoài bảng (đặt trong <tbody> là HTML sai cấu trúc) -->
 <c:forEach var="item" items="${listItems}">
-<div class="modal fade" id="editModal-${item.id}" tabindex="-1" aria-hidden="true">
-                            <div class="modal-dialog modal-dialog-centered">
-                                <div class="modal-content border-0 shadow-lg rounded-4">
-                                    <form action="${pageContext.request.contextPath}/admin/system-catalog" method="POST">
+<c:if test="${canManageCatalog}"><div class="modal fade" id="editModal-${item.id}" tabindex="-1" aria-hidden="true">
+                            <c:if test="${canManageCatalog}"><div class="modal-dialog modal-dialog-centered">
+                                <c:if test="${canManageCatalog}"><div class="modal-content border-0 shadow-lg rounded-4">
+                                    <c:if test="${canManageCatalog}"><form action="${pageContext.request.contextPath}/admin/system-catalog" method="POST">
                                         <input type="hidden" name="action" value="save">
                                         <input type="hidden" name="type" value="${currentType}">
                                         <input type="hidden" name="id" value="${item.id}">
-                                        <div class="modal-header bg-white border-bottom border-primary border-3 rounded-top-4 py-3">
+                                        <c:if test="${canManageCatalog}"><div class="modal-header bg-white border-bottom border-primary border-3 rounded-top-4 py-3">
                                             <h5 class="modal-title fw-bold text-primary">Sửa Thuộc Tính #${item.id}</h5>
                                             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                        </div>
-                                        <div class="modal-body p-4">
+                                        </div></c:if>
+                                        <c:if test="${canManageCatalog}"><div class="modal-body p-4">
                                             <div class="mb-4">
                                                 <label class="form-label fw-semibold text-dark">Tên</label>
                                                 <input type="text" name="name" class="form-control" value="${item.name}" required>
                                             </div>
-                                        </div>
-                                        <div class="modal-footer border-0 bg-light rounded-bottom-4 py-3">
+                                        </div></c:if>
+                                        <c:if test="${canManageCatalog}"><div class="modal-footer border-0 bg-light rounded-bottom-4 py-3">
                                             <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">Hủy</button>
                                             <button type="submit" class="btn btn-primary px-4">Lưu thay đổi</button>
-                                        </div>
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
+                                        </div></c:if>
+                                    </form></c:if>
+                                </div></c:if>
+                            </div></c:if>
+                        </div></c:if>
 </c:forEach>
 
 <jsp:include page="/views/components/footer.jsp" />

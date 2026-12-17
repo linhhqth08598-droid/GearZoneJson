@@ -162,7 +162,8 @@ public class AdminOrderServlet extends HttpServlet {
                             new dungntth08581.service.PaymentService().createAdminLink(
                                     order.getUserId(), id, PaymentCallbackServlet.baseUrl(request), PaymentCallbackServlet.browserOriginBaseUrl(request));
                     if (link.url != null) {
-                        response.sendRedirect(link.url);
+                        // Admin dùng đúng trang QR nội bộ như khách hàng, không mở checkout URL ngoài PayOS.
+                        response.sendRedirect(request.getContextPath() + "/admin/payos-payment?id=" + id + "&admin=1");
                         return;
                     }
                     session.setAttribute("error", link.error);

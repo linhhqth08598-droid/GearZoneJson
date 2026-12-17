@@ -40,7 +40,7 @@
     <div class="card border-0 shadow-sm rounded-4"><div class="card-body p-3">
         <div class="table-responsive">
             <table class="table table-hover align-middle gz-table-row-auto gz-assembly-table">
-                <thead class="table-light"><tr><th>#</th><th>Kh&#225;ch h&#224;ng</th><th>H&#236;nh th&#7913;c</th><th>Ghi ch&#250;</th><th>Ngu&#7891;n</th><th class="text-end">Ph&#237;</th><th>Ng&#224;y h&#7865;n</th><th>K&#7929; thu&#7853;t vi&#234;n</th><th>&#272;&#225;nh gi&#225;</th><th>Tr&#7841;ng th&#225;i</th><th class="text-center" style="width:110px">Thao t&#225;c</th></tr></thead>
+                <thead class="table-light"><tr><th>#</th><th>Kh&#225;ch h&#224;ng</th><th>H&#236;nh th&#7913;c</th><th>Ghi ch&#250;</th><th>Ngu&#7891;n</th><th class="text-end">Ph&#237;</th><th>Ng&#224;y h&#7865;n</th><th>K&#7929; thu&#7853;t vi&#234;n</th><th>&#272;&#225;nh gi&#225;</th><th>Tr&#7841;ng th&#225;i</th><th class="text-center gz-action-column" style="width:110px">Thao t&#225;c</th></tr></thead>
                 <tbody>
                     <c:forEach var="r" items="${rows}">
                         <tr>

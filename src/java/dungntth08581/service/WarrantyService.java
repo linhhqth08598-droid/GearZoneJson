@@ -62,12 +62,12 @@ public class WarrantyService {
     }
 
     public String setWarrantyMonthsForCategory(int staffId,int categoryId,int warrantyMonths){
-        if(warrantyMonths<0||warrantyMonths>120)return "Thời hạn bảo hành phải từ 0 đến 120 tháng.";
-        try{int count=eWarrantiesDAO.updateWarrantyMonthsByCategory(categoryId,warrantyMonths);logStaffAudit(staffId,"UPDATE_WARRANTY_POLICY","parts",categoryId,"Cập nhật hạn bảo hành "+warrantyMonths+" tháng cho danh mục ("+count+" linh kiện)");return null;}
+        if(categoryId<=0)return "Danh mục không hợp lệ."; if(warrantyMonths<0||warrantyMonths>120)return "Thời hạn bảo hành phải từ 0 đến 120 tháng.";
+        try{JsonObject category=JsonTableAccess.find(JsonTableAccess.rows("categories"),"category_id",categoryId);if(category==null)return "Không tìm thấy danh mục #"+categoryId+".";int count=eWarrantiesDAO.updateWarrantyMonthsByCategory(categoryId,warrantyMonths);logStaffAudit(staffId,"UPDATE_WARRANTY_POLICY","parts",categoryId,"Cập nhật hạn bảo hành "+warrantyMonths+" tháng cho danh mục ("+count+" linh kiện)");return null;}
         catch(Exception e){e.printStackTrace();return "Lỗi khi cập nhật chính sách bảo hành.";}
     }
     public String setWarrantyMonthsForPart(int staffId,int partId,int warrantyMonths){
-        if(warrantyMonths<0||warrantyMonths>120)return "Thời hạn bảo hành phải từ 0 đến 120 tháng.";
+        if(partId<=0)return "Linh kiện không hợp lệ."; if(warrantyMonths<0||warrantyMonths>120)return "Thời hạn bảo hành phải từ 0 đến 120 tháng.";
         try{if(!eWarrantiesDAO.updateWarrantyMonthsByPart(partId,warrantyMonths))return "Không tìm thấy linh kiện #"+partId;logStaffAudit(staffId,"UPDATE_WARRANTY_POLICY","parts",partId,"Cập nhật hạn bảo hành "+warrantyMonths+" tháng");return null;}
         catch(Exception e){e.printStackTrace();return "Lỗi khi cập nhật chính sách bảo hành.";}
     }

@@ -49,7 +49,7 @@
                                         <label class="form-label small fw-semibold">Điện thoại *</label>
                                         <input type="text" name="guestPhone" class="form-control" required maxlength="20" placeholder="Nhập số điện thoại">
                                     </div>
-                                    <div class="col-12">
+                                    <div class="col-12" id="checkoutGuestAddressField">
                                         <label class="form-label small fw-semibold">Địa chỉ nhận hàng *</label>
                                         <input type="text" name="guestAddress" class="form-control" required maxlength="255" placeholder="Số nhà, đường, phường/xã, tỉnh/thành phố">
                                     </div>
@@ -60,12 +60,15 @@
                                 </div>
                             </c:when>
                             <c:when test="${empty addresses}">
+                                <div id="checkoutSavedAddressPicker">
                                 <div class="gz-checkout-card-heading"><h5 class="fw-bold mb-0"><span class="gz-checkout-card-step">1</span>&#272;&#7883;a ch&#7881; nh&#7853;n h&#224;ng</h5><button type="button" class="btn btn-sm gz-checkout-utility-btn" data-bs-toggle="modal" data-bs-target="#checkoutAddAddressModal"><i class="fas fa-plus me-1"></i> &#x54;&#x68;&#xEA;&#x6D; &#x111;&#x1ECB;&#x61; &#x63;&#x68;&#x1EC9; &#x6D;&#x1EDB;&#x69;</button></div>
                                 <div id="checkoutAddressList">
                                     <p class="text-muted mb-2" id="noCheckoutAddress">Bạn chưa có địa chỉ giao hàng.</p>
                                 </div>
+                                </div>
                             </c:when>
                             <c:otherwise>
+                                <div id="checkoutSavedAddressPicker">
                                 <div class="gz-checkout-card-heading"><h5 class="fw-bold mb-0"><span class="gz-checkout-card-step">1</span>&#272;&#7883;a ch&#7881; nh&#7853;n h&#224;ng</h5><button type="button" class="btn btn-sm gz-checkout-utility-btn" data-bs-toggle="modal" data-bs-target="#checkoutAddAddressModal"><i class="fas fa-plus me-1"></i> &#x54;&#x68;&#xEA;&#x6D; &#x111;&#x1ECB;&#x61; &#x63;&#x68;&#x1EC9; &#x6D;&#x1EDB;&#x69;</button></div>
                                 <div id="checkoutAddressList">
                                     <c:forEach var="a" items="${addresses}">
@@ -79,6 +82,7 @@
                                         </label>
                                     </c:forEach>
                                 </div>
+                                </div>
                             </c:otherwise>
                         </c:choose>
                     </div></div>
@@ -87,7 +91,7 @@
                         <div class="gz-checkout-card-heading"><h5 class="fw-bold mb-0"><span class="gz-checkout-card-step">2</span>Phương thức vận chuyển</h5></div>
                         <c:forEach var="m" items="${shippingMethods}" varStatus="st">
                             <label class="gz-checkout-option gz-checkout-shipping-option d-flex gap-2 border rounded-3 p-3 mb-2" style="cursor:pointer">
-                                <input type="radio" name="shippingMethodId" value="${m.id}" class="form-check-input mt-1" ${st.first ? 'checked' : ''}>
+                                <input type="radio" name="shippingMethodId" value="${m.id}" data-store-pickup="${m.storePickup}" class="form-check-input mt-1" ${st.first ? 'checked' : ''}>
                                 <span class="gz-option-copy"><span class="gz-shipping-main-row"><span class="gz-option-title"><c:out value="${m.name}"/></span><span class="gz-shipping-fee ${m.fee ge 30000 ? 'gz-shipping-fee-high' : 'gz-shipping-fee-low'}"><fmt:formatNumber value="${m.fee}" type="number" maxFractionDigits="0"/> ₫</span></span><c:if test="${m.days != null}"><span class="gz-option-description">(dự kiến ${m.days} ngày)</span></c:if></span>
                                 </label>
                         </c:forEach>
@@ -158,7 +162,7 @@
                                         </c:when>
                                         <c:otherwise>
                                             <c:forEach var="vc" items="${availableCoupons}">
-                                                <div class="border rounded-3 p-2 bg-white ${vc.recommended ? 'gz-voucher-recommended' : ''} ${vc.code eq couponCode ? 'gz-voucher-applied' : ''} ${not vc.eligible ? 'opacity-75' : ''}">
+                                                <div class="border rounded-3 p-2 bg-white ${vc.recommended ? 'gz-voucher-recommended' : ''} ${vc.code eq couponCode ? 'gz-voucher-applied' : ''} ${not vc.eligible ? 'opacity-75' : ''}" data-coupon-type="${vc.type}" data-base-eligible="${vc.eligible}" data-coupon-code="<c:out value='${vc.code}'/>" data-base-reason="<c:out value='${vc.reason}'/>">
                                                     <div class="d-flex justify-content-between align-items-start gap-2">
                                                         <div>
                                                             <span class="fw-bold gz-voucher-code"><c:out value="${vc.code}"/></span>
@@ -604,6 +608,66 @@
         });
         refresh();
     })();
+</script>
+
+<script>
+(function () {
+    var form = document.getElementById('checkoutOrderForm');
+    if (!form) return;
+    function syncPickupMode() {
+        var selected = form.querySelector('input[name="shippingMethodId"]:checked');
+        var pickup = !!(selected && selected.dataset.storePickup === 'true');
+        var guestAddressField = document.getElementById('checkoutGuestAddressField');
+        if (guestAddressField) {
+            // Keep the address block visible for both fulfillment modes; pickup simply makes it optional.
+            guestAddressField.hidden = false;
+            var guestAddress = guestAddressField.querySelector('input[name="guestAddress"]');
+            if (guestAddress) guestAddress.required = !pickup;
+        }
+        var savedAddressPicker = document.getElementById('checkoutSavedAddressPicker');
+        if (savedAddressPicker) savedAddressPicker.hidden = false;
+        form.querySelectorAll('input[name="addressId"]').forEach(function (radio) { radio.required = !pickup; });
+        var placeButton = document.getElementById('placeOrderBtn');
+        if (placeButton) {
+            var hasAddress = !!form.querySelector('input[name="addressId"]:checked');
+            var guestCheckout = !!form.querySelector('input[name="guestName"]');
+            placeButton.disabled = !pickup && !guestCheckout && !hasAddress;
+        }
+        var couponInput = document.getElementById('couponCode');
+        var freeShipCards = document.querySelectorAll('[data-coupon-type="FREE_SHIP"]');
+        freeShipCards.forEach(function (card) {
+            var button = card.querySelector('.apply-voucher-btn');
+            var reason = card.querySelector('.gz-voucher-reason');
+            var baseEligible = card.dataset.baseEligible === 'true';
+            if (button) button.disabled = pickup || !baseEligible;
+            if (reason) reason.textContent = pickup
+                ? 'Mã miễn phí vận chuyển chỉ áp dụng khi chọn giao hàng.'
+                : (card.dataset.baseReason || '');
+        });
+        if (pickup && couponInput) {
+            var activeFreeShip = Array.prototype.some.call(freeShipCards, function (card) {
+                return (card.dataset.couponCode || '').toUpperCase() === couponInput.value.trim().toUpperCase();
+            });
+            if (activeFreeShip) couponInput.value = '';
+        }
+    }
+    var replayingChange = false;
+    form.querySelectorAll('input[name="shippingMethodId"]').forEach(function (radio) {
+        radio.addEventListener('change', function () {
+            var couponInput = document.getElementById('couponCode');
+            var beforeCode = couponInput ? couponInput.value : '';
+            syncPickupMode();
+            if (!replayingChange && couponInput && beforeCode !== couponInput.value) {
+                replayingChange = true;
+                radio.dispatchEvent(new Event('change'));
+                replayingChange = false;
+            }
+        });
+    });
+    syncPickupMode();
+    var selected = form.querySelector('input[name="shippingMethodId"]:checked');
+    if (selected) selected.dispatchEvent(new Event('change'));
+})();
 </script>
 
 <jsp:include page="/views/components/footer.jsp" />

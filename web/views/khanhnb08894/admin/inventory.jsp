@@ -36,12 +36,12 @@
     <div class="alert alert-warning border shadow-sm mb-4">
         <div class="fw-bold mb-1"><i class="fas fa-triangle-exclamation me-2"></i>Phát hiện ${serialMismatchReport.size()} linh kiện lệch giữa tồn kho và Serial</div>
         <div class="small mb-2">Đối soát theo tồn vật lý = IN_STOCK + RESERVED + DAMAGED; khả dụng = tồn kho - đang giữ - hỏng/lỗi. Hãy kiểm tra dữ liệu trước khi tiếp tục bán hàng.</div>
-        <form action="${pageContext.request.contextPath}/admin/inventory" method="POST" class="d-inline">
+        <c:if test="${canManageInventory}"><form action="${pageContext.request.contextPath}/admin/inventory" method="POST" class="d-inline">
             <input type="hidden" name="action" value="syncInventoryToSerials">
             <button type="submit" class="btn btn-sm btn-warning" data-gz-confirm="Đồng bộ số tồn vật lý theo trạng thái Serial hiện có? Thao tác này sẽ cập nhật các số tổng tồn/đang giữ/hỏng, không tạo Serial mới.">
                 <i class="fas fa-rotate me-1"></i>Đồng bộ tồn kho theo Serial
             </button>
-        </form>
+        </form></c:if>
         <details class="mt-2">
             <summary class="small fw-semibold">Xem danh sách chênh lệch</summary>
             <div class="table-responsive mt-2"><table class="table table-sm table-bordered bg-white mb-0">
@@ -69,7 +69,7 @@
 <div class="card shadow-sm border-0 rounded-4 mb-4">
     <div class="card-body p-4">
         <h5 class="card-title fw-bold text-primary mb-3"><i class="fas fa-sliders-h me-2"></i>Điều chỉnh tồn kho / Kiểm kê / Hỏng & thất thoát</h5>
-        <form id="inventoryAdjustForm" action="${pageContext.request.contextPath}/admin/inventory" method="POST" class="row g-3 align-items-end">
+        <c:if test="${canManageInventory}"><form id="inventoryAdjustForm" action="${pageContext.request.contextPath}/admin/inventory" method="POST" class="row g-3 align-items-end">
             <input type="hidden" name="action" value="adjustStock">
             <div class="col-lg-4">
                 <label class="form-label fw-semibold">Linh kiện</label>
@@ -120,7 +120,7 @@
             <div class="col-12">
                 <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i> Cập nhật tồn kho</button>
             </div>
-        </form>
+        </form></c:if>
     </div>
 </div>
 
@@ -128,7 +128,7 @@
     <div class="card-body p-4">
         <h6 class="fw-bold mb-2"><i class="fas fa-barcode text-primary me-2"></i>Bổ sung Serial cho tồn kho cũ</h6>
         <p class="small text-muted mb-3">Tạo Serial IN_STOCK còn thiếu theo số tồn khả dụng đã ghi nhận (tồn kho - đang giữ - hỏng/lỗi). Số tồn kho không bị tăng thêm.</p>
-        <form action="${pageContext.request.contextPath}/admin/inventory" method="POST" class="row g-2 align-items-end gz-admin-filterbar">
+        <c:if test="${canManageInventory}"><form action="${pageContext.request.contextPath}/admin/inventory" method="POST" class="row g-2 align-items-end gz-admin-filterbar">
             <input type="hidden" name="action" value="fillMissingSerials">
             <div class="col-md-8">
                 <label class="form-label fw-semibold">Linh kiện cần đối soát</label>
@@ -141,7 +141,7 @@
                     <i class="fas fa-plus-circle me-1"></i>Bổ sung Serial thiếu
                 </button>
             </div>
-        </form>
+        </form></c:if>
     </div>
 </div>
 
@@ -194,7 +194,7 @@
                         <th>Hỏng / Lỗi</th>
                         <th>Ngưỡng báo</th>
                         <th class="text-center">Tình trạng tồn</th>
-                        <th class="text-center">Trạng thái kho / cập nhật</th>
+                        <th class="text-center gz-action-column">Trạng thái kho / cập nhật</th>
                         <th class="text-center">Serial</th>
                     </tr>
                 </thead>
@@ -230,13 +230,13 @@
                                     <c:when test="${item.status == 'ACTIVE'}"><span class="badge bg-success">Đang hoạt động</span></c:when>
                                     <c:otherwise><span class="badge bg-secondary">Ngừng hoạt động</span></c:otherwise>
                                 </c:choose>
-                                <form action="${pageContext.request.contextPath}/admin/inventory" method="POST" class="mt-1">
+                                <c:if test="${canManageInventory}"><form action="${pageContext.request.contextPath}/admin/inventory" method="POST" class="mt-1">
                                     <input type="hidden" name="action" value="updateAvailabilityStatus">
                                     <input type="hidden" name="partId" value="${item.partId}">
                                     <button type="submit" class="btn btn-sm btn-outline-primary gz-inventory-refresh" title="Đồng bộ trạng thái còn hàng" aria-label="Đồng bộ trạng thái còn hàng" ${avail <= 0 ? 'disabled' : ''}>
                                         <i class="fas fa-rotate"></i>
                                     </button>
-                                </form>
+                                </form></c:if>
                             </td>
                             <td class="text-center gz-inventory-actions">
                                 <button type="button" class="btn btn-sm btn-outline-dark js-open-serial-modal"

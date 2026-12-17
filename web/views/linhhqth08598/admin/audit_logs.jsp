@@ -61,7 +61,7 @@
                     <tr>
                         <th>ID Log</th>
                         <th>Mã NV (Staff ID)</th>
-                        <th>Hành động (Action)</th>
+                        <th class="gz-action-column">Hành động (Action)</th>
                         <th>Bảng tác động</th>
                         <th>ID Mục tiêu</th>
                         <th>Mô tả chi tiết</th>

@@ -11,7 +11,7 @@
         <h3 class="gz-admin-title fw-bold mb-0"><i class="fas fa-receipt text-primary me-2"></i>Đơn hàng <c:out value="${order.orderCode}"/></h3>
         <div>
             <c:if test="${payMethod == 'PAYOS' && payStatus != 'PAID' && (order.status == 'PENDING_PAYMENT' || order.status == 'PENDING')}">
-                <form action="${pageContext.request.contextPath}/admin/order" method="POST" target="_blank" class="d-inline me-2">
+                <form action="${pageContext.request.contextPath}/admin/order" method="POST" class="d-inline me-2">
                     <input type="hidden" name="id" value="${order.orderId}">
                     <input type="hidden" name="action" value="pay">
                     <button type="submit" class="btn btn-success"><i class="fas fa-qrcode me-1"></i>Mở thanh toán lại</button>
@@ -21,6 +21,14 @@
                 <a href="${pageContext.request.contextPath}/admin/order?id=${order.orderId}&action=invoice" target="_blank" class="btn btn-outline-primary me-2"><i class="fas fa-print me-1"></i>In hóa đơn</a>
             </c:if>
             <c:choose>
+                <c:when test="${order.status == 'PENDING' || order.status == 'PENDING_OTP' || order.status == 'PENDING_PAYMENT'}">
+                    <c:if test="${payMethod != 'PAYOS' || payStatus != 'PAID'}">
+                        <form method="POST" action="${pageContext.request.contextPath}/admin/order" class="d-inline" data-gz-confirm="Bạn có chắc chắn muốn hủy đơn hàng này? Tồn kho và ưu đãi sẽ được giải phóng.">
+                            <input type="hidden" name="id" value="${order.orderId}"><input type="hidden" name="next" value="CANCELLED">
+                            <button class="btn btn-outline-danger me-1" type="submit"><i class="fas fa-times me-1"></i>Hủy đơn</button>
+                        </form>
+                    </c:if>
+                </c:when>
                 <c:when test="${order.status == 'CONFIRMED'}">
                     <form method="POST" action="${pageContext.request.contextPath}/admin/order" class="d-inline" data-gz-confirm="Duyệt đơn và chuyển sang chuẩn bị hàng?">
                         <input type="hidden" name="id" value="${order.orderId}"><input type="hidden" name="next" value="ASSEMBLING">
@@ -29,6 +37,16 @@
                     <form method="POST" action="${pageContext.request.contextPath}/admin/order" class="d-inline" data-gz-confirm="Bạn có chắc chắn muốn hủy đơn hàng này?">
                         <input type="hidden" name="id" value="${order.orderId}"><input type="hidden" name="next" value="CANCELLED">
                         <button class="btn btn-outline-danger me-1" type="submit">Hủy đơn</button>
+                    </form>
+                </c:when>
+                <c:when test="${order.status == 'ASSEMBLING' && order.storePickup}">
+                    <form method="POST" action="${pageContext.request.contextPath}/admin/order" class="d-inline" data-gz-confirm="Xác nhận cửa hàng đã bàn giao trực tiếp đơn hàng cho khách tại quầy?">
+                        <input type="hidden" name="id" value="${order.orderId}"><input type="hidden" name="next" value="DELIVERED">
+                        <button class="btn btn-success" type="submit"><i class="fas fa-store me-1"></i>Xác nhận đã bàn giao tại cửa hàng</button>
+                    </form>
+                    <form method="POST" action="${pageContext.request.contextPath}/admin/order" class="d-inline" data-gz-confirm="Bạn có chắc chắn muốn hủy đơn hàng này?">
+                        <input type="hidden" name="id" value="${order.orderId}"><input type="hidden" name="next" value="CANCELLED">
+                        <button class="btn btn-outline-danger" type="submit">Hủy đơn</button>
                     </form>
                 </c:when>
                 <c:when test="${order.status == 'ASSEMBLING'}">
@@ -40,6 +58,12 @@
                     <form method="POST" action="${pageContext.request.contextPath}/admin/order" class="d-inline" data-gz-confirm="Bạn có chắc chắn muốn hủy đơn hàng này?">
                         <input type="hidden" name="id" value="${order.orderId}"><input type="hidden" name="next" value="CANCELLED">
                         <button class="btn btn-outline-danger" type="submit">Hủy đơn</button>
+                    </form>
+                </c:when>
+                <c:when test="${order.status == 'SHIPPING' && order.storePickup}">
+                    <form method="POST" action="${pageContext.request.contextPath}/admin/order" class="d-inline" data-gz-confirm="Đơn nhận tại cửa hàng. Xác nhận cửa hàng đã bàn giao trực tiếp cho khách?">
+                        <input type="hidden" name="id" value="${order.orderId}"><input type="hidden" name="next" value="DELIVERED">
+                        <button class="btn btn-success" type="submit"><i class="fas fa-store me-1"></i>Xác nhận đã bàn giao tại cửa hàng</button>
                     </form>
                 </c:when>
                 <c:when test="${order.status == 'SHIPPING'}">
@@ -77,7 +101,7 @@
         </div>
         <div><strong>Khách hàng:</strong> <c:out value="${order.customerName}"/></div>
         <div><strong>Người nhận:</strong> <c:out value="${order.recipient}"/> - <c:out value="${order.phone}"/></div>
-        <div><strong>Địa chỉ:</strong> <c:out value="${order.address}"/></div>
+        <div><strong>${order.storePickup ? 'Hình thức nhận' : 'Địa chỉ'}:</strong> <c:out value="${order.address}"/></div>
         <c:if test="${not empty order.trackingCode}"><div><strong>Mã vận đơn:</strong> <c:out value="${order.trackingCode}"/></div></c:if>
         <c:if test="${not empty order.note}"><div><strong>Ghi chú:</strong> <c:out value="${order.note}"/></div></c:if>
         <c:if test="${not empty order.cancelReason}"><div class="text-danger"><strong>Lý do hủy:</strong> <c:out value="${order.cancelReason}"/></div></c:if>

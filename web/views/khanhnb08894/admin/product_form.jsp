@@ -35,7 +35,7 @@
 
 <div class="card shadow-sm border-0 rounded-4 mb-4">
     <div class="card-body p-4">
-        <form id="productDetailForm" action="${pageContext.request.contextPath}/admin/product-form" method="post" enctype="multipart/form-data">
+        <c:if test="${canManageProduct}"><form id="productDetailForm" action="${pageContext.request.contextPath}/admin/product-form" method="post" enctype="multipart/form-data">
             <input type="hidden" name="action" id="detailFormAction" value="save"/>
             <input type="hidden" name="fromForm" value="1"/>
 
@@ -413,11 +413,12 @@
                 </button>
                 <a href="${pageContext.request.contextPath}/admin/products" class="btn btn-outline-secondary px-4">Hủy</a>
             </div>
-        </form>
+        </form></c:if>
     </div>
 </div>
 
 <!-- Modal thêm nhanh Danh mục / Thương hiệu (nút "+" cạnh combobox) -->
+<c:if test="${canManageProduct}">
 <div class="modal fade" id="quickAddModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4">
@@ -442,6 +443,7 @@
     </div>
 </div>
 
+</c:if>
 <script>
 (function(){
  document.querySelectorAll('.spec-section input, .spec-section select, .spec-section textarea').forEach(function(field){

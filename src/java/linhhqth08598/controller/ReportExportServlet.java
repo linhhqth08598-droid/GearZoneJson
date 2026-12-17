@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -22,11 +23,17 @@ public class ReportExportServlet extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         String type = request.getParameter("type");
+        if (!"top_selling".equals(type) && !"inventory".equals(type) && !"revenue".equals(type)) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST,
+                    "Loại báo cáo không hợp lệ. Vui lòng chọn báo cáo cần xuất.");
+            return;
+        }
         try {
             LocalDate from = parseDate(request.getParameter("from"));
             LocalDate to = parseDate(request.getParameter("to"));
-            if (from != null && to != null && from.isAfter(to))
+            if (from != null && to != null && from.isAfter(to)) {
                 throw new IllegalArgumentException("Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.");
+            }
 
             if ("top_selling".equals(type)) {
                 Integer categoryId = positiveInt(request.getParameter("categoryId"));
@@ -49,22 +56,21 @@ public class ReportExportServlet extends HttpServlet {
                         new String[]{"Linh kiện", "Tồn kho", "Đã giữ", "Hỏng", "Khả dụng"}, rows);
                 return;
             }
-            if ("revenue".equals(type)) {
-                ReportResult result = reportService.run("revenue_orders", from, to,
-                        positiveInt(request.getParameter("categoryId")),
-                        positiveInt(request.getParameter("brandId")),
-                        positiveInt(request.getParameter("partId")),
-                        positiveInt(request.getParameter("promotionId")),
-                        positiveInt(request.getParameter("couponId")),
-                        positiveInt(request.getParameter("comboId")));
-                ExcelExportUtil.send(response, "bao_cao_doanh_thu", "Báo cáo doanh thu",
-                        result.getHeaders(), result.getRows());
-                return;
-            }
-            throw new IllegalArgumentException("Loại báo cáo không hợp lệ.");
-        } catch (Throwable t) {
-            t.printStackTrace();
-            ExcelExportUtil.sendError(response, t);
+            ReportResult result = reportService.run("revenue_orders", from, to,
+                    positiveInt(request.getParameter("categoryId")),
+                    positiveInt(request.getParameter("brandId")),
+                    positiveInt(request.getParameter("partId")),
+                    positiveInt(request.getParameter("promotionId")),
+                    positiveInt(request.getParameter("couponId")),
+                    positiveInt(request.getParameter("comboId")));
+            ExcelExportUtil.send(response, "bao_cao_doanh_thu", "Báo cáo doanh thu",
+                    result.getHeaders(), result.getRows());
+        } catch (IllegalArgumentException e) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST,
+                    e.getMessage() == null ? "Tham số xuất báo cáo không hợp lệ." : e.getMessage());
+        } catch (Exception e) {
+            getServletContext().log("Không thể xuất báo cáo Excel.", e);
+            ExcelExportUtil.sendError(response, e);
         }
     }
 
@@ -75,6 +81,10 @@ public class ReportExportServlet extends HttpServlet {
 
     private static LocalDate parseDate(String raw) {
         if (raw == null || raw.isBlank()) return null;
-        return LocalDate.parse(raw.trim());
+        try {
+            return LocalDate.parse(raw.trim());
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("Ngày lọc báo cáo không đúng định dạng yyyy-MM-dd.");
+        }
     }
 }

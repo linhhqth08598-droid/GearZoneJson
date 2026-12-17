@@ -8,10 +8,16 @@
      data-order-id="${order.orderId}" data-expires-at="${payosInfo.expiresAt}"
      data-status-url="<c:out value='${payosStatusUrl}'/>"
      data-cancel-url="<c:out value='${payosCancelUrl}'/>"
-     data-order-url="${pageContext.request.contextPath}/order?id=${order.orderId}">
+     data-admin-mode="${payosAdminMode}"
+     data-order-url="<c:out value='${payosOrderUrl}'/>">
     <div class="gz-checkout-page-header gz-page-header">
         <h3 class="gz-checkout-heading gz-page-title"><i class="fas fa-qrcode gz-cart-title-icon me-2" aria-hidden="true"></i>Thanh toán PayOS</h3>
         <span class="gz-payos-order-label">Đơn hàng #<c:out value="${order.orderCode}"/></span>
+        <c:if test="${payosAdminMode}">
+            <a href="${pageContext.request.contextPath}/admin/order?id=${order.orderId}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i>Quay lại quản lý đơn hàng
+            </a>
+        </c:if>
     </div>
     <div class="gz-payos-card">
         <div class="gz-payos-card-heading">
@@ -34,9 +40,9 @@
             </section>
         </div>
         <div class="gz-payos-waiting" id="payosWaiting"><span class="gz-payos-pulse"></span><span>Đang chờ PayOS xác nhận thanh toán...</span></div>
-        <div class="gz-payos-actions">
-            <button type="button" class="btn gz-payos-cancel-btn" id="payosCancelButton"><i class="fas fa-times me-1"></i> Hủy thanh toán</button>
-        </div>
+            <div class="gz-payos-actions">
+                <button type="button" class="btn gz-payos-cancel-btn" id="payosCancelButton"><i class="fas fa-times me-1"></i> Hủy thanh toán</button>
+            </div>
         <div class="gz-payos-feedback" id="payosFeedback" role="status" aria-live="polite"></div>
     </div>
 </div>
@@ -46,6 +52,7 @@
     var root=document.getElementById('gzPayOSCheckout'); if(!root)return;
     var orderId=root.dataset.orderId,expiresAt=Number(root.dataset.expiresAt||0)*1000;
     var statusUrl=root.dataset.statusUrl,cancelUrl=root.dataset.cancelUrl,orderUrl=root.dataset.orderUrl;
+    var adminMode=root.dataset.adminMode==='true';
     var countdown=document.getElementById('payosCountdown'),feedback=document.getElementById('payosFeedback');
     var cancelButton=document.getElementById('payosCancelButton'),busy=false,finished=false,pollHandle=null,pollInFlight=false;
     var qrText='<c:out value="${payosInfo.qrCode}"/>';
@@ -64,7 +71,10 @@
     function updateCountdown(){
         var remain=Math.max(0,Math.floor((expiresAt-Date.now())/1000));
         countdown.textContent=String(Math.floor(remain/60)).padStart(2,'0')+':'+String(remain%60).padStart(2,'0');
-        if(remain<=0)cancelPayment(true);
+        if(remain<=0){
+            if(adminMode)showMessage('Liên kết thanh toán đã hết hạn. Vui lòng quay lại chi tiết đơn và mở thanh toán lại.',true);
+            else cancelPayment(true);
+        }
     }
     function pollStatus(){
         if(finished||busy||pollInFlight)return;pollInFlight=true;
@@ -75,7 +85,7 @@
             else if(data.status==='CANCELLED'||data.status==='EXPIRED'||data.status==='FAILED')goToOrder();
         }).catch(function(){}).then(function(){pollInFlight=false;});
     }
-    cancelButton.addEventListener('click',function(){if(window.confirm('Bạn có chắc muốn hủy thanh toán và hủy đơn hàng này không?'))cancelPayment(false);});
+    if(cancelButton)cancelButton.addEventListener('click',function(){if(window.confirm('Bạn có chắc muốn hủy thanh toán và hủy đơn hàng này không?'))cancelPayment(false);});
     document.querySelectorAll('.gz-payos-copy').forEach(function(button){
         button.addEventListener('click',function(){
             var value=button.dataset.copy||'';

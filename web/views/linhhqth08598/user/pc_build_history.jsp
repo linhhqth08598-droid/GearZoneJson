@@ -129,10 +129,11 @@
                                         <i class="fas fa-edit me-1"></i> Sửa cấu hình
                                     </a>
 
-                                    <button type="button" class="btn btn-outline-secondary btn-sm js-share-btn" data-bs-toggle="modal" data-bs-target="#shareModal"
-                                            data-id="${build.buildId}" data-token="${build.shareToken}">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm js-share-create" data-id="${build.buildId}" title="Tạo link mới và tự động thu hồi link cũ">
                                         <i class="fas fa-share-alt me-1"></i> Chia sẻ
                                     </button>
+                                    <button type="button" class="d-none js-share-open" data-bs-toggle="modal" data-bs-target="#shareModal"
+                                            data-id="${build.buildId}" data-token="${build.shareToken}" aria-hidden="true" tabindex="-1">Mở chia sẻ</button>
                                     <button type="button" class="btn btn-outline-secondary btn-sm js-name-modal" data-bs-toggle="modal" data-bs-target="#nameModal"
                                             data-mode="rename" data-id="${build.buildId}" data-name="<c:out value='${build.buildName}'/>" title="Đổi tên">
                                         <i class="fas fa-pen"></i>
@@ -299,6 +300,18 @@
             document.getElementById('nm_name').value = b.dataset.name;
         });
 
+        // Mỗi lần bấm Chia sẻ đều cấp token mới và thu hồi token cũ trước khi hiện link.
+        document.querySelectorAll('.js-share-create').forEach(function (button) {
+            button.addEventListener('click', function () {
+                var form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '${pageContext.request.contextPath}/user/pc-build-history';
+                var action = document.createElement('input'); action.type = 'hidden'; action.name = 'action'; action.value = 'regenerate';
+                var buildId = document.createElement('input'); buildId.type = 'hidden'; buildId.name = 'buildId'; buildId.value = button.dataset.id;
+                form.appendChild(action); form.appendChild(buildId); document.body.appendChild(form); form.submit();
+            });
+        });
+
         // Modal chia sẻ
         var shareModalEl = document.getElementById('shareModal');
         function renderShareQr(url) {
@@ -345,7 +358,7 @@
         // Sau khi tạo link mới: tự mở lại hộp chia sẻ của cấu hình đó
         var m = window.location.search.match(/[?&]share=(\d+)/);
         if (m) {
-            var btn = document.querySelector('.js-share-btn[data-id="' + m[1] + '"]');
+            var btn = document.querySelector('.js-share-open[data-id="' + m[1] + '"]');
             if (btn) btn.click();
             history.replaceState(null, '', window.location.pathname);
         }

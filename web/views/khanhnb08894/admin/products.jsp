@@ -25,8 +25,8 @@ html.gz-modal-scroll-locked, body.gz-modal-scroll-locked { overflow: hidden !imp
 <div class="gz-admin-head d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
     <h1 class="gz-admin-title h2"><i class="fas fa-box-open me-2"></i>Quản lý Linh kiện</h1>
     <div class="d-flex gap-2">
-        <a href="${pageContext.request.contextPath}/admin/product-form" class="btn btn-success">
-            <i class="fas fa-plus me-1"></i> Thêm linh kiện mới</a>
+        <c:if test="${canManageProduct}"><a href="${pageContext.request.contextPath}/admin/product-form" class="btn btn-success">
+            <i class="fas fa-plus me-1"></i> Thêm linh kiện mới</a></c:if>
     </div>
 </div>
 
@@ -108,7 +108,7 @@ html.gz-modal-scroll-locked, body.gz-modal-scroll-locked { overflow: hidden !imp
                         <th class="text-center">Tồn kho</th>
                         <th>Bảo Hành</th>
                         <th>Trạng thái</th>
-                        <th class="gz-col-act">Thao tác</th>
+                        <c:if test="${canManageProduct}"><th class="gz-col-act gz-action-column">Thao tác</th></c:if>
                     </tr>
                 </thead>
                 <tbody>
@@ -154,8 +154,8 @@ html.gz-modal-scroll-locked, body.gz-modal-scroll-locked { overflow: hidden !imp
                                     <c:otherwise><span class="badge bg-secondary">Đã ẩn</span></c:otherwise>
                                 </c:choose>
                             </td>
-                            <td class="text-center">
-                                <div class="d-flex gap-2 justify-content-center">
+                            <c:if test="${canManageProduct}"><td class="text-center">
+                                <div class="d-flex gap-2 justify-content-center"><c:if test="${canManageProduct}">
                                     <!-- Nút Sửa (Modal có kèm thông số chi tiết theo danh mục) -->
                                     <button type="button" class="btn btn-sm btn-outline-primary btn-edit-part"
                                             data-bs-toggle="modal" data-bs-target="#editProductModal"
@@ -198,9 +198,9 @@ html.gz-modal-scroll-locked, body.gz-modal-scroll-locked { overflow: hidden !imp
                                         <button type="submit" class="btn btn-sm btn-outline-danger" data-gz-confirm="CẢNH BÁO: Thao tác này sẽ xóa vĩnh viễn linh kiện và không thể khôi phục. Bạn có chắc chắn muốn xóa?" title="Xóa vĩnh viễn">
                                             <i class="fas fa-trash-alt"></i> Xóa
                                         </button>
-                                    </form>
+                                    </form></c:if>
                                 </div>
-                            </td>
+                            </td></c:if>
                         </tr>
                     </c:forEach>
                 </tbody>
@@ -213,6 +213,7 @@ html.gz-modal-scroll-locked, body.gz-modal-scroll-locked { overflow: hidden !imp
 </div>
 
 <!-- Modal Thêm mới -->
+<c:if test="${canManageProduct}">
 <div class="modal fade" id="addProductModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4">
@@ -531,6 +532,7 @@ html.gz-modal-scroll-locked, body.gz-modal-scroll-locked { overflow: hidden !imp
     </div>
 </div>
 
+</c:if>
 <script>
     var EXISTING_PART_SPECS = ${not empty partSpecsJson ? partSpecsJson : '{}'};
 

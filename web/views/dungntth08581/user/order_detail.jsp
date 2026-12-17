@@ -225,9 +225,10 @@
     <c:if test="${!guestView && order.cancelRequestStatus == 'REFUND_PENDING'}"><div class="alert alert-info small mb-3">Yêu cầu hủy đã được duyệt. Cửa hàng đang thực hiện hoàn tiền; trạng thái chỉ chuyển thành đã hoàn tiền sau khi có mã giao dịch xác nhận.</div></c:if>
     <c:if test="${!guestView && order.cancelRequestStatus == 'REFUNDED'}"><div class="alert alert-success small mb-3"><i class="fas fa-check-circle me-1"></i>Đã hoàn <strong><fmt:formatNumber value="${order.cancelRefundAmount}" type="number" maxFractionDigits="0"/> ₫</strong>. Mã giao dịch: <c:out value="${order.cancelRefundTransaction}"/>.</div></c:if>
     <c:if test="${!guestView && order.cancelRequestStatus == 'REJECTED'}"><div class="alert alert-danger small mb-3">Yêu cầu hủy bị từ chối: <c:out value="${order.cancelRequestRejectReason}"/></div></c:if>
-    <c:if test="${!guestView && (order.status == 'PENDING' || order.status == 'CONFIRMED' || order.status == 'ASSEMBLING') && empty order.cancelRequestStatus}">
+    <c:if test="${(order.status == 'PENDING' || order.status == 'PENDING_OTP' || order.status == 'CONFIRMED' || order.status == 'ASSEMBLING') && empty order.cancelRequestStatus}">
         <form action="${pageContext.request.contextPath}/order" method="POST" onsubmit="return this.reason.value.trim().length >= 5 && confirm('Bạn chắc chắn muốn gửi yêu cầu? Với đơn PayOS đã thanh toán, cửa hàng cần duyệt và hoàn tiền riêng.');" class="d-flex gap-2 flex-wrap">
             <input type="hidden" name="action" value="cancel"><input type="hidden" name="id" value="${order.orderId}">
+            <c:if test="${not empty orderAccessToken}"><input type="hidden" name="orderToken" value="<c:out value='${orderAccessToken}'/>"></c:if>
             <input type="text" name="reason" class="form-control" style="max-width:420px" minlength="5" maxlength="500" placeholder="Nhập lý do (ít nhất 5 ký tự)" required>
             <button type="submit" class="btn btn-outline-danger text-nowrap"><i class="fas fa-times me-1"></i><c:choose><c:when test="${payMethod == 'PAYOS' && payStatus == 'PAID'}">Gửi yêu cầu hủy &amp; hoàn tiền</c:when><c:otherwise>Hủy đơn</c:otherwise></c:choose></button>
         </form>

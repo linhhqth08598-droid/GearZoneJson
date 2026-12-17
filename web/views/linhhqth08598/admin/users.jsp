@@ -79,6 +79,21 @@
     </div>
 </div>
 
+<!-- Xác định trước xem danh sách hiện tại có ít nhất một tài khoản mà Role đang đăng nhập được phép thao tác hay không. -->
+<c:set var="hasAnyUserAction" value="${isAdminActor}" />
+<c:forEach var="candidate" items="${users}">
+    <c:set var="candidateIsSelf" value="${candidate.userId == sessionScope.loggedUser.userId}" />
+    <c:set var="candidatePrivileged" value="false" />
+    <c:forEach var="candidateRole" items="${userRolesMap[candidate.userId]}">
+        <c:if test="${candidateRole.roleCode == 'ADMIN' || candidateRole.roleCode == 'OWNER'}">
+            <c:set var="candidatePrivileged" value="true" />
+        </c:if>
+    </c:forEach>
+    <c:if test="${isAdminActor || candidateIsSelf || !candidatePrivileged}">
+        <c:set var="hasAnyUserAction" value="true" />
+    </c:if>
+</c:forEach>
+
 <!-- Bảng danh sách người dùng -->
 <div class="card shadow-sm border-0 rounded-4">
     <div class="card-body p-4">
@@ -94,12 +109,12 @@
                         <th>Xác thực</th>
                         <th>Trạng thái</th>
                         <th>Đăng nhập cuối</th>
-                        <th class="text-center">Thao tác</th>
+                        <c:if test="${hasAnyUserAction}"><th class="text-center gz-action-column">Thao tác</th></c:if>
                     </tr>
                 </thead>
                 <tbody>
                     <c:if test="${empty users}">
-                        <tr><td colspan="8" class="text-center text-muted py-4">Không có tài khoản nào phù hợp.</td></tr>
+                        <tr><td colspan="${hasAnyUserAction ? 8 : 7}" class="text-center text-muted py-4">Không có tài khoản nào phù hợp.</td></tr>
                     </c:if>
                     <c:forEach var="u" items="${users}">
                         <c:set var="isSelf" value="${u.userId == sessionScope.loggedUser.userId}" />
@@ -154,7 +169,7 @@
                                     <c:otherwise>—</c:otherwise>
                                 </c:choose>
                             </td>
-                            <td class="text-center text-nowrap">
+                            <c:if test="${hasAnyUserAction}"><td class="text-center text-nowrap">
                                 <c:if test="${canEdit}">
                                     <!-- Sửa -->
                                     <button type="button" class="btn btn-sm btn-outline-primary btn-edit-user" title="Sửa tài khoản"
@@ -195,7 +210,7 @@
                                         </c:choose>
                                     </form>
                                 </c:if>
-                            </td>
+                            </td></c:if>
                         </tr>
                     </c:forEach>
                 </tbody>

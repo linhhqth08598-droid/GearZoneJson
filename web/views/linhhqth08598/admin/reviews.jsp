@@ -45,7 +45,7 @@
                         <th>Nhận xét</th>
                         <th>Ảnh</th>
                         <th>Trạng thái</th>
-                        <th class="gz-col-act">Thao tác</th>
+                        <th class="gz-col-act gz-action-column">Thao tác</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -81,7 +81,7 @@
                                     <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#viewReviewModal-${r.reviewId}">
                                         <i class="fas fa-eye"></i> Xem
                                     </button>
-                                    <form action="${pageContext.request.contextPath}/admin/reviews" method="POST">
+                                    <c:if test="${canManageReview}"><form action="${pageContext.request.contextPath}/admin/reviews" method="POST">
                                         <input type="hidden" name="action" value="toggleStatus">
                                         <input type="hidden" name="reviewId" value="${r.reviewId}">
                                         <input type="hidden" name="status" value="${r.status}">
@@ -97,7 +97,7 @@
                                                 </button>
                                             </c:otherwise>
                                         </c:choose>
-                                    </form>
+                                    </form></c:if>
                                 </div>
                             </td>
                         </tr>
@@ -186,7 +186,7 @@
                         <th>Đánh giá</th>
                         <th>Nhận xét</th>
                         <th>Trạng thái</th>
-                        <th class="gz-col-act">Thao tác</th>
+                        <th class="gz-col-act gz-action-column">Thao tác</th>
                     </tr>
                 </thead>
                 <tbody>

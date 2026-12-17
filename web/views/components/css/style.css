@@ -3902,3 +3902,284 @@ body .gz-build-hero .gz-build-hero-copy h1.gz-page-title{color:#fff!important;fo
     border-color: #0056d6 !important;
     box-shadow: 0 0 0 3px rgba(0, 104, 255, .16);
 }
+
+
+/* Hide empty admin action columns when the current role is view-only. */
+.gz-promotion-page .gz-promotion-table.gz-no-action-column th:last-child,.gz-promotion-page .gz-promotion-table.gz-no-action-column td:last-child,.gz-promotion-page .gz-combo-table.gz-no-action-column th:last-child,.gz-promotion-page .gz-combo-table.gz-no-action-column td:last-child{width:auto!important;min-width:0!important}
+.gz-promotion-page .gz-reward-rules-table.gz-no-action-column th:last-child,.gz-promotion-page .gz-reward-rules-table.gz-no-action-column td:last-child{width:auto!important;min-width:0!important}
+
+
+/* Keep admin action-column labels on a single readable line. */
+.gz-action-column { white-space: nowrap !important; }
+
+
+/* Promotion admin: compact two-column combo categories and a no-overflow reward-rules table. */
+body .gz-promotion-page .gz-combo-category-list{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:8px!important;
+}
+body .gz-promotion-page .gz-combo-category-option{
+    display:flex!important;
+    align-items:center!important;
+    height:32px!important;
+    min-height:32px!important;
+    padding:4px 8px!important;
+    gap:10px!important;
+}
+body .gz-promotion-page .gz-combo-category-option input{
+    width:18px;
+    height:18px;
+    flex:0 0 auto;
+}
+body .gz-promotion-page .gz-reward-rules-table:not(.gz-no-action-column){
+    width:100%!important;
+    min-width:0!important;
+    table-layout:fixed!important;
+}
+body .gz-promotion-page .gz-reward-rules-table:not(.gz-no-action-column) th:nth-child(1){width:18%!important}
+body .gz-promotion-page .gz-reward-rules-table:not(.gz-no-action-column) th:nth-child(2){width:19%!important}
+body .gz-promotion-page .gz-reward-rules-table:not(.gz-no-action-column) th:nth-child(3){width:10%!important}
+body .gz-promotion-page .gz-reward-rules-table:not(.gz-no-action-column) th:nth-child(4){width:18%!important}
+body .gz-promotion-page .gz-reward-rules-table:not(.gz-no-action-column) th:nth-child(5){width:16%!important}
+body .gz-promotion-page .gz-reward-rules-table:not(.gz-no-action-column) th:nth-child(6),
+body .gz-promotion-page .gz-reward-rules-table:not(.gz-no-action-column) td:last-child{
+    width:19%!important;
+    min-width:0!important;
+    padding-left:4px!important;
+    padding-right:4px!important;
+}
+body .gz-promotion-page .gz-reward-rules-table:not(.gz-no-action-column) td:nth-child(2),
+body .gz-promotion-page .gz-reward-rules-table:not(.gz-no-action-column) td:nth-child(4){
+    min-width:0!important;
+    white-space:normal!important;
+    overflow-wrap:anywhere;
+}
+body .gz-promotion-page .gz-reward-rules-table:not(.gz-no-action-column) td:last-child{
+    white-space:nowrap!important;
+    overflow:visible!important;
+}
+body .gz-promotion-page .gz-reward-rules-table .gz-action-row{
+    display:flex!important;
+    align-items:center!important;
+    flex-wrap:nowrap!important;
+    gap:4px!important;
+    width:100%!important;
+    min-width:0!important;
+}
+body .gz-promotion-page .gz-reward-rules-table .gz-action-row .btn{
+    height:28px!important;
+    min-height:28px!important;
+    padding:0 6px!important;
+    font-size:11px!important;
+    line-height:26px!important;
+    white-space:nowrap!important;
+    flex:0 0 auto!important;
+}
+body .gz-promotion-page .gz-reward-rules-table .gz-action-row form{
+    display:inline-flex!important;
+    align-items:center!important;
+    margin:0!important;
+    flex:0 0 auto!important;
+}
+
+
+/* GearZone promotion refinements: BOTH scope, compact combo checklist and full-width reward rules. */
+body .gz-promotion-page .gz-combo-category-list{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:8px!important;
+}
+body .gz-promotion-page .gz-combo-category-option{
+    display:flex!important;
+    align-items:center!important;
+    height:32px!important;
+    min-height:32px!important;
+    padding:4px 8px!important;
+    border:1px solid #d7dee9!important;
+    border-radius:10px!important;
+    background:#fff!important;
+    gap:9px!important;
+    cursor:pointer;
+}
+body .gz-promotion-page .gz-combo-category-option:has(input:checked){
+    border:2px solid #0d6efd!important;
+    background:#eaf3ff!important;
+}
+body .gz-promotion-page .gz-combo-category-option input{
+    width:18px!important;
+    height:18px!important;
+    min-height:0!important;
+    margin:0!important;
+    flex:0 0 auto!important;
+}
+body .gz-promotion-page .gz-reward-rules-wrap{
+    width:100%!important;
+    max-width:100%!important;
+    overflow-x:hidden!important;
+}
+body .gz-promotion-page .gz-reward-rules-table{
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    table-layout:fixed!important;
+}
+body .gz-promotion-page .gz-reward-rules-table th,
+body .gz-promotion-page .gz-reward-rules-table td{
+    min-width:0!important;
+    padding:8px 7px!important;
+    white-space:normal!important;
+    overflow-wrap:anywhere!important;
+    vertical-align:middle!important;
+}
+body .gz-promotion-page .gz-reward-rules-table th:nth-child(1){width:17%!important}
+body .gz-promotion-page .gz-reward-rules-table th:nth-child(2){width:20%!important}
+body .gz-promotion-page .gz-reward-rules-table th:nth-child(3){width:10%!important}
+body .gz-promotion-page .gz-reward-rules-table th:nth-child(4){width:16%!important}
+body .gz-promotion-page .gz-reward-rules-table th:nth-child(5){width:15%!important}
+body .gz-promotion-page .gz-reward-rules-table th:nth-child(6),
+body .gz-promotion-page .gz-reward-rules-table td:last-child{
+    width:22%!important;
+    min-width:0!important;
+    white-space:nowrap!important;
+    padding-left:5px!important;
+    padding-right:5px!important;
+}
+body .gz-promotion-page .gz-reward-rules-table td:last-child{
+    overflow:visible!important;
+}
+body .gz-promotion-page .gz-reward-rules-table .gz-action-row{
+    display:flex!important;
+    width:100%!important;
+    min-width:0!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    flex-wrap:nowrap!important;
+    gap:4px!important;
+    white-space:nowrap!important;
+}
+body .gz-promotion-page .gz-reward-rules-table .gz-action-row form{
+    display:inline-flex!important;
+    align-items:center!important;
+    margin:0!important;
+    flex:0 0 auto!important;
+}
+body .gz-promotion-page .gz-reward-rules-table .gz-action-row .btn{
+    display:inline-flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    height:28px!important;
+    min-height:28px!important;
+    padding:0 7px!important;
+    margin:0!important;
+    font-size:11.5px!important;
+    line-height:26px!important;
+    white-space:nowrap!important;
+    flex:0 0 auto!important;
+}
+@media(max-width:767.98px){
+    body .gz-promotion-page .gz-reward-rules-table th,
+    body .gz-promotion-page .gz-reward-rules-table td{padding:6px 4px!important;font-size:11px!important}
+    body .gz-promotion-page .gz-reward-rules-table .gz-action-row{flex-wrap:wrap!important}
+    body .gz-promotion-page .gz-reward-rules-table .gz-action-row .btn{padding:0 5px!important;font-size:10.5px!important}
+}
+
+
+/* Admin promotion page is rendered inside .admin-content (not a .gz-promotion-page wrapper). */
+body .admin-content .gz-combo-category-list{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:8px!important;
+}
+body .admin-content .gz-combo-category-option{
+    display:flex!important;
+    align-items:center!important;
+    box-sizing:border-box!important;
+    width:100%!important;
+    height:32px!important;
+    min-height:32px!important;
+    padding:4px 8px!important;
+    border:1px solid #d7dee9!important;
+    border-radius:10px!important;
+    background:#fff!important;
+    gap:9px!important;
+}
+body .admin-content .gz-combo-category-option:has(input:checked){
+    border:2px solid #0d6efd!important;
+    background:#eaf3ff!important;
+}
+body .admin-content .gz-combo-category-option input{
+    width:18px!important;
+    height:18px!important;
+    min-height:0!important;
+    margin:0!important;
+    flex:0 0 auto!important;
+}
+body .admin-content .gz-reward-rules-wrap{
+    width:100%!important;
+    max-width:100%!important;
+    overflow-x:hidden!important;
+}
+body .admin-content .gz-reward-rules-table{
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    table-layout:fixed!important;
+}
+body .admin-content .gz-reward-rules-table th,
+body .admin-content .gz-reward-rules-table td{
+    min-width:0!important;
+    padding:8px 7px!important;
+    white-space:normal!important;
+    overflow-wrap:anywhere!important;
+    vertical-align:middle!important;
+}
+body .admin-content .gz-reward-rules-table th:nth-child(1){width:17%!important}
+body .admin-content .gz-reward-rules-table th:nth-child(2){width:20%!important}
+body .admin-content .gz-reward-rules-table th:nth-child(3){width:10%!important}
+body .admin-content .gz-reward-rules-table th:nth-child(4){width:16%!important}
+body .admin-content .gz-reward-rules-table th:nth-child(5){width:15%!important}
+body .admin-content .gz-reward-rules-table th:nth-child(6),
+body .admin-content .gz-reward-rules-table td:last-child{
+    width:22%!important;
+    min-width:0!important;
+    white-space:nowrap!important;
+    padding-left:5px!important;
+    padding-right:5px!important;
+}
+body .admin-content .gz-reward-rules-table td:last-child{overflow:visible!important}
+body .admin-content .gz-reward-rules-table .gz-action-row{
+    display:flex!important;
+    width:100%!important;
+    min-width:0!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    flex-wrap:nowrap!important;
+    gap:4px!important;
+    white-space:nowrap!important;
+}
+body .admin-content .gz-reward-rules-table .gz-action-row form{
+    display:inline-flex!important;
+    align-items:center!important;
+    margin:0!important;
+    flex:0 0 auto!important;
+}
+body .admin-content .gz-reward-rules-table .gz-action-row .btn{
+    display:inline-flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    height:28px!important;
+    min-height:28px!important;
+    padding:0 7px!important;
+    margin:0!important;
+    font-size:11.5px!important;
+    line-height:26px!important;
+    white-space:nowrap!important;
+    flex:0 0 auto!important;
+}
+@media(max-width:767.98px){
+    body .admin-content .gz-reward-rules-table th,
+    body .admin-content .gz-reward-rules-table td{padding:6px 4px!important;font-size:11px!important}
+    body .admin-content .gz-reward-rules-table .gz-action-row{flex-wrap:wrap!important}
+    body .admin-content .gz-reward-rules-table .gz-action-row .btn{padding:0 5px!important;font-size:10.5px!important}
+}
