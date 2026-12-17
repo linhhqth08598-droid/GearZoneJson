@@ -143,6 +143,19 @@ public class InventoryService {
         log(uow, partId, "EXPORT", -qty, orderId, "ORDER", "Xuất kho giao đơn #" + orderId);
     }
 
+    /** Bán trực tiếp tại quầy: trừ tồn vật lý nhưng tuyệt đối không chạm reserved_quantity của đơn online khác. */
+    public void sellDirect(JsonUnitOfWork uow, int partId, int qty, int orderId) throws Exception {
+        if (qty <= 0) throw new IllegalArgumentException("Số lượng bán không hợp lệ.");
+        JsonObject row = inventoryRow(uow.table("inventory"), partId);
+        if (row == null) throw new IllegalStateException("Không tìm thấy tồn kho của linh kiện #" + partId);
+        int stock = num(row, "stock_quantity");
+        int available = Math.max(0, stock - num(row, "reserved_quantity") - num(row, "damaged_quantity"));
+        if (available < qty) throw new IllegalStateException("Tồn khả dụng vừa thay đổi, không đủ số lượng bán.");
+        row.addProperty("stock_quantity", stock - qty);
+        row.addProperty("updated_at", now());
+        log(uow, partId, "EXPORT", -qty, orderId, "ORDER", "Xuất kho bán trực tiếp tại cửa hàng cho đơn #" + orderId);
+    }
+
     /** Nhập kho: cộng bảng inventory (tạo dòng nếu chưa có) và ghi inventory_transactions (IMPORT). */
     public void importStock(JsonUnitOfWork uow, int partId, int qty, int poId) throws Exception {
         if (qty <= 0) return;

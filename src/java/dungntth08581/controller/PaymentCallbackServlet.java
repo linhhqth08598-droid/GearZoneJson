@@ -1,6 +1,7 @@
 package dungntth08581.controller;
 
 import dungntth08581.service.PaymentService;
+import dungntth08581.service.OrderService;
 import fourSome.util.PayOSUtil;
 
 import java.io.BufferedReader;
@@ -58,7 +59,10 @@ public class PaymentCallbackServlet extends HttpServlet {
         catch (NumberFormatException e) { s = new PaymentService.SyncResult(); s.error = true; s.message = "Mã giao dịch không hợp lệ!"; }
         String destination;
         if ("admin".equals(request.getParameter("source")) && s.orderId != null) {
-            destination = "/admin/order?id=" + s.orderId;
+            OrderService.OrderRow adminOrder = new OrderService().getAnyOrder(s.orderId);
+            destination = "/admin/order?id=" + s.orderId
+                    + (adminOrder != null && "STORE".equalsIgnoreCase(adminOrder.getSalesChannel())
+                        && "PAID".equalsIgnoreCase(adminOrder.getPaymentStatus()) ? "&action=invoice" : "");
         } else if (s.orderId != null) {
             destination = "/order?id=" + s.orderId;
             String accessToken = request.getParameter("orderToken");

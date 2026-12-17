@@ -170,9 +170,9 @@ public class PaymentService {
             java.time.LocalDateTime current=java.time.LocalDateTime.now();
             for(JsonElement e:JsonTableAccess.rows("payments")){
                 JsonObject p=e.getAsJsonObject();
-                if(!METHOD_PAYOS.equals(str(p,"payment_method"))||!"PENDING".equals(str(p,"payment_status")))continue;
+                if(!METHOD_PAYOS.equals(str(p,"payment_method"))||!("PENDING".equalsIgnoreCase(str(p,"payment_status"))||"UNPAID".equalsIgnoreCase(str(p,"payment_status"))))continue;
                 JsonObject order=JsonTableAccess.find(JsonTableAccess.rows("orders"),"order_id",num(p,"order_id"));
-                if(order==null||!"PENDING_PAYMENT".equals(str(order,"order_status")))continue;
+                if(order==null||!("PENDING_PAYMENT".equals(str(order,"order_status"))||"UNPAID".equals(str(order,"order_status"))))continue;
                 String expires=str(order,"expired_at"),code=str(p,"transaction_code");
                 if(expires==null||code==null)continue;
                 try{if(!java.time.LocalDateTime.parse(expires).isAfter(current))expiredCodes.add(Long.parseLong(code));}

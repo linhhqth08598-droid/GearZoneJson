@@ -87,6 +87,7 @@ public class OrderServlet extends HttpServlet {
                 response.sendRedirect(request.getContextPath() + "/order?id=" + order.getOrderId());
                 return;
             }
+            fourSome.util.InvoiceViewSupport.populate(request, order);
             request.getRequestDispatcher("/views/dungntth08581/user/invoice.jsp").forward(request, response);
             return;
         }

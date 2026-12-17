@@ -56,6 +56,12 @@ public class AdminOrderServlet extends HttpServlet {
                 request.setAttribute("payMethod", pay == null ? "COD" : pay[0]);
                 request.setAttribute("payStatus", pay == null ? "" : pay[1]);
                 if ("invoice".equals(request.getParameter("action"))) {   // admin in hóa đơn cho mọi đơn (trừ đơn đã hủy)
+                    if ("STORE".equalsIgnoreCase(order.getSalesChannel()) && !"PAID".equalsIgnoreCase(order.getPaymentStatus())) {
+                        request.getSession().setAttribute("error", "Đơn bán tại cửa hàng chỉ được xuất hóa đơn sau khi PayOS xác nhận thanh toán thành công.");
+                        response.sendRedirect(request.getContextPath() + "/admin/order?id=" + order.getOrderId());
+                        return;
+                    }
+                    fourSome.util.InvoiceViewSupport.populate(request, order);
                     if ("CANCELLED".equals(order.getStatus())) {
                         response.sendRedirect(request.getContextPath() + "/admin/order?id=" + order.getOrderId());
                         return;

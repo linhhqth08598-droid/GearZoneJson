@@ -65,6 +65,27 @@ public class PromotionService {
         public String getError() { return error; }
     }
 
+    /** Shared, capped discount stacking for store-order preview and persistence. */
+    public static final class StackedDiscount {
+        public final BigDecimal promotion, combo, member, coupon, total;
+        private StackedDiscount(BigDecimal promotion, BigDecimal combo, BigDecimal member, BigDecimal coupon) {
+            this.promotion=promotion; this.combo=combo; this.member=member; this.coupon=coupon;
+            this.total=promotion.add(combo).add(member).add(coupon);
+        }
+    }
+    public static StackedDiscount calculateStackedGoodsDiscount(BigDecimal subtotal, BigDecimal promotion,
+            BigDecimal combo, BigDecimal member, BigDecimal coupon) {
+        BigDecimal remaining = subtotal == null ? BigDecimal.ZERO : subtotal.max(BigDecimal.ZERO);
+        BigDecimal promoApplied = safeDiscount(promotion).min(remaining); remaining=remaining.subtract(promoApplied);
+        BigDecimal comboApplied = safeDiscount(combo).min(remaining); remaining=remaining.subtract(comboApplied);
+        BigDecimal memberApplied = safeDiscount(member).min(remaining); remaining=remaining.subtract(memberApplied);
+        BigDecimal couponApplied = safeDiscount(coupon).min(remaining);
+        return new StackedDiscount(promoApplied, comboApplied, memberApplied, couponApplied);
+    }
+    private static BigDecimal safeDiscount(BigDecimal value) {
+        return value == null ? BigDecimal.ZERO : value.max(BigDecimal.ZERO);
+    }
+
     public static class CouponRow {
         public int id, usageLimit, perUserLimit, usedCount, claimLimit, claimedCount, perUserClaimLimit; public Integer categoryId, brandId, seriesId;
         public String discountScope; public boolean claimEnabled, rewardOnly, enabled, deletable;

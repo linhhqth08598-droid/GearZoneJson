@@ -47,6 +47,7 @@ public class AdminAuthFilter implements Filter {
     static {
         AREA.put("/admin/order", "ORDER");
         AREA.put("/admin/orders", "ORDER");
+        AREA.put("/admin/store-order", "ORDER");
         AREA.put("/admin/invoices", "ORDER");
         AREA.put("/admin/payos-payment", "ORDER");
         AREA.put("/admin/recent-orders", "ORDER");
@@ -126,6 +127,7 @@ public class AdminAuthFilter implements Filter {
 
         boolean fullAccess = roles.contains("ADMIN") || roles.contains("OWNER");
         req.setAttribute("canManageOrder", fullAccess || permissions.contains("ORDER_MANAGE"));
+        req.setAttribute("canCreateStoreOrder", fullAccess || roles.contains("STAFF") || roles.contains("SALES"));
         req.setAttribute("canManageReturn", fullAccess || permissions.contains("RETURN_MANAGE"));
         req.setAttribute("canManageReview", fullAccess || permissions.contains("REVIEW_MANAGE"));
         req.setAttribute("canManageProduct", fullAccess || permissions.contains("PRODUCT_MANAGE"));
@@ -174,6 +176,43 @@ public class AdminAuthFilter implements Filter {
         if (area == null) { // đường dẫn lạ -> mặc định chặn STAFF
             deny(req, res, "Bạn không có quyền truy cập chức năng này.");
             return;
+        }
+
+        // Ghi nhận bán tại quầy là quyền nghiệp vụ riêng, giới hạn đúng 4 role ADMIN/OWNER/STAFF/SALES.
+        if (roles.contains("STAFF") || roles.contains("SALES")) {
+            boolean storeOrderAccess = "/admin/store-order".equals(path)
+                    && ("GET".equalsIgnoreCase(req.getMethod()) || "POST".equalsIgnoreCase(req.getMethod()));
+            boolean storePayOSView = "/admin/payos-payment".equals(path)
+                    && "GET".equalsIgnoreCase(req.getMethod());
+            boolean storePayOSAutoExpiry = false;
+            if ("/admin/payos-payment".equals(path) && "POST".equalsIgnoreCase(req.getMethod())
+                    && "true".equalsIgnoreCase(req.getParameter("autoExpiry"))) {
+                try {
+                    int orderId = Integer.parseInt(req.getParameter("id"));
+                    dungntth08581.service.OrderService.OrderRow expiryOrder =
+                            new dungntth08581.service.OrderService().getAnyOrder(orderId);
+                    storePayOSAutoExpiry = expiryOrder != null
+                            && "STORE".equalsIgnoreCase(expiryOrder.getSalesChannel())
+                            && expiryOrder.getCreatedBy() == userId;
+                } catch (Exception ignored) { storePayOSAutoExpiry = false; }
+            }
+            boolean ownStoreOrderView = false;
+            if ("/admin/order".equals(path) && "GET".equalsIgnoreCase(req.getMethod())) {
+                try {
+                    int orderId = Integer.parseInt(req.getParameter("id"));
+                    dungntth08581.service.OrderService.OrderRow ownOrder =
+                            new dungntth08581.service.OrderService().getAnyOrder(orderId);
+                    ownStoreOrderView = ownOrder != null
+                            && "STORE".equalsIgnoreCase(ownOrder.getSalesChannel())
+                            && ownOrder.getCreatedBy() == userId
+                            && (!"invoice".equals(req.getParameter("action"))
+                                || "PAID".equalsIgnoreCase(ownOrder.getPaymentStatus()));
+                } catch (Exception ignored) { ownStoreOrderView = false; }
+            }
+            if (storeOrderAccess || storePayOSView || storePayOSAutoExpiry || ownStoreOrderView) {
+                chain.doFilter(request, response);
+                return;
+            }
         }
 
         // CONSULTANT được xem/trả lời khi có SUPPORT_VIEW hoặc SUPPORT_MANAGE.

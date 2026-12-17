@@ -17,6 +17,7 @@ import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -69,13 +70,16 @@ public class OrderService {
 
     public static class OrderRow {
 
-        private int orderId, userId;
+        private int orderId, userId, createdBy;
         private String orderCode, status, recipient, phone, address, note, cancelReason, trackingCode, customerName;
         private boolean storePickup;
         private double total, fee, finalAmount, discount;
         private Timestamp createdAt;
         private String couponCode;
         private String paymentMethod, paymentStatus;
+        private String customerEmail, createdByName, salesChannel, customerCompanyName, customerTaxCode;
+        private Timestamp expectedDeliveryAt;
+        private double memberDiscount, couponDiscount, shippingDiscount;
         private double refundedAmount;
         private int returnCount;
         private String returnStatus;
@@ -102,6 +106,8 @@ public class OrderService {
         public int getUserId() {
             return userId;
         }
+
+        public int getCreatedBy() { return createdBy; }
 
         public String getOrderCode() {
             return orderCode;
@@ -165,9 +171,19 @@ public class OrderService {
             return paymentMethod;
         }
 
-        public String getPaymentStatus() {
-            return paymentStatus;
-        }
+        public String getPaymentStatus() { return paymentStatus; }
+        public String getCustomerEmail() { return customerEmail; }
+        public String getCreatedByName() { return createdByName; }
+        public String getSalesChannel() { return salesChannel; }
+        public String getCustomerCompanyName() { return customerCompanyName; }
+        public String getCustomerTaxCode() { return customerTaxCode; }
+        public Timestamp getExpectedDeliveryAt() { return expectedDeliveryAt; }
+        public String getExpectedDeliveryDateText() { return expectedDeliveryAt == null ? "" : expectedDeliveryAt.toLocalDateTime().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")); }
+        public String getCreatedDateText() { return createdAt == null ? "" : createdAt.toLocalDateTime().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")); }
+        public String getCreatedTimeText() { return createdAt == null ? "" : createdAt.toLocalDateTime().format(DateTimeFormatter.ofPattern("HH:mm:ss")); }
+        public double getMemberDiscount() { return memberDiscount; }
+        public double getCouponDiscount() { return couponDiscount; }
+        public double getShippingDiscount() { return shippingDiscount; }
 
         public Timestamp getCreatedAt() {
             return createdAt;
@@ -193,6 +209,9 @@ public class OrderService {
         private int quantity;
         private double unitPrice;
         private String serialNumber;
+        private int warrantyMonths;
+
+        public int getWarrantyMonths() { return warrantyMonths; }
 
         public int getOrderItemId() {
             return orderItemId;
@@ -538,6 +557,17 @@ public class OrderService {
         r.refundedAmount += r.cancelRefundAmount;
         r.createdAt = ts(o, "created_at");
         r.discount = dbl(o, "discount_amount");
+        r.customerEmail = str(o, "customer_email");
+        r.createdByName = str(o, "created_by_name");
+        r.createdBy = intOr0(o, "created_by");
+        r.salesChannel = str(o, "sales_channel");
+        r.customerCompanyName = str(o, "customer_company_name");
+        r.customerTaxCode = str(o, "customer_tax_code");
+        r.expectedDeliveryAt = ts(o, "expected_delivery_at");
+        r.memberDiscount = dbl(o, "member_discount_amount");
+        r.couponDiscount = dbl(o, "coupon_discount_amount");
+        r.shippingDiscount = dbl(o, "shipping_discount_amount");
+        r.couponCode = str(o, "coupon_code");
         r.expiredAt = ts(o, "expired_at");
         return r;
     }
@@ -550,6 +580,7 @@ public class OrderService {
             JsonObject o = row(JsonTableAccess.rows("orders"), "order_id", orderId);
             if (o == null || intOr0(o, "user_id") != userId) return null;
             OrderRow r = map(o, returnStats());
+            if (r.customerEmail == null) { JsonObject customer = row(JsonTableAccess.rows("users"), "user_id", userId); r.customerEmail = customer == null ? null : str(customer, "email"); }
             Integer cid = intOrNull(o, "coupon_id");
             if (cid != null) {
                 JsonObject c = row(JsonTableAccess.rows("coupons"), "coupon_id", cid);
@@ -568,6 +599,9 @@ public class OrderService {
             JsonObject o = row(JsonTableAccess.rows("orders"), "order_id", orderId);
             if (o == null) return null;
             OrderRow r = map(o, returnStats());
+            if (r.customerEmail == null && r.userId > 0) { JsonObject customer = row(JsonTableAccess.rows("users"), "user_id", r.userId); r.customerEmail = customer == null ? null : str(customer, "email"); }
+            Integer cid = intOrNull(o, "coupon_id");
+            if (r.couponCode == null && cid != null) { JsonObject c = row(JsonTableAccess.rows("coupons"), "coupon_id", cid); r.couponCode = c == null ? null : str(c, "code"); }
             loadPayment(r);
             return r;
         } catch (Exception e) {
@@ -635,6 +669,7 @@ public class OrderService {
                 if (p == null) continue;
                 OrderLine l = new OrderLine();
                 l.partName = str(p, "part_name");
+                l.warrantyMonths = intOr0(p, "warranty_months");
                 l.quantity = intOr0(oi, "quantity");
                 l.unitPrice = dbl(oi, "unit_price");
                 int partId = intOr0(oi, "part_id");
@@ -847,7 +882,8 @@ public class OrderService {
             PromotionService.Result discount=promotions.calculate(uow,promoItems,fee,isGuest?0:owner,couponCode,applyPromotions,applyCombos);
             if(discount.error!=null){result.error=discount.error;return result;}
             if(discount.couponId!=null&&!promotions.reserveCouponUse(uow,discount.couponId)){result.error="Mã giảm giá đã hết lượt sử dụng!";return result;}
-            BigDecimal goodsDiscount=discount.getGoodsDiscount().min(subtotal);
+            BigDecimal goodsDiscount=PromotionService.calculateStackedGoodsDiscount(
+                    subtotal, discount.promoDiscount, discount.comboDiscount, BigDecimal.ZERO, discount.couponDiscount).total;
             BigDecimal shipping=fee.subtract(discount.getShippingDiscount()).max(BigDecimal.ZERO);
             BigDecimal finalAmount=subtotal.subtract(goodsDiscount).add(shipping);
             long maxCod=SettingsService.maxCodAmount();
@@ -900,6 +936,298 @@ public class OrderService {
             if(!isGuest)notifications.notifyOrder(owner,orderId,"Đơn hàng "+code+" đã được giữ chỗ trong "+hold+" phút.");
             return result;
         } catch(Exception e){e.printStackTrace();result.error="Không đặt được hàng: "+e.getMessage();return result;}
+    }
+
+    /**
+     * Ghi nhận bán hàng trực tiếp tại quầy. Đơn, chi tiết, serial SOLD, xuất kho,
+     * thanh toán PAID và audit log được ghi trong cùng JsonUnitOfWork.
+     */
+    public PlaceResult createStoreOrder(Integer userId, String guestName, String guestPhone, String guestEmail,
+            String fulfillmentType, String deliveryAddress, int shippingMethodId, String paymentMethod,
+            String couponCode, List<Integer> partIds, List<Integer> quantities, List<String> serialGroups,
+            int staffId, String staffName, String companyName, String customerTaxCode, String note,
+            boolean applyPromotions, boolean applyCombos) {
+        PlaceResult result = new PlaceResult();
+        if (partIds == null || quantities == null || serialGroups == null
+                || partIds.isEmpty() || partIds.size() != quantities.size() || partIds.size() != serialGroups.size()) {
+            result.error = "Vui lòng thêm sản phẩm và chọn đủ Serial cho từng dòng.";
+            return result;
+        }
+        boolean inStore = "IN_STORE".equalsIgnoreCase(fulfillmentType);
+        if (!inStore && !"DELIVERY".equalsIgnoreCase(fulfillmentType)) {
+            result.error = "Hình thức nhận hàng không hợp lệ."; return result;
+        }
+        String method = paymentMethod == null ? "" : paymentMethod.trim().toUpperCase(Locale.ROOT);
+        if (!"CASH".equals(method) && !"BANK_TRANSFER".equals(method) && !"PAYOS".equals(method)) {
+            result.error = "Phương thức thanh toán không hợp lệ."; return result;
+        }
+        if (("BANK_TRANSFER".equals(method) || "PAYOS".equals(method)) && !fourSome.util.PayOSUtil.isConfigured()) {
+            result.error = "Cổng PayOS chưa được cấu hình; đơn chưa được tạo để tránh giữ tồn kho khi không thể hiển thị QR.";
+            return result;
+        }
+        boolean pendingPayOS = "BANK_TRANSFER".equals(method) || "PAYOS".equals(method);
+        try (JsonUnitOfWork uow = JsonUnitOfWork.begin()) {
+            JsonObject customer = null;
+            if (userId != null && userId > 0) {
+                customer = uow.find("users", "user_id", userId);
+                if (customer == null || !"ACTIVE".equalsIgnoreCase(str(customer, "status"))) {
+                    result.error = "Tài khoản khách hàng không tồn tại hoặc đã bị khóa."; return result;
+                }
+                Set<Integer> customerRoleIds = new HashSet<>();
+                for (JsonElement roleElement : uow.table("roles")) if (roleElement.isJsonObject()) {
+                    JsonObject role = roleElement.getAsJsonObject();
+                    if ("CUSTOMER".equalsIgnoreCase(str(role, "role_code"))) customerRoleIds.add(intOr0(role, "role_id"));
+                }
+                if (customerRoleIds.isEmpty()) customerRoleIds.add(4);
+                boolean customerRole = false;
+                for (JsonElement assignmentElement : uow.table("user_roles")) if (assignmentElement.isJsonObject()) {
+                    JsonObject assignment = assignmentElement.getAsJsonObject();
+                    if (intOr0(assignment, "user_id") == userId && customerRoleIds.contains(intOr0(assignment, "role_id"))
+                            && !"INACTIVE".equalsIgnoreCase(str(assignment, "status"))) { customerRole = true; break; }
+                }
+                if (!customerRole) { result.error = "Tài khoản được chọn không thuộc nhóm khách hàng GearZone."; return result; }
+            }
+            String buyerName = customer == null ? (guestName == null ? "" : guestName.trim()) : str(customer, "full_name");
+            String buyerPhone = customer == null ? (guestPhone == null ? "" : guestPhone.trim()) : str(customer, "phone_number");
+            String buyerEmail = customer == null ? (guestEmail == null ? "" : guestEmail.trim()) : str(customer, "email");
+            if (buyerName.isBlank() || buyerPhone.isBlank() || buyerEmail.isBlank()) {
+                result.error = "Bắt buộc nhập đầy đủ Tên, SĐT và Email người mua."; return result;
+            }
+            if (!buyerEmail.matches("(?i)^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$")) {
+                result.error = "Email người mua không đúng định dạng."; return result;
+            }
+            if (buyerPhone.length() > 30 || buyerName.length() > 150 || buyerEmail.length() > 180) {
+                result.error = "Thông tin người mua vượt quá độ dài cho phép."; return result;
+            }
+
+            List<int[]> lines = new ArrayList<>();
+            List<PromotionService.Item> promoItems = new ArrayList<>();
+            Map<Integer, JsonObject> partRows = new HashMap<>();
+            Set<Integer> uniqueParts = new HashSet<>();
+            Set<String> allSerials = new HashSet<>();
+            BigDecimal subtotal = BigDecimal.ZERO;
+            for (int i = 0; i < partIds.size(); i++) {
+                Integer partValue = partIds.get(i), qtyValue = quantities.get(i);
+                if (partValue == null || qtyValue == null || partValue <= 0 || qtyValue <= 0 || qtyValue > 100) {
+                    result.error = "Sản phẩm hoặc số lượng không hợp lệ."; return result;
+                }
+                if (!uniqueParts.add(partValue)) { result.error = "Mỗi linh kiện chỉ được xuất hiện một dòng; hãy gộp số lượng."; return result; }
+                JsonObject part = uow.find("parts", "part_id", partValue);
+                if (part == null || !"ACTIVE".equalsIgnoreCase(str(part, "status"))) {
+                    result.error = "Có sản phẩm không còn kinh doanh."; return result;
+                }
+                int available = inventory.getAvailable(uow, partValue);
+                if (available < qtyValue) {
+                    result.error = "Sản phẩm " + str(part, "part_name") + " chỉ còn " + available + " sản phẩm khả dụng."; return result;
+                }
+                BigDecimal price = dec(part, "sale_price");
+                if (price == null || price.signum() <= 0) price = dec(part, "base_price");
+                if (price == null || price.signum() <= 0) { result.error = "Giá sản phẩm không hợp lệ: " + str(part, "part_name"); return result; }
+                List<String> chosen = PartSerialsDAO.parseInput(serialGroups.get(i));
+                if (chosen.size() != qtyValue) {
+                    result.error = "Sản phẩm " + str(part, "part_name") + " cần chọn đúng " + qtyValue + " Serial."; return result;
+                }
+                for (String serial : chosen) {
+                    String key = serial.toUpperCase(Locale.ROOT);
+                    if (serial.length() > 100 || !allSerials.add(key)) {
+                        result.error = "Serial trống, quá dài hoặc bị chọn trùng: " + serial; return result;
+                    }
+                    JsonObject stockSerial = null;
+                    for (JsonElement se : uow.table("part_serials")) {
+                        JsonObject candidate = se.getAsJsonObject();
+                        if (serial.equalsIgnoreCase(str(candidate, "serial_number"))) { stockSerial = candidate; break; }
+                    }
+                    if (stockSerial == null || intOr0(stockSerial, "part_id") != partValue
+                            || !"IN_STOCK".equalsIgnoreCase(str(stockSerial, "status"))) {
+                        result.error = "Serial " + serial + " không còn IN_STOCK hoặc không thuộc sản phẩm đã chọn."; return result;
+                    }
+                }
+                subtotal = subtotal.add(price.multiply(BigDecimal.valueOf(qtyValue)));
+                lines.add(new int[]{partValue, qtyValue});
+                partRows.put(partValue, part);
+                PromotionService.Item item = new PromotionService.Item();
+                item.partId = partValue; item.qty = qtyValue; item.unitPrice = price;
+                item.categoryId = intOrNull(part, "category_id"); item.brandId = intOrNull(part, "brand_id");
+                item.seriesId = intOrNull(part, "series_id"); promoItems.add(item);
+            }
+
+            BigDecimal shippingFee = BigDecimal.ZERO;
+            Integer selectedShippingMethod = null;
+            Integer estimatedDays = null;
+            if (!inStore) {
+                if (deliveryAddress == null || deliveryAddress.trim().length() < 8 || deliveryAddress.trim().length() > 255) {
+                    result.error = "Vui lòng nhập địa chỉ giao hàng đầy đủ (8–255 ký tự)."; return result;
+                }
+                JsonObject shipping = uow.find("shipping_methods", "shipping_method_id", shippingMethodId);
+                if (shipping == null || !"ACTIVE".equalsIgnoreCase(str(shipping, "status")) || isStorePickupMethod(shippingMethodId)) {
+                    result.error = "Vui lòng chọn đơn vị vận chuyển đang hoạt động."; return result;
+                }
+                ShippingService.Quote quote = new ShippingService().quote(lines, shippingMethodId);
+                shippingFee = quote.fee == null ? BigDecimal.ZERO : quote.fee;
+                selectedShippingMethod = shippingMethodId;
+                estimatedDays = intOrNull(shipping, "estimated_days");
+                if (estimatedDays == null || estimatedDays < 0) estimatedDays = 3;
+            }
+
+            PromotionService.Result coupon = promotions.calculate(uow, promoItems, shippingFee,
+                    userId == null ? 0 : userId, couponCode == null ? "" : couponCode.trim(), applyPromotions, applyCombos);
+            if (coupon.error != null) { result.error = coupon.error; return result; }
+            BigDecimal memberDiscount = customer == null ? BigDecimal.ZERO
+                    : subtotal.multiply(new BigDecimal("0.03")).setScale(0, java.math.RoundingMode.HALF_UP);
+            PromotionService.StackedDiscount stackedDiscount = PromotionService.calculateStackedGoodsDiscount(
+                    subtotal, coupon.promoDiscount, coupon.comboDiscount, memberDiscount, coupon.couponDiscount);
+            BigDecimal automaticDiscount = stackedDiscount.promotion.add(stackedDiscount.combo);
+            memberDiscount = stackedDiscount.member;
+            BigDecimal couponGoodsDiscount = stackedDiscount.coupon;
+            BigDecimal goodsDiscount = stackedDiscount.total;
+            BigDecimal shippingDiscount = coupon.getShippingDiscount().max(BigDecimal.ZERO).min(shippingFee);
+            BigDecimal finalAmount = subtotal.subtract(goodsDiscount).add(shippingFee.subtract(shippingDiscount)).max(BigDecimal.ZERO);
+            if (coupon.couponId != null && !promotions.reserveCouponUse(uow, coupon.couponId)) {
+                result.error = "Mã giảm giá vừa hết lượt sử dụng."; return result;
+            }
+
+            String code = "GZ" + new java.text.SimpleDateFormat("yyMMddHHmmss").format(new java.util.Date())
+                    + (100 + new java.security.SecureRandom().nextInt(900));
+            String created = now();
+            String address = inStore ? "Nhận tại cửa hàng GearZone" : deliveryAddress.trim();
+            LocalDateTime expected = !inStore ? LocalDateTime.now().plusDays(estimatedDays) : null;
+            JsonObject order = new JsonObject();
+            order.addProperty("order_code", code);
+            putInt(order, "user_id", customer == null ? null : userId);
+            order.addProperty("recipient_name", buyerName);
+            order.addProperty("recipient_phone", buyerPhone);
+            order.addProperty("customer_email", buyerEmail);
+            order.addProperty("shipping_address", address);
+            order.addProperty("fulfillment_type", inStore ? "STORE_PICKUP" : "DELIVERY");
+            order.addProperty("sales_channel", "STORE");
+            putInt(order, "shipping_method_id", selectedShippingMethod);
+            putInt(order, "coupon_id", coupon.couponId);
+            putInt(order, "promotion_id", coupon.promotionId);
+            putInt(order, "combo_id", coupon.comboId);
+            putMoney(order, "shipping_fee", shippingFee);
+            putMoney(order, "total_amount", subtotal);
+            putMoney(order, "member_discount_amount", memberDiscount);
+            putMoney(order, "coupon_discount_amount", couponGoodsDiscount);
+            putMoney(order, "discount_amount", goodsDiscount);
+            putMoney(order, "shipping_discount_amount", shippingDiscount);
+            putMoney(order, "final_amount", finalAmount);
+            order.addProperty("order_status", pendingPayOS ? "PENDING_PAYMENT" : (inStore ? "COMPLETED" : "SHIPPING"));
+            if (pendingPayOS) order.addProperty("expired_at", LocalDateTime.now().plusMinutes(15).toString());
+            order.addProperty("created_at", created);
+            order.addProperty("created_by", staffId);
+            putStr(order, "created_by_name", staffName == null ? "Nhân viên cửa hàng" : staffName.trim());
+            putStr(order, "customer_company_name", companyName == null ? null : companyName.trim());
+            putStr(order, "customer_tax_code", customerTaxCode == null ? null : customerTaxCode.trim());
+            putStr(order, "coupon_code", coupon.couponCode);
+            putStr(order, "note", note == null ? null : note.trim().substring(0, Math.min(500, note.trim().length())));
+            if (expected != null) order.addProperty("expected_delivery_at", expected.toString());
+            addOrderEvent(order, pendingPayOS ? "Tạo đơn bán tại cửa hàng - chờ thanh toán PayOS"
+                            : (inStore ? "Bán hàng tại quầy - đã bàn giao trực tiếp" : "Tạo đơn bán tại cửa hàng - chờ giao hàng"),
+                    staffName == null ? "Nhân viên #" + staffId : staffName,
+                    "Kênh bán tại cửa hàng; thanh toán " + ("CASH".equals(method) ? "tiền mặt" : "chuyển khoản")
+                            + "; trạng thái thanh toán: " + (pendingPayOS ? "chờ PayOS xác nhận" : "đã thanh toán") + ".");
+            int orderId = nextStoreOrderId(uow);
+            order.addProperty("order_id", orderId);
+            uow.insert("orders", "order_id", order);
+
+            if (coupon.couponId != null && coupon.voucherId != null)
+                new VoucherService().markUsed(uow, userId == null ? 0 : userId, coupon.couponCode, orderId);
+
+            for (int i = 0; i < lines.size(); i++) {
+                int partId = lines.get(i)[0], qty = lines.get(i)[1];
+                JsonObject part = partRows.get(partId);
+                List<String> chosen = PartSerialsDAO.parseInput(serialGroups.get(i));
+                for (String serial : chosen) {
+                    JsonObject stockSerial = null;
+                    for (JsonElement se : uow.table("part_serials")) {
+                        JsonObject candidate = se.getAsJsonObject();
+                        if (serial.equalsIgnoreCase(str(candidate, "serial_number"))) { stockSerial = candidate; break; }
+                    }
+                    if (stockSerial == null || !"IN_STOCK".equalsIgnoreCase(str(stockSerial, "status"))
+                            || intOr0(stockSerial, "part_id") != partId) {
+                        result.error = "Serial " + serial + " vừa được bán ở giao dịch khác; vui lòng tải lại."; return result;
+                    }
+                    stockSerial.addProperty("status", pendingPayOS ? "RESERVED" : "SOLD");
+                    stockSerial.addProperty("order_id", orderId);
+                    if (pendingPayOS) stockSerial.addProperty("reserved_at", created);
+                    else stockSerial.addProperty("sold_at", created);
+                }
+                BigDecimal unit = dec(part, "sale_price");
+                if (unit == null || unit.signum() <= 0) unit = dec(part, "base_price");
+                if (pendingPayOS) {
+                    if (!inventory.reserve(uow, partId, qty, orderId))
+                        throw new IllegalStateException("Tồn kho vừa thay đổi, không thể giữ đủ số lượng cho đơn thanh toán.");
+                } else {
+                    inventory.sellDirect(uow, partId, qty, orderId);
+                }
+                JsonObject item = new JsonObject();
+                item.addProperty("order_id", orderId); item.addProperty("part_id", partId);
+                item.addProperty("quantity", qty); putMoney(item, "unit_price", unit);
+                putMoney(item, "cost_price", dec(part, "avg_cost_price"));
+                item.addProperty("serial_number", String.join(", ", chosen));
+                item.addProperty("status", "ACTIVE");
+                uow.insert("order_items", "order_item_id", item);
+                if (!pendingPayOS) part.addProperty("sold_count", intOr0(part, "sold_count") + qty);
+            }
+
+            JsonObject payment = new JsonObject();
+            payment.addProperty("order_id", orderId);
+            payment.addProperty("payment_method", pendingPayOS ? PaymentService.METHOD_PAYOS : method);
+            putMoney(payment, "amount", finalAmount);
+            payment.addProperty("payment_status", pendingPayOS ? "PENDING" : "PAID");
+            payment.addProperty("created_at", created);
+            if (!pendingPayOS) payment.addProperty("paid_at", created);
+            payment.addProperty("payment_note", pendingPayOS ? "Chờ khách quét QR PayOS tại quầy"
+                    : "Thanh toán tiền mặt tại quầy bởi nhân viên #" + staffId);
+            uow.insert("payments", "payment_id", payment);
+
+            JsonObject auditLog = new JsonObject();
+            auditLog.addProperty("staff_id", staffId);
+            auditLog.addProperty("action", "CREATE_STORE_ORDER");
+            auditLog.addProperty("target_table", "orders");
+            auditLog.addProperty("target_id", orderId);
+            auditLog.addProperty("description", "Tạo đơn " + code + "; " + (customer == null ? "khách lẻ" : "user #" + userId)
+                    + "; " + (inStore ? "nhận tại cửa hàng" : "giao tận nơi") + "; " + lines.size()
+                    + " dòng hàng; " + allSerials.size() + " serial; giảm thành viên " + memberDiscount.toPlainString() + " VND.");
+            auditLog.addProperty("created_at", java.time.Instant.now().toString());
+            auditLog.addProperty("status", "ACTIVE");
+            uow.insert("staff_audit_logs", "log_id", auditLog);
+            uow.commit("Create store sales order " + code);
+
+            result.orderId = orderId; result.orderCode = code; result.ownerUserId = userId == null ? 0 : userId;
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            result.error = "Không ghi nhận được đơn bán: " + ex.getMessage();
+            return result;
+        }
+        if (!pendingPayOS) {
+            try { new WarrantyService().issueWarrantiesForOrder(result.orderId, null); }
+            catch (Exception ex) { System.err.println("[STORE_ORDER] Không cấp được bảo hành tự động: " + ex.getMessage()); }
+        }
+        if (result.ownerUserId > 0)
+            notifications.notifyOrder(result.ownerUserId, result.orderId, "Đơn mua tại cửa hàng " + result.orderCode + " đã được ghi nhận và xuất hiện trong lịch sử mua hàng.");
+        return result;
+    }
+
+    /** Chọn ID đơn mới lớn hơn cả các bảng tham chiếu, tránh tái sử dụng ID bị sót orphan ở order_items/serial. */
+    private int nextStoreOrderId(JsonUnitOfWork uow) throws Exception {
+        int max = 0;
+        String[] tables = {"orders", "order_items", "payments", "part_serials", "e_warranties",
+                "product_returns", "return_requests", "inventory_transactions", "notifications"};
+        for (String table : tables) {
+            for (JsonElement element : uow.table(table)) {
+                if (!element.isJsonObject()) continue;
+                JsonObject row = element.getAsJsonObject();
+                max = Math.max(max, intOr0(row, "order_id"));
+            }
+        }
+        for (JsonElement element : uow.table("staff_audit_logs")) {
+            if (!element.isJsonObject()) continue;
+            JsonObject row = element.getAsJsonObject();
+            if ("orders".equalsIgnoreCase(str(row, "target_table")))
+                max = Math.max(max, intOr0(row, "target_id"));
+        }
+        return max + 1;
     }
 
     private void addOrderItem(JsonObject part,int qty,List<PromotionService.Item> promo,List<int[]> lines,
@@ -1079,11 +1407,21 @@ public class OrderService {
     private int releaseExpiredOrders(JsonUnitOfWork uow)throws Exception{
         int count=0;LocalDateTime now=LocalDateTime.now();
         for(JsonElement e:uow.table("orders")){JsonObject o=e.getAsJsonObject();String st=str(o,"order_status");LocalDateTime ex=time(str(o,"expired_at"));
-            if(("PENDING_OTP".equals(st)||"PENDING_PAYMENT".equals(st))&&ex!=null&&ex.isBefore(now)){
-                int id=intOr0(o,"order_id"),uid=intOr0(o,"user_id");o.addProperty("order_status","CANCELLED");o.addProperty("cancel_reason","Tự động hủy do quá hạn xác nhận/thanh toán");o.addProperty("cancelled_at",now.toString());
-                addOrderEvent(o,"Hệ thống tự động hủy đơn do quá hạn","Hệ thống tự động","Đã giải phóng tồn kho, Serial và ưu đãi giữ chỗ.");
+            if(("PENDING_OTP".equals(st)||"PENDING_PAYMENT".equals(st)||"UNPAID".equals(st))&&ex!=null&&!ex.isAfter(now)){
+                int id=intOr0(o,"order_id"),uid=intOr0(o,"user_id");
+                boolean storePayOs=false;
+                for(JsonElement pe:uow.table("payments")) {
+                    JsonObject payment=pe.getAsJsonObject();
+                    if(intOr0(payment,"order_id")==id && "PAYOS".equalsIgnoreCase(str(payment,"payment_method"))
+                            && !"PAID".equalsIgnoreCase(str(payment,"payment_status"))) storePayOs=true;
+                }
+                String cancelReason=storePayOs && "STORE".equalsIgnoreCase(str(o,"sales_channel"))
+                        ? "Tự động hủy do quá thời hạn thanh toán PayOS 15 phút"
+                        : "Tự động hủy do quá hạn xác nhận/thanh toán";
+                o.addProperty("order_status","CANCELLED");o.addProperty("cancel_reason",cancelReason);o.addProperty("cancelled_at",now.toString());
+                addOrderEvent(o,cancelReason,"Hệ thống tự động","Đã giải phóng Serial, số lượng tồn kho đang giữ và ưu đãi giữ chỗ.");
                 releaseItems(uow,id);releaseSerials(uow,id);promotions.releaseCouponUse(uow,id);
-                for(JsonElement pe:uow.table("payments")){JsonObject p=pe.getAsJsonObject();if(intOr0(p,"order_id")==id&&"PENDING".equals(str(p,"payment_status")))p.addProperty("payment_status","FAILED");}
+                for(JsonElement pe:uow.table("payments")){JsonObject p=pe.getAsJsonObject();if(intOr0(p,"order_id")==id&&( "PENDING".equalsIgnoreCase(str(p,"payment_status")) || "UNPAID".equalsIgnoreCase(str(p,"payment_status"))))p.addProperty("payment_status","FAILED");}
                 expiredDeferred.get().add(new int[]{id,uid});count++;
             }
         }return count;

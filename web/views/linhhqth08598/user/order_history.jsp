@@ -68,7 +68,7 @@
                                 <div>
                                     <a href="${pageContext.request.contextPath}/order?id=${head.orderId}" class="fw-bold text-dark text-decoration-none">Mã đơn: #${head.orderCode}</a>
                                     <span class="text-muted ms-3" style="font-size: 14px;">
-                                        <i class="far fa-calendar-alt me-1"></i> <fmt:formatDate value="${head.orderDate}" pattern="dd/MM/yyyy HH:mm"/>
+                                        <i class="far fa-calendar-alt me-1"></i> <c:out value="${head.orderDateText}"/>
                                     </span>
                                 </div>
                                 <div><jsp:include page="/views/components/order_status_badge.jsp"><jsp:param name="status" value="${head.orderStatus}"/></jsp:include></div>

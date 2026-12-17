@@ -4183,3 +4183,281 @@ body .admin-content .gz-reward-rules-table .gz-action-row .btn{
     body .admin-content .gz-reward-rules-table .gz-action-row{flex-wrap:wrap!important}
     body .admin-content .gz-reward-rules-table .gz-action-row .btn{padding:0 5px!important;font-size:10.5px!important}
 }
+
+/* =========================================================
+   STORE SALES ENTRY — compact GearZone admin workflow
+   ========================================================= */
+.gz-store-order-page { max-width: 1280px; margin: 0 auto; padding: 0 0 28px; }
+.gz-store-card { border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 1px 3px rgba(15,23,42,.045); overflow: hidden; }
+.gz-store-card > .card-header { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 11px 14px; color: #0f172a; font-size: 14px; }
+.gz-store-card > .card-body { padding: 14px; }
+.gz-store-order-page .form-label { display: block; margin-bottom: 4px; color: #475569; font-size: 12px; font-weight: 600; }
+.gz-store-order-page .form-control-sm, .gz-store-order-page .form-select-sm { min-height: 30px; padding: 4px 9px; border-color: #e2e8f0; border-radius: 7px; font-size: 13px; }
+.gz-store-order-page .btn-sm { height: 36px; min-height: 36px; padding: 0 12px; font-size: 12.5px; border-radius: 7px; }
+.gz-store-order-page .gz-preset-select { min-width: 220px; max-width: 330px; }
+.gz-member-summary { padding: 8px 10px; border: 1px solid #bbf7d0; border-radius: 7px; background: #f0fdf4; color: #166534; font-size: 12.5px; }
+.gz-member-discount-note { padding: 8px 10px; border: 1px solid #fecdd3; border-radius: 7px; background: #fff1f2; color: #9f1239; font-size: 12px; }
+.gz-store-empty { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 74px; border: 1px dashed #cbd5e1; border-radius: 8px; color: #64748b; font-size: 13px; }
+.gz-store-empty i { color: #94a3b8; font-size: 18px; }
+.gz-store-line { padding: 11px 12px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; margin-bottom: 9px; }
+.gz-store-line-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 9px; }
+.gz-store-line-head strong { min-width: 0; color: #0f172a; font-size: 13px; }
+.gz-store-line-head > span { margin-left: auto; color: #64748b; font-size: 11.5px; white-space: nowrap; }
+.gz-store-remove { flex: 0 0 30px; width: 30px; height: 30px; border: 1px solid #fecaca; border-radius: 6px; background: #fff; color: #dc2626; }
+.gz-store-line-controls { display: grid; grid-template-columns: 100px minmax(0,1fr); gap: 12px; align-items: start; }
+.gz-store-qty label, .gz-store-serials label { display: block; margin-bottom: 4px; color: #64748b; font-size: 11px; font-weight: 600; }
+.gz-store-serials select { min-height: 76px !important; max-height: 112px; }
+.gz-store-serial-count { display: block; margin-top: 4px; color: #15803d; font-size: 11px; }
+.gz-store-serial-count.is-invalid { color: #dc2626; font-weight: 700; }
+.gz-store-lines-total { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid #e2e8f0; color: #64748b; font-size: 12px; }
+.gz-store-lines-total strong { color: #0f172a; font-size: 14px; }
+.gz-fulfillment-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.gz-fulfillment-options label { position: relative; display: block; cursor: pointer; }
+.gz-fulfillment-options input { position: absolute; top: 12px; left: 12px; accent-color: #2563eb; }
+.gz-fulfillment-options label > span { display: flex; min-height: 74px; flex-direction: column; gap: 3px; padding: 10px 10px 10px 34px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; }
+.gz-fulfillment-options input:checked + span { border-color: #2563eb; background: #eff6ff; box-shadow: inset 0 0 0 1px #2563eb; }
+.gz-fulfillment-options i { color: #2563eb; font-size: 15px; }
+.gz-fulfillment-options b { color: #0f172a; font-size: 12.5px; }
+.gz-fulfillment-options small { color: #64748b; font-size: 11px; }
+.gz-delivery-estimate { padding: 8px 10px; border-radius: 7px; background: #eff6ff; color: #1e40af; font-size: 12px; }
+.gz-store-summary-card { position: sticky; top: 88px; }
+.gz-store-total-breakdown { padding-top: 10px; border-top: 1px solid #e2e8f0; }
+.gz-store-total-breakdown > div { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; color: #475569; font-size: 12.5px; }
+.gz-store-total-breakdown strong { color: #0f172a; text-align: right; }
+.gz-store-total-breakdown .gz-store-grand-total { margin-top: 5px; padding-top: 11px; border-top: 1px dashed #cbd5e1; color: #0f172a; font-weight: 700; }
+.gz-store-total-breakdown .gz-store-grand-total strong { color: #2563eb; font-size: 18px; }
+.gz-store-submit-note { margin-top: 12px; color: #64748b; font-size: 11px; line-height: 1.5; }
+.gz-store-security-note { padding: 10px 12px; border: 1px solid #dbeafe; border-radius: 8px; background: #eff6ff; color: #1e40af; font-size: 12px; }
+.gz-create-store-order { margin-left: auto; }
+@media(max-width:767.98px) {
+ .gz-store-line-controls { grid-template-columns: 78px minmax(0,1fr); gap: 8px; }
+ .gz-fulfillment-options { grid-template-columns: 1fr; }
+ .gz-store-summary-card { position: static; }
+ .gz-store-order-page .gz-preset-select { min-width: 0; max-width: 210px; }
+}
+
+/* =========================================================
+   SHARED PRINT INVOICE — Admin + User
+   ========================================================= */
+.gz-invoice-body { margin: 0; padding: 20px 12px; background: #f1f5f9; color: #0f172a; font-family: Arial, Helvetica, sans-serif; font-size: 12px; }
+.gz-invoice { width: 100%; max-width: 980px; margin: 0 auto; padding: 30px 34px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; box-shadow: 0 5px 24px rgba(15,23,42,.08); }
+.gz-invoice-header { display: flex; justify-content: space-between; gap: 22px; padding-bottom: 17px; border-bottom: 2px solid #0f172a; }
+.gz-invoice-brand { display: flex; align-items: flex-start; gap: 13px; min-width: 0; }
+.gz-invoice-brand img { width: 66px; height: 66px; object-fit: contain; }
+.gz-invoice-brand-name { margin-bottom: 3px; color: #0f172a; font-size: 25px; font-weight: 900; letter-spacing: .6px; }
+.gz-invoice-brand-name span { color: #ff4757; }
+.gz-invoice-brand > div > strong { display: block; margin-bottom: 3px; font-size: 13px; }
+.gz-invoice-meta { margin-top: 3px; color: #475569; font-size: 10.5px; line-height: 1.45; }
+.gz-invoice-number { flex: 0 0 230px; text-align: right; color: #475569; font-size: 11px; line-height: 1.65; }
+.gz-invoice-number strong { display: block; margin: 2px 0 5px; color: #e11d48; font-size: 17px; }
+.gz-invoice-label { color: #0f172a; font-size: 15px; font-weight: 800; letter-spacing: .6px; }
+.gz-invoice-section { margin-top: 18px; }
+.gz-invoice-section h2 { margin: 0 0 9px; padding-bottom: 6px; border-bottom: 1px solid #e2e8f0; color: #0f172a; font-size: 13px; font-weight: 800; }
+.gz-invoice-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 18px; }
+.gz-invoice-info-grid > div { display: flex; gap: 7px; min-width: 0; font-size: 11.5px; line-height: 1.45; }
+.gz-invoice-info-grid span { flex: 0 0 132px; color: #64748b; }
+.gz-invoice-info-grid strong { min-width: 0; overflow-wrap: anywhere; color: #0f172a; font-weight: 600; }
+.gz-invoice-info-grid .gz-invoice-address { grid-column: 1 / -1; }
+.gz-invoice-table { width: 100%; margin-top: 8px; border-collapse: collapse; table-layout: fixed; }
+.gz-invoice-table .gz-col-no { width: 5%; }
+.gz-invoice-table .gz-col-warranty { width: 12%; }
+.gz-invoice-table .gz-col-price { width: 15%; }
+.gz-invoice-table .gz-col-qty { width: 7%; }
+.gz-invoice-table .gz-col-total { width: 17%; }
+.gz-invoice-table th, .gz-invoice-table td { padding: 8px 6px; border: 1px solid #cbd5e1; color: #1e293b; font-size: 10.5px; vertical-align: top; white-space: normal; overflow-wrap: anywhere; }
+.gz-invoice-table thead th { background: #f8fafc; color: #334155; font-weight: 800; }
+.gz-invoice-table .gz-invoice-product strong { display: block; font-size: 11px; }
+.gz-invoice-serial-inline { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; color: #475569; font-size: 9.5px; }
+.gz-invoice-serial-inline code, .gz-invoice-serial-list code { color: #334155; font-family: Consolas, monospace; font-size: 9.5px; }
+.gz-invoice-serial-details { margin-top: 4px; }
+.gz-invoice-serial-details summary { color: #2563eb; cursor: pointer; font-size: 10px; font-weight: 700; list-style: none; }
+.gz-invoice-serial-details summary::-webkit-details-marker { display: none; }
+.gz-invoice-serial-list { padding: 5px 7px; color: #475569; font-size: 9.5px; line-height: 1.5; }
+.gz-invoice-totals { width: min(430px,100%); margin: 14px 0 0 auto; }
+.gz-invoice-totals > div { display: flex; justify-content: space-between; gap: 15px; padding: 5px 0; color: #475569; font-size: 11.5px; }
+.gz-invoice-totals strong { color: #0f172a; text-align: right; }
+.gz-invoice-totals .gz-invoice-discount { color: #15803d; }
+.gz-invoice-totals .gz-invoice-grand { margin-top: 5px; padding: 10px 0; border-top: 1px solid #94a3b8; border-bottom: 1px solid #94a3b8; color: #0f172a; font-size: 13px; font-weight: 800; }
+.gz-invoice-totals .gz-invoice-grand strong { color: #e11d48; font-size: 17px; }
+.gz-invoice-totals .gz-invoice-words { display: block; padding-top: 8px; }
+.gz-invoice-words span { display: block; margin-bottom: 3px; color: #64748b; font-size: 10.5px; }
+.gz-invoice-words strong { display: block; color: #0f172a; font-style: italic; font-weight: 600; text-align: left; }
+.gz-invoice-thanks { margin-top: 18px; color: #334155; font-size: 12px; font-style: italic; text-align: center; }
+.gz-invoice-signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 18px; text-align: center; }
+.gz-invoice-signatures > div { display: flex; min-height: 110px; flex-direction: column; align-items: center; }
+.gz-invoice-signatures strong { color: #0f172a; font-size: 11px; }
+.gz-invoice-signatures small { margin-top: 3px; color: #64748b; font-size: 10px; font-style: italic; }
+.gz-invoice-signatures span { margin-top: auto; color: #334155; font-size: 11px; }
+.gz-invoice-terms { margin-top: 14px; padding-top: 9px; border-top: 1px solid #e2e8f0; color: #64748b; font-size: 9.5px; line-height: 1.5; }
+.gz-invoice-terms strong { color: #334155; }
+.gz-invoice-actions { display: flex; justify-content: center; margin-top: 18px; }
+@page { size: A4 portrait; margin: 12mm; }
+@media print {
+ html, body.gz-invoice-body { width: auto !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
+ .gz-invoice { width: 100%; max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
+ .gz-invoice-actions, .navbar, .app-sidebar, .gz-back-to-top { display: none !important; }
+ .gz-invoice-serial-details summary { display: none !important; }
+ .gz-invoice-serial-details .gz-invoice-serial-list { display: block !important; padding: 2px 0; }
+ .gz-invoice-section, .gz-invoice-totals, .gz-invoice-signatures { break-inside: avoid; }
+ .gz-invoice-table tr { break-inside: avoid; }
+ * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* Store-order searchable pickers, serial editor and live promotion preview. */
+.gz-store-order-page .gz-search-picker { position: relative; width: 100%; }
+.gz-store-order-page .gz-search-picker > .form-control { min-height: 32px; }
+.gz-store-order-page .gz-search-options {
+ position: absolute; z-index: 1060; top: calc(100% + 4px); left: 0; right: 0;
+ max-height: 300px; overflow: auto; padding: 5px; background: #fff;
+ border: 1px solid #cbd5e1; border-radius: 8px; box-shadow: 0 12px 28px rgba(15,23,42,.16);
+}
+.gz-store-order-page .gz-search-option {
+ display: block; width: 100%; padding: 8px 10px; border: 0; border-radius: 6px;
+ background: #fff; color: #1e293b; text-align: left; font-size: 13px; cursor: pointer;
+}
+.gz-store-order-page .gz-search-option:hover,
+.gz-store-order-page .gz-search-option:focus-visible { outline: 2px solid #93c5fd; background: #eff6ff; color: #1d4ed8; }
+.gz-store-order-page .gz-search-empty { padding: 10px; color: #64748b; font-size: 13px; }
+.gz-store-order-page .gz-serials { min-width: 0; }
+.gz-store-order-page .gz-serial-summary {
+ min-width: 0; max-height: 48px; overflow: auto; color: #334155; font-size: 12px;
+ line-height: 1.5; overflow-wrap: anywhere; padding: 5px 8px; border: 1px solid #e2e8f0;
+ border-radius: 6px; background: #f8fafc;
+}
+.gz-store-order-page .gz-serial-edit { flex: 0 0 auto; min-height: 30px; padding: 0 10px; }
+.gz-serial-modal { z-index: 1060; }
+.gz-serial-modal .modal-dialog { max-width: 760px; }
+.gz-serial-modal .modal-content { border: 1px solid #dbe3ef; border-radius: 10px; }
+.gz-serial-modal .modal-header { background: #f8fafc; border-bottom-color: #e2e8f0; }
+.gz-serial-modal .modal-title { font-size: 17px; font-weight: 700; color: #0f172a; }
+.gz-serial-modal .gz-serial-checkbox-list {
+ display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px;
+ max-height: 48vh; overflow: auto; padding: 2px;
+}
+.gz-serial-modal .gz-serial-check {
+ display: flex; align-items: center; gap: 9px; min-width: 0; padding: 8px 10px;
+ border: 1px solid #e2e8f0; border-radius: 7px; background: #fff; cursor: pointer;
+ font-size: 13px; overflow-wrap: anywhere;
+}
+.gz-serial-modal .gz-serial-check:has(input:checked) { border-color: #60a5fa; background: #eff6ff; }
+.gz-serial-modal .gz-serial-check input { flex: 0 0 auto; width: 16px; height: 16px; accent-color: #2563eb; }
+.gz-serial-modal .gz-serial-check input:disabled:not(:checked) { cursor: not-allowed; }
+.gz-serial-modal .gz-serial-check:has(input:disabled:not(:checked)) { opacity: .48; cursor: not-allowed; }
+.gz-serial-modal .gz-serial-check[hidden] { display: none !important; }
+.gz-store-order-page .gz-promo-panel { padding: 10px; border: 1px solid #dbeafe; border-radius: 8px; background: #f8fbff; }
+.gz-store-order-page .gz-coupon-list { display: grid; gap: 6px; max-height: 240px; overflow: auto; }
+.gz-store-order-page .gz-coupon-option {
+ display: flex; align-items: center; justify-content: space-between; gap: 10px;
+ padding: 8px 9px; border: 1px solid #e2e8f0; border-radius: 7px; background: #fff;
+}
+.gz-store-order-page .gz-coupon-option.is-eligible { border-color: #bfdbfe; }
+.gz-store-order-page .gz-coupon-option.is-disabled { background: #f8fafc; opacity: .78; }
+.gz-store-order-page .gz-coupon-option > div { display: grid; min-width: 0; gap: 2px; }
+.gz-store-order-page .gz-coupon-option strong { color: #1e293b; font-size: 12.5px; }
+.gz-store-order-page .gz-coupon-option small { color: #64748b; font-size: 11.5px; white-space: normal; }
+.gz-store-order-page .gz-coupon-option .btn { min-height: 30px; flex: 0 0 auto; }
+.gz-store-order-page .gz-store-total-breakdown .text-success { color: #15803d !important; }
+@media (max-width: 575.98px) {
+ .gz-serial-modal .gz-serial-checkbox-list { grid-template-columns: 1fr; }
+ .gz-store-order-page .gz-coupon-option { align-items: flex-start; }
+}
+
+.admin-content .gz-cart-title-icon { color: #2563eb !important; }
+
+/* Admin PayOS keeps the Admin shell and blue management palette. */
+.gz-payos-page.gz-payos-admin .gz-payos-countdown { border-color: #bfdbfe; background: #eff6ff; color: #1d4ed8; }
+.gz-payos-page.gz-payos-admin .gz-payos-amount strong,
+.gz-payos-page.gz-payos-admin .gz-payos-info-amount strong { color: #2563eb; }
+.gz-payos-page.gz-payos-admin .gz-payos-copy-value .gz-payos-description { color: #2563eb; }
+.gz-payos-page.gz-payos-admin .gz-payos-copy:hover { border-color: #93c5fd; background: #eff6ff; color: #1d4ed8; }
+.gz-payos-page.gz-payos-admin .gz-payos-cancel-btn { border-color: #bfdbfe !important; background: #eff6ff !important; color: #1d4ed8 !important; }
+.gz-payos-page.gz-payos-admin .gz-payos-cancel-btn:hover { border-color: #60a5fa !important; background: #dbeafe !important; }
+.gz-payos-page.gz-payos-admin .gz-payos-back-link:hover { color: #2563eb; }
+.gz-payos-page.gz-payos-admin .gz-payos-instruction { border-color: #bfdbfe; background: #eff6ff; color: #1d4ed8; }
+
+/* Store-order compact product rows, unclipped customer autocomplete and checkout-style offers. */
+.gz-store-order-page .gz-store-card:has(#memberFields) { position: relative; z-index: 30; overflow: visible; }
+.gz-store-order-page #memberFields, .gz-store-order-page #memberFields .gz-search-picker { position: relative; overflow: visible; }
+.gz-store-order-page .gz-search-picker .gz-search-options { position: absolute; top: 100%; left: 0; right: 0; z-index: 1050; }
+.gz-store-order-page .gz-store-line { padding: 7px 9px; margin-bottom: 7px; }
+.gz-store-order-page .gz-store-line-head { align-items: center; gap: 8px; margin-bottom: 5px; }
+.gz-store-order-page .gz-store-line-head strong { font-size: 12.5px; line-height: 1.35; }
+.gz-store-order-page .gz-store-line-head > span { font-size: 11px; }
+.gz-store-order-page .gz-store-remove { width: 27px; height: 27px; flex-basis: 27px; }
+.gz-store-order-page .gz-store-line-controls { grid-template-columns: 88px minmax(0,1fr); gap: 9px; align-items: center; }
+.gz-store-order-page .gz-store-qty label, .gz-store-order-page .gz-store-serials label { margin-bottom: 2px; font-size: 10.5px; }
+.gz-store-order-page .gz-store-qty .form-control { height: 30px; min-height: 30px; }
+.gz-store-order-page .gz-store-serials { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.gz-store-order-page .gz-store-serials > label { display: none; }
+.gz-store-order-page .gz-serial-summary { order: 1; flex: 1 1 auto; min-width: 0; max-height: none; padding: 4px 7px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; overflow-wrap: normal; font-size: 11.5px; line-height: 1.35; }
+.gz-store-order-page .gz-store-serial-count { order: 2; display: inline-flex; flex: 0 0 auto; align-items: center; margin: 0; padding: 3px 7px; border: 1px solid #bbf7d0; border-radius: 999px; background: #ecfdf5; color: #15803d; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+.gz-store-order-page .gz-store-serial-count.is-invalid { border-color: #fecaca; background: #fef2f2; color: #dc2626; }
+.gz-store-order-page .gz-serial-edit { order: 3; min-height: 30px; height: 30px; padding: 0 9px; white-space: nowrap; }
+.gz-store-order-page .gz-promo-panel { border-color: #e2e8f0; background: #fff; }
+.gz-store-order-page .gz-store-auto-heading { color: #2563eb; }
+.gz-store-order-page .gz-promo-panel .form-check-input { accent-color: #2563eb; }
+.gz-store-order-page .gz-coupon-list { gap: 7px; }
+.gz-store-order-page .gz-coupon-option { align-items: center; padding: 8px 9px; border-radius: 8px; }
+.gz-store-order-page .gz-coupon-option.is-applied { border-color: #86efac; background: #ecfdf5; }
+.gz-store-order-page .gz-coupon-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.gz-store-order-page .gz-coupon-title-row strong { color: #1e293b; }
+.gz-store-order-page .gz-coupon-best { background: #2563eb; color: #fff; font-size: 10px; white-space: nowrap; }
+.gz-store-order-page .gz-coupon-option .btn { min-height: 30px; height: 30px; padding: 0 10px; white-space: nowrap; }
+.gz-store-order-page .gz-coupon-option .btn-success { border-color: #16a34a; background: #16a34a; color: #fff; }
+.gz-invoice-body { font-family: 'Inter', 'Segoe UI', Roboto, Arial, sans-serif !important; font-synthesis: none; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+.gz-invoice, .gz-invoice *:not(code) { font-family: 'Inter', 'Segoe UI', Roboto, Arial, sans-serif; }
+.gz-invoice-serial-inline code, .gz-invoice-serial-list code { font-family: Consolas, 'Courier New', monospace !important; }
+@media (max-width: 767.98px) {
+ .gz-store-order-page .gz-store-line-controls { grid-template-columns: 68px minmax(0,1fr); gap: 7px; }
+ .gz-store-order-page .gz-store-serials { gap: 5px; }
+ .gz-store-order-page .gz-serial-summary { font-size: 10.5px; padding: 4px 5px; }
+ .gz-store-order-page .gz-store-serial-count { font-size: 9.5px; padding: 3px 5px; }
+ .gz-store-order-page .gz-serial-edit { padding: 0 7px; }
+}
+
+/* Store checkout voucher panel mirrors the customer checkout structure. */
+.gz-store-order-page .gz-store-coupon-controls{display:flex;align-items:stretch;gap:6px;margin-top:8px}
+.gz-store-order-page .gz-store-coupon-controls .form-control,.gz-store-order-page .gz-store-coupon-controls>button{box-sizing:border-box;height:36px!important;min-height:36px!important;max-height:36px!important;padding:0 10px!important;border-radius:7px!important;font-size:12.5px!important;line-height:1.2;white-space:nowrap}
+.gz-store-order-page .gz-store-coupon-controls .form-control{flex:1 1 auto;width:0;min-width:0}
+.gz-store-order-page .gz-store-coupon-apply{border:1px solid #bfdbfe!important;background:#2563eb!important;color:#fff!important}
+.gz-store-order-page .gz-store-coupon-apply:hover{background:#1d4ed8!important}
+.gz-store-order-page #storeRecommendedCouponBox{border:1px solid #bfdbfe!important;border-radius:9px!important;background:#eff6ff!important;color:#1e293b}
+.gz-store-order-page .gz-recommended-badge{background:#2563eb!important;color:#fff!important}
+.gz-store-order-page #useRecommendedCoupon{border:1px solid #fecdd3!important;background:#fff1f2!important;color:#be123c!important}
+.gz-store-order-page #useRecommendedCoupon:hover{border-color:#ff4757!important;background:#ffe4e6!important}
+.gz-store-order-page #storeCouponSection{border-color:#e2e8f0!important;border-radius:9px!important;background:#f8fafc!important}
+.gz-store-order-page .gz-coupon-list{display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto}
+.gz-store-order-page .gz-coupon-option{display:block;padding:9px 10px!important;border:1px solid #e2e8f0!important;border-radius:9px!important;background:#fff!important}
+.gz-store-order-page .gz-coupon-option.is-eligible,.gz-store-order-page .gz-coupon-option.gz-voucher-recommended{border-color:#bfdbfe!important}
+.gz-store-order-page .gz-coupon-option.gz-voucher-applied,.gz-store-order-page .gz-coupon-option.is-applied{border-color:#86efac!important;background:#ecfdf5!important}
+.gz-store-order-page .gz-coupon-option.is-disabled{background:#f8fafc!important;opacity:.78}
+.gz-store-order-page .gz-coupon-option .gz-voucher-code{color:#0f172a;font-size:13px}
+.gz-store-order-page .gz-coupon-option .gz-voucher-best-badge{background:#2563eb!important;color:#fff!important;font-size:10px}
+.gz-store-order-page .gz-coupon-option .gz-voucher-reason{font-size:11.5px}
+.gz-store-order-page .gz-coupon-option .btn{height:30px;min-height:30px;padding:0 10px;white-space:nowrap}
+.gz-store-order-page .gz-coupon-option .btn-success{border-color:#16a34a!important;background:#16a34a!important;color:#fff!important}
+
+/* Keep quantity, serial value, serial count and editor on one exact 36px baseline. */
+.gz-store-order-page .gz-store-line-controls{grid-template-columns:138px minmax(0,1fr);align-items:center;gap:9px}
+.gz-store-order-page .gz-store-qty{display:flex;align-items:center;gap:6px;min-width:0}
+.gz-store-order-page .gz-store-qty label{flex:0 0 auto;margin:0!important;font-size:11px!important;white-space:nowrap}
+.gz-store-order-page .gz-store-qty .form-control{flex:1 1 auto;min-width:0;width:100%;height:36px!important;min-height:36px!important;max-height:36px!important;box-sizing:border-box;text-align:center;padding:0 5px}
+.gz-store-order-page .gz-store-serials{display:flex;align-items:center;gap:7px;min-width:0;height:36px}
+.gz-store-order-page .gz-store-serials>label{display:none!important}
+.gz-store-order-page .gz-serial-summary{order:1;display:inline-flex;align-items:center;height:36px!important;min-height:36px;max-height:36px;box-sizing:border-box;flex:1 1 auto;min-width:0;margin:0;padding:0 8px!important;line-height:1.2;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.gz-store-order-page .gz-store-serial-count{order:2;display:inline-flex;align-items:center;justify-content:center;height:36px!important;min-height:36px;max-height:36px;box-sizing:border-box;flex:0 0 auto;margin:0;padding:0 9px!important;line-height:1.2}
+.gz-store-order-page .gz-serial-edit{order:3;display:inline-flex;align-items:center;justify-content:center;height:36px!important;min-height:36px!important;max-height:36px!important;box-sizing:border-box;padding:0 10px!important;line-height:1;white-space:nowrap}
+.gz-invoice-electronic-note{margin:22px 0 16px;padding:12px 14px;border:1px solid #bfdbfe;border-radius:8px;background:#eff6ff;color:#1e40af;text-align:center;font-size:12.5px;font-weight:600;line-height:1.5}
+@media(max-width:767.98px){
+ .gz-store-order-page .gz-store-line-controls{grid-template-columns:132px minmax(0,1fr);gap:6px}
+ .gz-store-order-page .gz-store-qty{gap:4px}
+ .gz-store-order-page .gz-store-qty label{font-size:10px!important}
+ .gz-store-order-page .gz-store-serials{gap:4px}
+ .gz-store-order-page .gz-store-serial-count{font-size:9.5px;padding:0 5px!important}
+ .gz-store-order-page .gz-serial-edit{padding:0 7px!important}
+ .gz-store-order-page .gz-store-coupon-controls{flex-wrap:wrap}
+ .gz-store-order-page .gz-store-coupon-controls .form-control{flex-basis:100%;width:100%}
+}
+.gz-store-order-page #clearStoreCouponInput{border:1px solid #cbd5e1!important;background:#fff!important;color:#475569!important}
+.gz-store-order-page #clearStoreCouponInput:hover{border-color:#94a3b8!important;background:#f8fafc!important;color:#334155!important}
+.gz-store-order-page .gz-store-qty .form-control{display:inline-flex;align-items:center}

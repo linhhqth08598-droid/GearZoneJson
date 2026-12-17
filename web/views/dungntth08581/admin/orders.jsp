@@ -8,6 +8,7 @@
 <div class="container-fluid">
     <div class="gz-admin-head d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
         <h3 class="gz-admin-title fw-bold mb-0"><i class="fas fa-shopping-cart text-primary me-2"></i><c:choose><c:when test="${invoiceMode}">Quản lý hóa đơn</c:when><c:otherwise>Quản lý đơn hàng</c:otherwise></c:choose></h3>
+        <c:if test="${!invoiceMode && canCreateStoreOrder}"><a href="${pageContext.request.contextPath}/admin/store-order" class="btn btn-primary btn-sm gz-create-store-order"><i class="fas fa-plus me-1"></i>Tạo đơn bán tại cửa hàng</a></c:if>
         <form method="GET" action="${pageContext.request.contextPath}${invoiceMode ? '/admin/invoices' : '/admin/orders'}" class="gz-flatsearch d-flex gap-2 flex-wrap align-items-end">
             <div>
                 <label class="form-label small mb-0 text-muted">Tìm kiếm</label>

@@ -45,8 +45,16 @@ public class GuestDataDAO{
        x.setTotalAmount(valueDouble(o,"final_amount"));
        String created=valueString(o,"created_at");
        if(created!=null){
-        try{x.setOrderDate(java.sql.Timestamp.valueOf(java.time.LocalDateTime.parse(created)));}
-        catch(Exception ignored){try{x.setOrderDate(java.util.Date.from(java.time.OffsetDateTime.parse(created).toInstant()));}catch(Exception ignoredAgain){}}
+        try{
+         String normalized=created.trim();
+         if(!normalized.contains("T") && normalized.contains(" ")) normalized=normalized.replaceFirst(" ","T");
+         try{
+          java.time.LocalDateTime local=java.time.LocalDateTime.parse(normalized);
+          x.setOrderDate(java.util.Date.from(local.atZone(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).toInstant()));
+         }catch(java.time.format.DateTimeParseException localParse){
+          x.setOrderDate(java.util.Date.from(java.time.OffsetDateTime.parse(normalized).toInstant()));
+         }
+        }catch(Exception ignored){}
        }
        x.setPartId(valueInt(p,"part_id"));
        x.setPartName(valueString(p,"part_name"));

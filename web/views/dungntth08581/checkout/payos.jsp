@@ -1,10 +1,18 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
-<jsp:include page="/views/components/header.jsp" />
-<jsp:include page="/views/components/sidebar.jsp" />
+<c:choose>
+    <c:when test="${payosAdminMode}">
+        <jsp:include page="/views/components/admin_header.jsp" />
+        <jsp:include page="/views/components/admin_sidebar.jsp" />
+    </c:when>
+    <c:otherwise>
+        <jsp:include page="/views/components/header.jsp" />
+        <jsp:include page="/views/components/sidebar.jsp" />
+    </c:otherwise>
+</c:choose>
 
-<div class="gz-checkout-shell gz-payos-page mx-auto gz-page-frame" id="gzPayOSCheckout"
+<div class="gz-checkout-shell gz-payos-page mx-auto gz-page-frame${payosAdminMode ? ' gz-payos-admin' : ''}" id="gzPayOSCheckout"
      data-order-id="${order.orderId}" data-expires-at="${payosInfo.expiresAt}"
      data-status-url="<c:out value='${payosStatusUrl}'/>"
      data-cancel-url="<c:out value='${payosCancelUrl}'/>"
@@ -59,21 +67,20 @@
     if(window.QRCode&&qrText){new QRCode(document.getElementById('payosQrCode'),{text:qrText,width:232,height:232,colorDark:'#0f172a',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});}
     else{document.getElementById('payosQrCode').textContent='Không tải được thư viện tạo QR. Vui lòng tải lại trang.';}
     function showMessage(message,error){feedback.textContent=message;feedback.className='gz-payos-feedback'+(error?' is-error':' is-success');}
-    function goToOrder(){if(finished)return;finished=true;if(pollHandle)window.clearInterval(pollHandle);window.location.replace(orderUrl);}
+    function goToOrder(target){if(finished)return;finished=true;if(pollHandle)window.clearInterval(pollHandle);window.location.replace(target||orderUrl);}
     function cancelPayment(auto){
         if(busy||finished)return;busy=true;cancelButton.disabled=true;
         cancelButton.innerHTML='<i class="fas fa-spinner fa-spin me-1"></i> Đang hủy...';
         if(auto)showMessage('Đã hết 15 phút. Hệ thống đang tự động hủy link thanh toán...',false);
-        fetch(cancelUrl,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8','Accept':'application/json'},body:new URLSearchParams({id:orderId,action:'cancel'}).toString()})
-        .then(function(res){return res.json().then(function(data){if(!res.ok||!data.success){if(data.paid){goToOrder();return;}throw new Error(data.message||'Không thể hủy thanh toán lúc này.');}goToOrder();});})
+        fetch(cancelUrl,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8','Accept':'application/json'},body:new URLSearchParams({id:orderId,action:'cancel',autoExpiry:auto?'true':'false'}).toString()})
+        .then(function(res){return res.json().then(function(data){if(!res.ok||!data.success){if(data.paid){goToOrder(data.orderUrl);return;}throw new Error(data.message||'Không thể hủy thanh toán lúc này.');}goToOrder();});})
         .catch(function(err){busy=false;cancelButton.disabled=false;cancelButton.innerHTML='<i class="fas fa-times me-1"></i> Hủy thanh toán';showMessage(err.message,true);});
     }
     function updateCountdown(){
         var remain=Math.max(0,Math.floor((expiresAt-Date.now())/1000));
         countdown.textContent=String(Math.floor(remain/60)).padStart(2,'0')+':'+String(remain%60).padStart(2,'0');
         if(remain<=0){
-            if(adminMode)showMessage('Liên kết thanh toán đã hết hạn. Vui lòng quay lại chi tiết đơn và mở thanh toán lại.',true);
-            else cancelPayment(true);
+            cancelPayment(true);
         }
     }
     function pollStatus(){
@@ -81,8 +88,8 @@
         fetch(statusUrl,{credentials:'same-origin',headers:{'Accept':'application/json'},cache:'no-store'})
         .then(function(res){if(!res.ok)throw new Error('status');return res.json();})
         .then(function(data){
-            if(data.status==='PAID'){document.getElementById('payosWaiting').innerHTML='<i class="fas fa-check-circle"></i> Thanh toán thành công! Đang mở chi tiết đơn hàng...';goToOrder();}
-            else if(data.status==='CANCELLED'||data.status==='EXPIRED'||data.status==='FAILED')goToOrder();
+            if(data.status==='PAID'){document.getElementById('payosWaiting').innerHTML='<i class="fas fa-check-circle"></i> Thanh toán thành công! Đang mở chi tiết đơn hàng...';goToOrder(data.orderUrl);}
+            else if(data.status==='CANCELLED'||data.status==='EXPIRED'||data.status==='FAILED')goToOrder(data.orderUrl);
         }).catch(function(){}).then(function(){pollInFlight=false;});
     }
     if(cancelButton)cancelButton.addEventListener('click',function(){if(window.confirm('Bạn có chắc muốn hủy thanh toán và hủy đơn hàng này không?'))cancelPayment(false);});
