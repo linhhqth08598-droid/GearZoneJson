@@ -194,7 +194,7 @@ public class ReportService {
             case "orders_status": case "orders_success": case "orders_cancelled": case "promo_effect": {
                 for(JsonObject o:orders){if(!inRange(o,"created_at",from,to))continue;
                     if("revenue_orders".equals(key) && !matchesOrderFilters(o, items, partBy, categoryId, brandId, partId, promotionId, couponId, comboId)) continue;
-                    String status=s(o,"order_status");if(("best_seller".equals(key)||"slow_seller".equals(key))&&"CANCELLED".equals(status))continue;
+                    String status=s(o,"order_status");if(("best_seller".equals(key)||"slow_seller".equals(key))&&!isSuccessfulOrder(o))continue;
                     if(("rev_category".equals(key)||"rev_brand".equals(key)||"rev_time".equals(key)||"profit_part".equals(key)||"revenue_orders".equals(key)||"orders_success".equals(key))&&!"DELIVERED".equals(status)&&!"COMPLETED".equals(status))continue;
                     if("orders_status".equals(key)){String g=String.valueOf(status);double[] a=sums.computeIfAbsent(g,z->new double[2]);a[0]++;a[1]+=isSuccessfulOrder(o)?Math.max(0d,n(o,"final_amount")-refundedByOrder.getOrDefault(i(o,"order_id"),0d)):0d;}
                     else if("orders_cancelled".equals(key)&&"CANCELLED".equals(status)){String g=Optional.ofNullable(s(o,"cancel_reason")).orElse("(Không ghi lý do)");double[] a=sums.computeIfAbsent(g,z->new double[2]);a[0]++;a[1]+=n(o,"final_amount");}
@@ -234,7 +234,7 @@ public class ReportService {
                     else if("promo_effect".equals(key)&&!"CANCELLED".equals(status)){String g=String.valueOf(s(o,"promotion_id"));double[] a=sums.computeIfAbsent(g,z->new double[3]);a[0]++;a[1]+=n(o,"discount_amount");a[2]+=n(o,"final_amount");}
                 }
                 if(Arrays.asList("best_seller","slow_seller","rev_category","rev_brand","profit_part").contains(key)){
-                    for(JsonObject it:items){JsonObject o=orderBy.get(i(it,"order_id"));if(o==null||!inRange(o,"created_at",from,to))continue;String st=s(o,"order_status");if(("best_seller".equals(key)||"slow_seller".equals(key))&&"CANCELLED".equals(st))continue;if(Arrays.asList("rev_category","rev_brand","profit_part").contains(key)&&!"DELIVERED".equals(st)&&!"COMPLETED".equals(st))continue;
+                    for(JsonObject it:items){JsonObject o=orderBy.get(i(it,"order_id"));if(o==null||!inRange(o,"created_at",from,to))continue;String st=s(o,"order_status");if(("best_seller".equals(key)||"slow_seller".equals(key))&&!isSuccessfulOrder(o))continue;if(Arrays.asList("rev_category","rev_brand","profit_part").contains(key)&&!"DELIVERED".equals(st)&&!"COMPLETED".equals(st))continue;
                         JsonObject p=partBy.get(i(it,"part_id"));if(p==null)continue;String g;String itemKey=i(it,"order_id")+":"+i(it,"part_id");double qty=Math.max(0,i(it,"quantity")-returnedQtyByItem.getOrDefault(itemKey,0));double revenue=Math.max(0d,n(it,"unit_price")*i(it,"quantity")-refundedByItem.getOrDefault(itemKey,0d));double profit=(n(it,"unit_price")-n(it,"cost_price"))*qty;if(qty<=0&&!"slow_seller".equals(key))continue;
                         if("rev_category".equals(key)){JsonObject c=catBy.get(i(p,"category_id"));g=c==null?"":String.valueOf(s(c,"category_name"));}
                         else if("rev_brand".equals(key)){JsonObject b=brandBy.get(i(p,"brand_id"));g=b==null?"":String.valueOf(s(b,"brand_name"));}
@@ -640,7 +640,7 @@ public class ReportService {
         for (Map.Entry<Integer, int[]> entry : aggregate.entrySet()) {
             JsonObject part = parts.get(entry.getKey());
             int[] values = entry.getValue();
-            out.add(new Object[]{s(part, "part_name"), values[0], values[1], values[2], values[0] - values[1]});
+            out.add(new Object[]{s(part, "part_name"), values[0], values[1], values[2], Math.max(0, values[0] - values[1] - values[2])});
         }
         return out;
     }
