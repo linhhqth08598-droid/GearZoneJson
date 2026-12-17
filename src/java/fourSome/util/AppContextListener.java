@@ -40,12 +40,18 @@ public class AppContextListener implements ServletContextListener {
             GitHubJsonStore.clearReadCache();
             System.out.println("[GearZone LOCAL_QA] enabled; dataDir=" + GitHubConfig.localQaDataDirectory());
         } else {
-            // Recover durable pending writes before cache warm-up can read older GitHub snapshots.
-        try {
-            GitHubJsonWriteBehind.start(new GitHubJsonStore(GitHubConfig.load()));
-        } catch (Exception ex) {
-            throw new IllegalStateException("Cannot initialize durable GearZone JSON outbox.", ex);
-        }
+            // Fail fast if the private repository/token is unavailable: production must never
+            // fall back to a bundled or stale local JSON backup.
+            try {
+                GitHubJsonStore store = new GitHubJsonStore(GitHubConfig.load());
+                if (!store.checkRepositoryAccess()) {
+                    throw new IllegalStateException("Configured GitHub JSON repository is not private.");
+                }
+                GitHubJsonWriteBehind.start(store);
+            } catch (Exception ex) {
+                throw new IllegalStateException(
+                        "Cannot connect to the private GitHub JSON repository. Verify GITHUB_OWNER, GITHUB_REPO and GITHUB_TOKEN.", ex);
+            }
         }
         // Warm all known JSON tables into the process-wide RAM cache at startup.
         GitHubJsonStore.preloadAsync(JSON_TABLE_FILES);

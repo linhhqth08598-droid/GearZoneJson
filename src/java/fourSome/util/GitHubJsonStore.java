@@ -20,15 +20,16 @@ import java.nio.file.StandardOpenOption;
 import java.util.UUID;
 import java.time.Duration;
 import java.util.Base64;
-import java.util.Arrays;
 import java.util.Objects;
 import java.util.Map;
 import java.util.LinkedHashMap;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Direct JSON storage backed by a private GitHub repository.
@@ -46,14 +47,49 @@ public final class GitHubJsonStore {
             .followRedirects(HttpClient.Redirect.NORMAL)
             .version(HttpClient.Version.HTTP_2)
             .build();
-    // Process-wide RAM cache: data stays hot until the app stops or a successful write replaces it.
-    // Cache keys include the repository URL so different configurations cannot share data.
+    // Stale-while-revalidate: HTTP requests never wait for GitHub after the first warm-up.
+    private static final long CACHE_TTL_MILLIS = 10_000L;
+    private static final String DATA_BRANCH = "main";
     private static final ConcurrentMap<String, CacheEntry> READ_CACHE = new ConcurrentHashMap<>();
-    private static final ConcurrentMap<String, Object> FILE_LOCKS = new ConcurrentHashMap<>();
+    private static final ConcurrentMap<String, RepoSyncState> REPO_SYNC = new ConcurrentHashMap<>();
+    private static final ExecutorService REFRESH_EXECUTOR = Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "gearzone-github-cache-refresh");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private static final ExecutorService BLOB_DOWNLOAD_EXECUTOR = Executors.newFixedThreadPool(8, runnable -> {
+        Thread thread = new Thread(runnable, "gearzone-github-blob-download");
+        thread.setDaemon(true);
+        return thread;
+    });
+
+    private static final class RepoSyncState {
+        final AtomicBoolean refreshing = new AtomicBoolean(false);
+        volatile String branchName = DATA_BRANCH;
+        volatile String commitSha;
+        volatile String treeSha;
+        volatile String commitEtag;
+        volatile Map<String, String> blobShas = new ConcurrentHashMap<>();
+    }
 
     private static final class CacheEntry {
         final JsonArray value;
-        CacheEntry(JsonArray value) { this.value = value.deepCopy(); }
+        volatile long expiresAtMillis;
+        CacheEntry(JsonArray value, String ignoredEtag) {
+            this.value = value.deepCopy();
+            this.expiresAtMillis = System.currentTimeMillis() + CACHE_TTL_MILLIS;
+        }
+        boolean isFresh() { return System.currentTimeMillis() < expiresAtMillis; }
+        void renew() { expiresAtMillis = System.currentTimeMillis() + CACHE_TTL_MILLIS; }
+    }
+
+    private static final class MetadataResponse {
+        final JsonObject metadata;
+        final String etag;
+        final boolean notModified;
+        MetadataResponse(JsonObject metadata, String etag, boolean notModified) {
+            this.metadata = metadata; this.etag = etag; this.notModified = notModified;
+        }
     }
 
     private final GitHubConfig config;
@@ -65,8 +101,23 @@ public final class GitHubJsonStore {
         this.localQaRoot = GitHubConfig.isLocalQaEnabled() ? GitHubConfig.localQaDataDirectory() : null;
     }
 
-    /** Drop process-local snapshots after an out-of-process GitHub migration or maintenance task. */
-    public static void clearReadCache() { READ_CACHE.clear(); FILE_LOCKS.clear(); }
+    /** Drop process-local snapshots and synchronization metadata. */
+    public static void clearReadCache() {
+        READ_CACHE.clear();
+        REPO_SYNC.clear();
+    }
+
+    /** Force a background synchronization; current RAM snapshots remain readable until replaced. */
+    public static void forceRefreshAsync() {
+        if (GitHubConfig.isLocalQaEnabled()) return;
+        try {
+            GitHubJsonStore store = new GitHubJsonStore(GitHubConfig.load());
+            store.scheduleRepositoryRefresh(true);
+        } catch (RuntimeException ex) {
+            System.err.println("[GearZone JSON cache] Force refresh could not start: "
+                    + ex.getClass().getSimpleName());
+        }
+    }
 
     // ---- Che do batch theo luong: gom nhieu lan writeArray thanh MOT commit nguyen tu ----
     private static final ThreadLocal<Map<String, JsonArray>> BATCH = new ThreadLocal<>();
@@ -97,41 +148,23 @@ public final class GitHubJsonStore {
         }
     }
 
-    /** Read a JSON array. A missing file is treated as an empty array. */
+    /**
+     * RAM-only read path. Expired or missing snapshots schedule one repository-wide
+     * refresh; servlet threads never wait for GitHub network I/O.
+     */
     public JsonArray readArray(String relativePath) throws IOException, InterruptedException {
         String path = normalizePath(relativePath);
         Map<String, JsonArray> batch = BATCH.get();
         if (batch != null && batch.containsKey(path)) return batch.get(path).deepCopy();
-        String cacheKey = cacheKey(path);
-        CacheEntry cached = READ_CACHE.get(cacheKey);
-        if (cached != null) return cached.value.deepCopy();
-
-        if (localQaRoot != null) return readLocalArray(path, cacheKey);
-
-        Object lock = FILE_LOCKS.computeIfAbsent(cacheKey, key -> new Object());
-        synchronized (lock) {
-            cached = READ_CACHE.get(cacheKey);
-            if (cached != null) return cached.value.deepCopy();
-
-            JsonObject metadata = requestMetadata(path);
-            if (metadata == null) {
-                JsonArray empty = new JsonArray();
-                READ_CACHE.put(cacheKey, new CacheEntry(empty));
-                return empty;
-            }
-            String content = metadata.has("content") && !metadata.get("content").isJsonNull()
-                    ? metadata.get("content").getAsString().trim() : "";
-            byte[] bytes = !content.isEmpty()
-                    ? Base64.getMimeDecoder().decode(content) : requestRaw(path);
-            enforceLimit(path, bytes.length);
-            JsonElement parsed = JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8));
-            if (!parsed.isJsonArray()) throw new IOException("Expected a JSON array in repository file: " + path);
-            JsonArray result = parsed.getAsJsonArray();
-            READ_CACHE.put(cacheKey, new CacheEntry(result));
-            return result.deepCopy();
+        String key = cacheKey(path);
+        CacheEntry cached = READ_CACHE.get(key);
+        if (localQaRoot != null) {
+            if (cached != null && cached.isFresh()) return cached.value.deepCopy();
+            return readLocalArray(path, key);
         }
+        if (cached == null || !cached.isFresh()) scheduleRepositoryRefresh(false);
+        return cached == null ? new JsonArray() : cached.value.deepCopy();
     }
-
     /**
      * Replace one JSON array in GitHub. Existing files are updated with their SHA;
      * missing files are created. GitHub rejects stale SHA values instead of silently
@@ -282,6 +315,143 @@ public final class GitHubJsonStore {
                 ? parent.getAsJsonObject(key) : null;
     }
 
+    private void scheduleRepositoryRefresh(boolean force) {
+        if (localQaRoot != null) return;
+        String repoKey = config.getRepositoryApiUrl();
+        RepoSyncState state = REPO_SYNC.computeIfAbsent(repoKey, ignored -> new RepoSyncState());
+        if (!state.refreshing.compareAndSet(false, true)) return;
+        REFRESH_EXECUTOR.execute(() -> {
+            try {
+                refreshRepository(state, force);
+            } catch (Exception ex) {
+                System.err.println("[GearZone JSON cache] Background refresh failed: "
+                        + ex.getClass().getSimpleName());
+            } finally {
+                state.refreshing.set(false);
+            }
+        });
+    }
+
+    /** One commit check per TTL, then only changed JSON blobs are downloaded. */
+    private void refreshRepository(RepoSyncState state, boolean force)
+            throws IOException, InterruptedException {
+        URI commitUri = URI.create(config.getRepositoryApiUrl() + "/commits/" + state.branchName);
+        HttpRequest.Builder commitBuilder = authorizedRequest(commitUri)
+                .header("Accept", "application/vnd.github+json")
+                .header("X-GitHub-Api-Version", API_VERSION);
+        if (!force && state.commitEtag != null && !state.commitEtag.isBlank()) {
+            commitBuilder.header("If-None-Match", state.commitEtag);
+        }
+        HttpResponse<String> commitResponse = client.send(commitBuilder.GET().build(),
+                HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        if (commitResponse.statusCode() == 304) {
+            renewRepositoryCache();
+            return;
+        }
+        requireSuccess(commitResponse.statusCode(), commitResponse.body(), "check branch commit", DATA_BRANCH);
+        JsonObject commit = JsonParser.parseString(commitResponse.body()).getAsJsonObject();
+        String latestCommit = commit.has("sha") ? commit.get("sha").getAsString() : null;
+        JsonObject commitObject = objectOrNull(commit, "commit");
+        JsonObject treeObject = objectOrNull(commitObject, "tree");
+        if (latestCommit == null || treeObject == null || !treeObject.has("sha")) {
+            throw new IOException("GitHub latest commit response has no tree SHA.");
+        }
+        String responseEtag = commitResponse.headers().firstValue("ETag").orElse(state.commitEtag);
+        String latestTree = treeObject.get("sha").getAsString();
+        if (latestCommit.equals(state.commitSha) && latestTree.equals(state.treeSha)) {
+            state.commitEtag = responseEtag;
+            renewRepositoryCache();
+            return;
+        }
+
+        URI treeUri = URI.create(config.getRepositoryApiUrl() + "/git/trees/" + latestTree + "?recursive=1");
+        HttpRequest treeRequest = authorizedRequest(treeUri)
+                .header("Accept", "application/vnd.github+json")
+                .header("X-GitHub-Api-Version", API_VERSION).GET().build();
+        HttpResponse<String> treeResponse = client.send(treeRequest,
+                HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        requireSuccess(treeResponse.statusCode(), treeResponse.body(), "read branch tree", DATA_BRANCH);
+        JsonObject treeRoot = JsonParser.parseString(treeResponse.body()).getAsJsonObject();
+        if (treeRoot.has("truncated") && treeRoot.get("truncated").getAsBoolean()) {
+            throw new IOException("GitHub repository tree is truncated; refusing an incomplete cache refresh.");
+        }
+
+        Map<String, String> latestBlobs = new LinkedHashMap<>();
+        JsonArray treeEntries = treeRoot.getAsJsonArray("tree");
+        if (treeEntries != null) for (JsonElement element : treeEntries) {
+            if (!element.isJsonObject()) continue;
+            JsonObject item = element.getAsJsonObject();
+            if (!item.has("path") || !item.has("type") || !"blob".equals(item.get("type").getAsString())) continue;
+            String path = item.get("path").getAsString();
+            if (!path.toLowerCase().endsWith(".json") || !item.has("sha")) continue;
+            latestBlobs.put(path, item.get("sha").getAsString());
+        }
+
+        Map<String, JsonArray> staged = new LinkedHashMap<>();
+        Map<String, String> previous = state.blobShas;
+        Map<String, CompletableFuture<JsonArray>> downloads = new LinkedHashMap<>();
+        for (Map.Entry<String, String> entry : latestBlobs.entrySet()) {
+            String oldSha = previous.get(entry.getKey());
+            if (entry.getValue().equals(oldSha)) continue;
+            downloads.put(entry.getKey(), CompletableFuture.supplyAsync(
+                    () -> downloadJsonBlob(entry.getKey(), entry.getValue()), BLOB_DOWNLOAD_EXECUTOR));
+        }
+        for (Map.Entry<String, CompletableFuture<JsonArray>> entry : downloads.entrySet()) {
+            try {
+                staged.put(entry.getKey(), entry.getValue().join());
+            } catch (CompletionException ex) {
+                Throwable cause = ex.getCause();
+                if (cause instanceof RuntimeException) throw (RuntimeException) cause;
+                throw new IOException("Unable to download changed JSON file: " + entry.getKey(), cause);
+            }
+        }
+
+        // Publish only after every changed blob was downloaded and validated.
+        for (Map.Entry<String, JsonArray> entry : staged.entrySet()) {
+            READ_CACHE.put(config.getRepositoryApiUrl() + "/" + entry.getKey(), new CacheEntry(entry.getValue(), null));
+        }
+        for (String oldPath : previous.keySet()) {
+            if (!latestBlobs.containsKey(oldPath)) READ_CACHE.remove(config.getRepositoryApiUrl() + "/" + oldPath);
+        }
+        state.blobShas = new ConcurrentHashMap<>(latestBlobs);
+        state.treeSha = latestTree;
+        state.commitSha = latestCommit;
+        state.commitEtag = responseEtag;
+        renewRepositoryCache();
+        System.out.println("[GearZone JSON cache] refreshed " + staged.size()
+                + " changed JSON file(s) from commit " + latestCommit.substring(0, 7) + ".");
+    }
+
+    private JsonArray downloadJsonBlob(String path, String sha) {
+        try {
+            URI blobUri = URI.create(config.getRepositoryApiUrl() + "/git/blobs/" + sha);
+            HttpRequest request = authorizedRequest(blobUri)
+                    .header("Accept", "application/vnd.github+json")
+                    .header("X-GitHub-Api-Version", API_VERSION).GET().build();
+            HttpResponse<String> response = client.send(request,
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            requireSuccess(response.statusCode(), response.body(), "download changed JSON", path);
+            JsonObject blob = JsonParser.parseString(response.body()).getAsJsonObject();
+            if (!blob.has("content") || blob.get("content").isJsonNull()) {
+                throw new IOException("GitHub blob response has no content: " + path);
+            }
+            byte[] bytes = Base64.getMimeDecoder().decode(blob.get("content").getAsString());
+            enforceLimit(path, bytes.length);
+            JsonElement parsed = JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8));
+            if (!parsed.isJsonArray()) throw new IOException("Expected a JSON array in repository file: " + path);
+            return parsed.getAsJsonArray();
+        } catch (IOException | InterruptedException ex) {
+            if (ex instanceof InterruptedException) Thread.currentThread().interrupt();
+            throw new CompletionException(ex);
+        }
+    }
+
+    private void renewRepositoryCache() {
+        String prefix = config.getRepositoryApiUrl() + "/";
+        for (Map.Entry<String, CacheEntry> entry : READ_CACHE.entrySet()) {
+            if (entry.getKey().startsWith(prefix)) entry.getValue().renew();
+        }
+    }
     private JsonArray readLocalArray(String relativePath, String cacheKey) throws IOException {
         Path file = resolveLocalPath(relativePath);
         JsonArray result;
@@ -294,7 +464,7 @@ public final class GitHubJsonStore {
             if (!parsed.isJsonArray()) throw new IOException("Expected a JSON array in LOCAL_QA file: " + relativePath);
             result = parsed.getAsJsonArray();
         }
-        READ_CACHE.put(cacheKey, new CacheEntry(result));
+        READ_CACHE.put(cacheKey, new CacheEntry(result, null));
         return result.deepCopy();
     }
 
@@ -360,49 +530,37 @@ public final class GitHubJsonStore {
         for (Map.Entry<String, JsonArray> entry : arrays.entrySet()) {
             String path = normalizePath(entry.getKey());
             String key = cacheKey(path);
-            Object lock = FILE_LOCKS.computeIfAbsent(key, ignored -> new Object());
-            synchronized (lock) {
-                READ_CACHE.put(key, new CacheEntry(entry.getValue()));
-            }
+            READ_CACHE.put(key, new CacheEntry(entry.getValue(), null));
         }
     }
 
     /**
-     * Warm the RAM cache in the background during web-app startup.
-     * Reads are still served normally if a warm-up request fails; that file will
-     * load on demand and the failure is reported without exposing credentials.
+     * Start the single background repository refresh during web-app startup and wait
+     * for its first snapshot before Tomcat begins serving requests. This keeps cold
+     * startup pages populated while every subsequent HTTP read remains RAM-only.
      */
     public static void preloadAsync(String... relativePaths) {
-        if (relativePaths == null || relativePaths.length == 0) return;
-        GitHubJsonStore store = new GitHubJsonStore(GitHubConfig.load());
-        ExecutorService executor = Executors.newFixedThreadPool(4, runnable -> {
-            Thread thread = new Thread(runnable, "gearzone-json-cache-warmup");
-            thread.setDaemon(true);
-            return thread;
-        });
-        CompletableFuture<?>[] tasks = Arrays.stream(relativePaths)
-                .filter(Objects::nonNull)
-                .map(String::trim)
-                .filter(path -> !path.isEmpty())
-                .map(path -> CompletableFuture.runAsync(() -> {
-                    try {
-                        store.readArray(path);
-                    } catch (Exception ex) {
-                        System.err.println("[GearZone JSON cache] Warm-up failed for "
-                                + path + ": " + ex.getClass().getSimpleName());
-                    }
-                }, executor))
-                .toArray(CompletableFuture[]::new);
-        CompletableFuture.allOf(tasks).whenComplete((ignored, error) -> {
-            executor.shutdown();
-            if (error == null) {
-                System.out.println("[GearZone JSON cache] Startup warm-up finished.");
-            } else {
-                System.err.println("[GearZone JSON cache] Startup warm-up completed with errors.");
+        if (relativePaths == null || relativePaths.length == 0 || GitHubConfig.isLocalQaEnabled()) return;
+        try {
+            GitHubJsonStore store = new GitHubJsonStore(GitHubConfig.load());
+            store.scheduleRepositoryRefresh(false);
+            RepoSyncState state = REPO_SYNC.get(store.config.getRepositoryApiUrl());
+            long deadline = System.currentTimeMillis() + 60_000L;
+            while (state != null && state.refreshing.get() && System.currentTimeMillis() < deadline) {
+                Thread.sleep(50L);
             }
-        });
+            if (state == null || state.commitSha == null) {
+                System.err.println("[GearZone JSON cache] Startup snapshot was not completed; "
+                        + "the next read will retry in background.");
+            }
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            System.err.println("[GearZone JSON cache] Startup warm-up wait was interrupted.");
+        } catch (RuntimeException ex) {
+            System.err.println("[GearZone JSON cache] Startup warm-up could not start: "
+                    + ex.getClass().getSimpleName());
+        }
     }
-
     /**
      * One-round-trip diagnostic: verify private-repository access and read a JSON file
      * through GitHub GraphQL. This avoids the former REST metadata + Contents two-call flow.
@@ -447,7 +605,7 @@ public final class GitHubJsonStore {
         JsonElement parsed = JsonParser.parseString(blob.get("text").getAsString());
         if (!parsed.isJsonArray()) throw new IOException("Expected a JSON array in repository file: " + path);
         JsonArray result = parsed.getAsJsonArray();
-        READ_CACHE.put(cacheKey(path), new CacheEntry(result));
+        READ_CACHE.put(cacheKey(path), new CacheEntry(result, null));
         return result.deepCopy();
     }
 
@@ -462,6 +620,10 @@ public final class GitHubJsonStore {
                 HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         requireSuccess(response.statusCode(), response.body(), "check repository access", "");
         JsonObject repository = JsonParser.parseString(response.body()).getAsJsonObject();
+        RepoSyncState sync = REPO_SYNC.computeIfAbsent(config.getRepositoryApiUrl(), ignored -> new RepoSyncState());
+        if (repository.has("default_branch") && !repository.get("default_branch").isJsonNull()) {
+            sync.branchName = repository.get("default_branch").getAsString();
+        }
         return repository.has("private") && repository.get("private").getAsBoolean();
     }
 
@@ -477,7 +639,7 @@ public final class GitHubJsonStore {
             Files.write(target, bytes, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
             return;
         }
-        JsonObject existing = requestMetadata(path);
+        JsonObject existing = requestMetadata(path, null).metadata;
         JsonObject payload = new JsonObject();
         payload.addProperty("message", safeCommitMessage(commitMessage, path));
         payload.addProperty("content", Base64.getEncoder().encodeToString(bytes));
@@ -503,22 +665,20 @@ public final class GitHubJsonStore {
         if (!path.startsWith("upload/") || path.contains("..") || path.length() > 240 || path.endsWith("/")) throw new IllegalArgumentException("Invalid image asset path.");
         return path;
     }
-    private JsonObject requestMetadata(String path) throws IOException, InterruptedException {
-        HttpRequest request = authorizedRequest(contentsUri(path))
+    private MetadataResponse requestMetadata(String path, String cachedEtag) throws IOException, InterruptedException {
+        HttpRequest.Builder builder = authorizedRequest(contentsUri(path))
                 .header("Accept", "application/vnd.github+json")
-                .header("X-GitHub-Api-Version", API_VERSION)
-                .GET().build();
-        HttpResponse<String> response = client.send(request,
+                .header("X-GitHub-Api-Version", API_VERSION);
+        if (cachedEtag != null && !cachedEtag.isBlank()) builder.header("If-None-Match", cachedEtag);
+        HttpResponse<String> response = client.send(builder.GET().build(),
                 HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-        if (response.statusCode() == 404) {
-            return null;
-        }
+        String etag = response.headers().firstValue("ETag").orElse(cachedEtag);
+        if (response.statusCode() == 304) return new MetadataResponse(null, etag, true);
+        if (response.statusCode() == 404) return new MetadataResponse(null, etag, false);
         requireSuccess(response.statusCode(), response.body(), "read metadata", path);
         JsonElement parsed = JsonParser.parseString(response.body());
-        if (!parsed.isJsonObject()) {
-            throw new IOException("GitHub returned a non-file response for: " + path);
-        }
-        return parsed.getAsJsonObject();
+        if (!parsed.isJsonObject()) throw new IOException("GitHub returned a non-file response for: " + path);
+        return new MetadataResponse(parsed.getAsJsonObject(), etag, false);
     }
 
     private byte[] requestRaw(String path) throws IOException, InterruptedException {

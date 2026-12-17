@@ -39,7 +39,7 @@ public final class GitHubConfig {
         String configured = System.getProperty("gearzone.localQa.dataDir");
         if (configured == null || configured.isBlank()) configured = System.getenv("GEARZONE_LOCAL_QA_DATA_DIR");
         if (configured == null || configured.isBlank()) {
-            configured = java.nio.file.Path.of(System.getProperty("user.dir"), "_local_qa_data").toString();
+            configured = java.nio.file.Path.of(System.getProperty("user.dir"), "GearZoneDataJson").toString();
         }
         return java.nio.file.Path.of(configured).toAbsolutePath().normalize();
     }
