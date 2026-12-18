@@ -158,7 +158,7 @@ public class AdminPromotionServlet extends HttpServlet {
                     tab = "combos";
                     int comboId=request.getParameter("id")==null||request.getParameter("id").trim().isEmpty()?0:Integer.parseInt(request.getParameter("id"));
                     err = service.saveCombo(comboId, request.getParameter("name"), request.getParameter("type"), request.getParameter("percent"), request.getParameter("minParts"),
-                            request.getParameter("startDate"), request.getParameter("endDate"), request.getParameter("discountScope"), request.getParameterValues("requiredCategoryIds") == null ? "" : String.join(",", request.getParameterValues("requiredCategoryIds")), request.getParameter("sameProductPartId"),request.getParameter("usageLimit"),request.getParameter("perUserLimit"));
+                            request.getParameter("startDate"), request.getParameter("endDate"), request.getParameter("discountScope"), request.getParameterValues("requiredCategoryIds") == null ? "" : String.join(",", request.getParameterValues("requiredCategoryIds")), request.getParameter("sameProductPartId"),request.getParameter("usageLimit"),request.getParameter("perUserLimit"),request.getParameter("minOrder"),request.getParameter("maxOrder"),request.getParameter("maxDiscount"));
                     if (err == null) { ok = comboId>0?"Đã cập nhật combo.":"Đã tạo combo."; log(adminId, comboId>0?"COMBO_UPDATE":"COMBO_CREATE", comboId>0?comboId:null, ok); }
                     break;
                 case "saveRewardRule": {

@@ -113,9 +113,10 @@ public class PromotionService {
     }
 
     public static class ComboRow {
-        public int id, minParts, usageLimit, perUserLimit, usedCount; public Integer sameProductPartId; public boolean enabled; public String name, type, status, discountScope, requiredCategoryIds; public double percent; public Date startDate, endDate;
+        public int id, minParts, usageLimit, perUserLimit, usedCount; public Integer sameProductPartId; public boolean enabled; public String name, type, status, discountScope, requiredCategoryIds; public double percent, minOrder, maxOrder, maxDiscount; public Date startDate, endDate;
         public int getId() { return id; } public String getName() { return name; } public String getType() { return type; }
         public String getStatus() { return status; } public boolean isEnabled(){return enabled;} public double getPercent() { return percent; } public int getMinParts() { return minParts; }
+        public double getMinOrder(){return minOrder;} public double getMaxOrder(){return maxOrder;} public double getMaxDiscount(){return maxDiscount;}
         public Date getStartDate() { return startDate; } public Date getEndDate() { return endDate; } public int getUsageLimit(){return usageLimit;} public int getPerUserLimit(){return perUserLimit;} public int getUsedCount(){return usedCount;} public String getDiscountScope() { return discountScope; } public String getRequiredCategoryIds(){return requiredCategoryIds;} public Integer getSameProductPartId(){return sameProductPartId;}
     }
 
@@ -406,6 +407,7 @@ public class PromotionService {
         if (applyCombos) for (JsonElement e : src.get("combo_promotions")) {
             JsonObject c = e.getAsJsonObject();
             if (!activeNow(c)) continue;int comboLimit=intOr0(c,"usage_limit"),comboPer=intOr0(c,"per_user_limit"),comboLimitId=intOr0(c,"combo_id");if(comboLimit>0&&countComboUses(src,comboLimitId,0)>=comboLimit)continue;if(userId>0&&comboPer>0&&countComboUses(src,comboLimitId,userId)>=comboPer)continue;
+            BigDecimal comboMinOrder=decOr0(c,"min_order_value"),comboMaxOrder=decOr0(c,"max_order_value");if(r.subtotal.compareTo(comboMinOrder)<0||(comboMaxOrder.signum()>0&&r.subtotal.compareTo(comboMaxOrder)>0))continue;
             String ctype = str(c, "combo_type");
             int minimumParts=intOr0(c,"min_parts_count");
             if (COMBO_FULL_PC.equals(ctype) && !fullBuild) continue;
@@ -425,7 +427,7 @@ public class PromotionService {
             String requiredCats = str(c, "required_category_ids");
             if (!"SAME_PRODUCT".equals(ctype) && !blank(requiredCats)) { boolean categoriesMatch=true; for(String partId:requiredCats.split(",")){try{if(!cartCategoryIds.contains(Integer.parseInt(partId.trim()))){categoriesMatch=false;break;}}catch(NumberFormatException ex){categoriesMatch=false;break;}} if(!categoriesMatch)continue; }     // trọn bộ PC: cần đủ CPU, Mainboard, RAM, nguồn
             String scope = blank(str(c, "discount_scope")) ? "GOODS" : str(c, "discount_scope");
-            BigDecimal applicableComboBase="SAME_PRODUCT".equals(ctype)?sameProductBase.subtract(r.promoDiscount).max(BigDecimal.ZERO):comboBase; BigDecimal d = "SHIPPING".equals(scope) ? BigDecimal.ZERO : money(applicableComboBase.multiply(decOr0(c, "discount_percentage")).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP));
+            BigDecimal applicableComboBase="SAME_PRODUCT".equals(ctype)?sameProductBase.subtract(r.promoDiscount).max(BigDecimal.ZERO):comboBase; BigDecimal d = "SHIPPING".equals(scope) ? BigDecimal.ZERO : money(applicableComboBase.multiply(decOr0(c, "discount_percentage")).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP));BigDecimal comboCap=decOr0(c,"max_discount_amount");if(comboCap.signum()>0)d=d.min(comboCap);
             BigDecimal comboShipBase = shippingFee == null ? BigDecimal.ZERO : shippingFee.subtract(r.shippingDiscount).max(BigDecimal.ZERO);
             BigDecimal shipD = !"GOODS".equals(scope) && comboShipBase.signum() > 0 ? money(comboShipBase.multiply(decOr0(c, "discount_percentage")).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)).min(comboShipBase) : BigDecimal.ZERO;
             if (d.add(shipD).compareTo(r.comboDiscount.add(r.comboShippingDiscount)) > 0) { r.comboDiscount = d; r.comboShippingDiscount = shipD; r.comboId = intOr0(c, "combo_id"); r.comboName = str(c, "combo_name"); }
@@ -1089,7 +1091,7 @@ private boolean toggle(String table, String idCol, int id) {
                 JsonObject o = e.getAsJsonObject();
                 ComboRow c = new ComboRow();
                 c.id = intOr0(o, "combo_id"); c.name = str(o, "combo_name"); c.percent = decOr0(o, "discount_percentage").doubleValue();
-                c.minParts = intOr0(o, "min_parts_count"); c.usageLimit=intOr0(o,"usage_limit");c.perUserLimit=intOr0(o,"per_user_limit");c.usedCount=countComboUses(CACHE::get,c.id,0); c.type = str(o, "combo_type"); c.requiredCategoryIds=str(o,"required_category_ids"); c.sameProductPartId=intOrNull(o,"same_product_part_id"); c.enabled = isActive(o); c.status = str(o, "status"); c.discountScope = blank(str(o,"discount_scope")) ? "GOODS" : str(o,"discount_scope");
+                c.minParts = intOr0(o, "min_parts_count"); c.minOrder=decOr0(o,"min_order_value").doubleValue(); c.maxOrder=decOr0(o,"max_order_value").doubleValue(); c.maxDiscount=decOr0(o,"max_discount_amount").doubleValue(); c.usageLimit=intOr0(o,"usage_limit");c.perUserLimit=intOr0(o,"per_user_limit");c.usedCount=countComboUses(CACHE::get,c.id,0); c.type = str(o, "combo_type"); c.requiredCategoryIds=str(o,"required_category_ids"); c.sameProductPartId=intOrNull(o,"same_product_part_id"); c.enabled = isActive(o); c.status = str(o, "status"); c.discountScope = blank(str(o,"discount_scope")) ? "GOODS" : str(o,"discount_scope");
                 c.startDate = sqlDate(o, "start_date"); c.endDate = sqlDate(o, "end_date");
                 if(c.enabled&&!running(o)){LocalDateTime now=LocalDateTime.now(),start=time(str(o,"start_date"));c.status=start!=null&&now.isBefore(start)?"UPCOMING":"EXPIRED";}
                 list.add(c);
@@ -1109,7 +1111,9 @@ private boolean toggle(String table, String idCol, int id) {
 
     public String saveCombo(int comboId,String name, String type, String percentS, String minPartsS, String startS, String endS, String scopeS, String requiredCategoryIdsS, String sameProductPartIdS) { return saveCombo(comboId,name,type,percentS,minPartsS,startS,endS,scopeS,requiredCategoryIdsS,sameProductPartIdS,"0","0"); }
 
-    public String saveCombo(int comboId,String name, String type, String percentS, String minPartsS, String startS, String endS, String scopeS, String requiredCategoryIdsS, String sameProductPartIdS,String usageLimitS,String perUserLimitS) {
+    public String saveCombo(int comboId,String name, String type, String percentS, String minPartsS, String startS, String endS, String scopeS, String requiredCategoryIdsS, String sameProductPartIdS,String usageLimitS,String perUserLimitS) { return saveCombo(comboId,name,type,percentS,minPartsS,startS,endS,scopeS,requiredCategoryIdsS,sameProductPartIdS,usageLimitS,perUserLimitS,"0","0","0"); }
+
+    public String saveCombo(int comboId,String name, String type, String percentS, String minPartsS, String startS, String endS, String scopeS, String requiredCategoryIdsS, String sameProductPartIdS,String usageLimitS,String perUserLimitS,String minOrderS,String maxOrderS,String maxDiscountS) {
         try {
             name = name == null ? "" : name.trim();
             if (name.isEmpty() || name.length() > 150) return "Tên combo không được để trống (tối đa 150 ký tự)!";
@@ -1117,7 +1121,7 @@ private boolean toggle(String table, String idCol, int id) {
             String scope = blank(scopeS) ? "GOODS" : scopeS.trim().toUpperCase(Locale.ROOT); if (!java.util.Arrays.asList("GOODS","SHIPPING","BOTH").contains(scope)) return "Phạm vi ưu đãi không hợp lệ!";
             BigDecimal pct = new BigDecimal(percentS.trim());
             if (pct.signum() <= 0 || pct.compareTo(BigDecimal.valueOf(100)) > 0) return "Phần trăm giảm phải từ 0 đến 100!";
-            int minParts = Integer.parseInt(minPartsS.trim());int usageLimit=blank(usageLimitS)?0:Integer.parseInt(usageLimitS.trim()),perUserLimit=blank(perUserLimitS)?0:Integer.parseInt(perUserLimitS.trim());if(usageLimit<0||perUserLimit<0)return "Giới hạn lượt dùng không được âm!";
+            int minParts = Integer.parseInt(minPartsS.trim());int usageLimit=blank(usageLimitS)?0:Integer.parseInt(usageLimitS.trim()),perUserLimit=blank(perUserLimitS)?0:Integer.parseInt(perUserLimitS.trim());BigDecimal minOrder=blank(minOrderS)?BigDecimal.ZERO:new BigDecimal(minOrderS.trim()),maxOrder=blank(maxOrderS)?BigDecimal.ZERO:new BigDecimal(maxOrderS.trim()),maxDiscount=blank(maxDiscountS)?BigDecimal.ZERO:new BigDecimal(maxDiscountS.trim());if(usageLimit<0||perUserLimit<0)return "Giới hạn lượt dùng không được âm!";if(minOrder.signum()<0||maxOrder.signum()<0||maxDiscount.signum()<0)return "Các điều kiện tiền tệ không được là số âm!";
             if (minParts < 2) return "Combo cần tối thiểu 2 linh kiện!";
             if (blank(startS) || blank(endS)) return "Vui lòng nhập ngày bắt đầu và ngày kết thúc.";
             Date start = Date.valueOf(startS.trim()), end = Date.valueOf(endS.trim());
@@ -1143,7 +1147,7 @@ private boolean toggle(String table, String idCol, int id) {
                 else {row=new JsonObject();row.addProperty("status",ACTIVE);}
                 row.addProperty("combo_name", name);
                 row.addProperty("discount_percentage", pct); row.addProperty("discount_scope", scope);
-                row.addProperty("min_parts_count", minParts);row.addProperty("usage_limit",usageLimit);row.addProperty("per_user_limit",perUserLimit);
+                row.addProperty("min_parts_count", minParts);row.addProperty("min_order_value",minOrder);row.addProperty("max_order_value",maxOrder);row.addProperty("max_discount_amount",maxDiscount);row.addProperty("usage_limit",usageLimit);row.addProperty("per_user_limit",perUserLimit);
                 row.addProperty("combo_type", type);
                 row.addProperty("required_category_ids", requiredCategories.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(","))); putInt(row,"same_product_part_id",sameProductPart);
                 row.addProperty("start_date", dateStr(start));
